@@ -71,7 +71,7 @@ export default function HeroChart({ onReady }: { onReady: (isReady: boolean) => 
 
   return (
     <PlotCanvas>
-      <Plot x={time} y={[0, 1]} gestures="none" margin={0}>
+      <Plot x={time} y={[0, 1]} interactive={false} margin={0}>
         {lines.map(({ series, color, phase }) => (
           <Area key={phase} data={series} fill={color} opacity={0.2} baseOpacity={0} />
         ))}

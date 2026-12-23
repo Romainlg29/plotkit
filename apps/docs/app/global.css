@@ -96,6 +96,33 @@ html {
   display: none;
 }
 
+.example-stack {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.example-stack > * {
+  min-height: 0;
+}
+
+.example-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding-bottom: 0.6rem;
+  font-size: 0.8rem;
+}
+
+.example-toolbar select {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.4rem;
+  background: var(--color-fd-popover);
+  color: var(--color-fd-foreground);
+}
+
 /* The landing's hero: live data along the bottom, the title over it */
 
 .hero {

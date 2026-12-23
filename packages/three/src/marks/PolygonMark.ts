@@ -1,11 +1,12 @@
-import { toSampleSeries, type SampleData, type SampleSeries, type Scale } from '@plotkit/core'
+import type { SampleData, SampleSeries, Scale } from '@plotkit/core'
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three'
 
 import { readPolygonMaterial } from '../materials/polygonMaterial.js'
 import { applyFrame } from '../nodes/applyFrame.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
-import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import type { ViewedMarkOptions } from './Mark.js'
+import { SeriesMark } from './SeriesMark.js'
 
 /** The options of a `PolygonMark`. */
 export interface PolygonMarkOptions extends ViewedMarkOptions {
@@ -27,7 +28,7 @@ export interface PolygonMarkOptions extends ViewedMarkOptions {
  * plot.add(new PolygonMark({ data: [[1, 1], [9, 2], [5, 8]], fill: '#a78bfa' }))
  * ```
  */
-export class PolygonMark extends Mark<PolygonMarkOptions> {
+export class PolygonMark extends SeriesMark<PolygonMarkOptions> {
   protected readonly mesh = new PlotMesh(new BufferGeometry(), readPolygonMaterial())
   protected written: { series: SampleSeries; version: number; xScale: Scale; yScale: Scale } | null = null
   protected readonly origin = new Vector2()
@@ -35,11 +36,6 @@ export class PolygonMark extends Mark<PolygonMarkOptions> {
   constructor(options: PolygonMarkOptions) {
     super(options)
     this.add(this.mesh)
-  }
-
-  /** The corners. */
-  get series(): SampleSeries {
-    return toSampleSeries(this.options.data)
   }
 
   override update(frame: PlotFrame): void {
@@ -58,10 +54,6 @@ export class PolygonMark extends Mark<PolygonMarkOptions> {
   override dispose(): void {
     super.dispose()
     this.mesh.geometry.dispose()
-  }
-
-  protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.series, this.options.x, this.options.y]
   }
 
   protected writeTriangles(series: SampleSeries, xScale: Scale, yScale: Scale): void {

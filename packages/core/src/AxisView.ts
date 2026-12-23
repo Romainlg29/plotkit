@@ -10,8 +10,8 @@ import { linearScale, type Domain, type Scale } from './scale.js'
  * ```
  */
 export interface AxisViewOptions {
-  /** The whole of the data: what the view shows first and returns to with `reset()`. */
-  domain: Domain
+  /** The whole of the data: what the view shows first and returns to with `reset()`. Default: what the marks that use it draw. */
+  domain?: Domain
   /** Default: `linearScale`. */
   scale?: Scale
   /** Keeps the view inside the domain, so it cannot be panned past the data. Default: true. */
@@ -26,7 +26,7 @@ export interface AxisViewOptions {
 export type AxisViewListener = () => void
 
 /**
- * The part of an axis on screen. Plots, marks and axes read it, gestures move it. Give the same view to several plots and
+ * The part of an axis on screen. Plots, marks and axes read it, interactions move it. Give the same view to several plots and
  * they pan and zoom together, on one canvas or many: there is nothing else to synchronize.
  *
  * @example
@@ -53,8 +53,10 @@ export class AxisView {
   protected readonly minimumZoom: number
   protected readonly maximumZoom: number
   protected readonly listeners = new Set<AxisViewListener>()
+  /** What each plot draws in a view without a domain of its own. Null once it has one. */
+  protected drawn: Map<object, Domain> | null
 
-  constructor({ domain, scale = linearScale, clamp = true, minimumZoom = clamp ? 1 : 0.001, maximumZoom = 1e6 }: AxisViewOptions) {
+  constructor({ domain, scale = linearScale, clamp = true, minimumZoom = clamp ? 1 : 0.001, maximumZoom = 1e6 }: AxisViewOptions = {}) {
     if (!(minimumZoom > 0) || !(maximumZoom >= minimumZoom)) {
       throw new Error(`AxisView: minimumZoom (${minimumZoom}) must be above 0 and at most maximumZoom (${maximumZoom}).`)
     }
@@ -63,8 +65,9 @@ export class AxisView {
     this.clamp = clamp
     this.minimumZoom = minimumZoom
     this.maximumZoom = maximumZoom
-    this.base = domain
-    this.applyDomain(domain)
+    this.drawn = domain === undefined && scale.domain === undefined ? new Map() : null
+    this.base = domain ?? scale.domain ?? [scale.inverse(0), scale.inverse(1)]
+    this.applyDomain(this.base)
     this.startPosition = this.baseStart
     this.endPosition = this.baseEnd
   }
@@ -84,6 +87,11 @@ export class AxisView {
     return this.base
   }
 
+  /** Whether the domain is what the marks draw, because none was given. */
+  get isAutomatic(): boolean {
+    return this.drawn !== null
+  }
+
   /** How many times closer than the whole domain the view is. */
   get zoom(): number {
     return (this.baseEnd - this.baseStart) / (this.endPosition - this.startPosition)
@@ -101,6 +109,33 @@ export class AxisView {
 
   /** Replaces the whole domain. A view that showed all of it shows all of the new one; a zoomed one stays where it is. */
   setDomain(domain: Domain): void {
+    this.drawn = null
+    this.changeDomain(domain)
+  }
+
+  /**
+   * Says what a plot draws in a view that was given no domain: its domain is what all of them draw. A `Plot` calls it, with
+   * null once it no longer uses the view.
+   */
+  fit(plot: object, range: Domain | null): void {
+    if (this.drawn === null) return
+
+    if (range === null) this.drawn.delete(plot)
+    else this.drawn.set(plot, range)
+
+    let lowest = Infinity
+    let highest = -Infinity
+
+    for (const [low, high] of this.drawn.values()) {
+      lowest = Math.min(lowest, low)
+      highest = Math.max(highest, high)
+    }
+
+    // With nothing left to show, it stays where it is
+    if (lowest <= highest) this.changeDomain([lowest, highest])
+  }
+
+  protected changeDomain(domain: Domain): void {
     if (domain[0] === this.base[0] && domain[1] === this.base[1]) return
 
     const showedEverything = this.startPosition === this.baseStart && this.endPosition === this.baseEnd

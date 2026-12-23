@@ -233,7 +233,10 @@
         "apps/docs/app/**/{page,layout,not-found,loading,error,route,sitemap,robots}.{ts,tsx}",
         // The docs load each live example and the landing's chart with next/dynamic, which takes a default export
         "apps/docs/examples/**",
-        "apps/docs/components/landing/hero-chart.tsx"
+        "apps/docs/components/landing/hero-chart.tsx",
+        // So does the playground, whose editor runs the default export of what was typed
+        "apps/playground/src/examples/**",
+        "apps/playground/src/app/Editor.tsx"
       ],
       "rules": { "import/no-default-export": "off" }
     },

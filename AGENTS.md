@@ -8,16 +8,18 @@ architectural change.
 
 - `packages/core`: `@plotkit/core`, everything that needs neither a renderer nor a framework: scales and ticks, `AxisView`
   (the part of an axis on screen), `SampleSeries` and `GridData` (data, streamed or not), `EnvelopePyramid` and `SeriesWindow`
-  (which points a view needs), `ViewGestures`, `Cursor`, colours. It imports nothing.
+  (which points a view needs), `src/interactions` (zoom, pan, select and reset, bound to keys, buttons
+  and the wheel), `Cursor`, colours. It imports nothing.
 - `packages/three`: `@plotkit/three`, vanilla three.js classes.
-  - `src/Plot.ts`: marks over two views, a three.js object. `src/PlotCanvas.ts`: a canvas for plots, `src/PlotPointer.ts` its pointer.
-  - `src/marks`: one class per mark, all extending `Mark`.
+  - `src/Chart.ts`: a canvas with one plot. `src/Plot.ts`: marks over two views, a three.js object. `src/PlotCanvas.ts`: a canvas for plots, `src/PlotPointer.ts` its pointer.
+  - `src/marks`: one class per mark, all extending `Mark`; those made of others extend `CompositeMark`.
   - `src/materials`: one shared TSL material per kind of mark. `src/nodes` (`@plotkit/three/nodes`): the parts for marks of an app's own.
   - `src/text`: the glyph atlas. `src/rendering`: the renderer every canvas of the page shares, and its frame scheduler.
 - `packages/react`: `@plotkit/react`, components and hooks that wrap those classes. `src/fiber` (`@plotkit/react/fiber`) puts a plot in a
   React Three Fiber scene; nothing else imports Fiber.
-- `apps/playground`: Vite app on the libraries' source. `/` is the React gallery (`?example=<name>`), `/vanilla.html` the
-  three.js one (`?scene=<name>`, `&backend=webgl2`). `tests/run.mjs` drives both in Chromium.
+- `apps/playground`: Vite app on the libraries' source. `/` is the playground: every file of `src/examples`, listed in
+  `src/app/catalog.ts`, running and with its code to edit (`?example=<name>`, `&view=chart` for the chart alone). `/vanilla.html` holds
+  the scenes of the browser checks (`?scene=<name>`, `&backend=webgl2`). `tests/run.mjs` drives both in Chromium.
 - `apps/docs`: the docs site (Next.js and Fumadocs, a static export to GitHub Pages with the playground under `/playground/`).
   Pages are MDX in `content/docs/<package>/`; live examples are self-contained files in `examples/`, registered in
   `components/live.tsx` and shown with `<Example file="…" />` (a Preview and a Code tab). They import the libraries' source.
@@ -35,7 +37,7 @@ An import goes one way: `react` → `three` → `core` (lint enforces it). A bin
 - `protected`, not `#private`, so classes stay extensible.
 - Vanilla is first-class: every component wraps the class it is named after and only passes options on. A feature lands in
   `@plotkit/three` (or `core`) first.
-- Composition over configuration: a chart is marks inside a plot. A new look is a new mark or an option of one, never a flag on `Plot`.
+- Composition over configuration: a chart is marks and interactions inside a plot. A new look is a new mark or an option of one, never a flag on `Plot`.
 - Two plots that must agree share an instance (`AxisView`, `Cursor`): there is no other synchronisation.
 - Errors and warnings state the fix (`<Plot> must sit inside <PlotCanvas>`).
 - The library makes no network request.
@@ -112,7 +114,7 @@ xvfb-run -a node apps/playground/tests/run.mjs   # starts its own server; add na
 pnpm benchmark         # what a frame costs the CPU, on the built packages
 ```
 
-The browser checks draw every scene on WebGPU and on WebGL2, compare the two, and try the gestures, the drag and the idle
+The browser checks draw every scene on WebGPU and on WebGL2, compare the two, and try the gestures, the keys, the editor and the idle
 state. They need a headed Chromium (a headless one has no WebGPU device) and Playwright once: `npm i -g playwright@1.63.0 &&
 npx playwright@1.63.0 install chromium`, then `NODE_PATH="$(npm root -g)"` in front. Without a GPU they run on SwiftShader, which proves
 that the picture is right and says nothing about speed; on a machine with one, set `BROWSER_CHECKS_GPU=1`. Pictures land in

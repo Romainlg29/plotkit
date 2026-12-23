@@ -9,7 +9,11 @@ const createPointer = () => {
 
   plot.setSize(100, 100)
   plot.prepare()
-  const pointer = new PlotPointer({ element, findPlot: (x, y) => (x >= 0 && x < 100 && y >= 0 && y < 100 ? { plot, left: 0, top: 0 } : null) })
+  const pointer = new PlotPointer({
+    element,
+    listPlots: () => [{ plot, left: 0, top: 0 }],
+    findPlot: (x, y) => (x >= 0 && x < 100 && y >= 0 && y < 100 ? { plot, left: 0, top: 0 } : null),
+  })
   const send = (type: string, offsetX: number, offsetY: number): void => {
     const event = new MouseEvent(type)
 

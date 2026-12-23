@@ -1,4 +1,19 @@
 {
   "title": "Examples",
-  "pages": ["live-signal", "linked-charts", "pick-points", "drag-a-limit", "grouped-bars", "waterfall", "polar-plot", "in-a-scene"]
+  "pages": [
+    "live-signal",
+    "key-bindings",
+    "select-range",
+    "linked-charts",
+    "drag-a-limit",
+    "pick-points",
+    "grouped-bars",
+    "stacked-area",
+    "candlesticks",
+    "box-plot",
+    "donut",
+    "polar-plot",
+    "waterfall",
+    "in-a-scene"
+  ]
 }

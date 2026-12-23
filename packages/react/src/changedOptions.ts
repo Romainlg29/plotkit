@@ -1,4 +1,4 @@
-/** Longer arrays are data: they count as new when they are another array. */
+/** Longer arrays are data, which count as new when they are another array, unless they hold names. */
 const LONGEST_COMPARED = 4
 
 const isPlain = (value: unknown): value is Record<string, unknown> =>
@@ -14,7 +14,11 @@ export const isSameOption = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true
 
   if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.length <= LONGEST_COMPARED && left.every((value, i) => isSameOption(value, right[i]))
+    return (
+      left.length === right.length &&
+      (left.length <= LONGEST_COMPARED || typeof left[0] === 'string') &&
+      left.every((value, i) => isSameOption(value, right[i]))
+    )
   }
 
   if (!isPlain(left) || !isPlain(right)) return false

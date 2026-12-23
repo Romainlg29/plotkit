@@ -1,0 +1,118 @@
+import type { ComponentType } from 'react'
+
+/** What an example's file exports: a React component, or a function that draws in an element and returns how to stop. */
+export type ReactExample = ComponentType
+export type VanillaExample = (container: HTMLElement) => () => void
+
+export interface ExampleEntry {
+  readonly name: string
+  readonly title: string
+  readonly description: string
+  readonly kind: 'react' | 'three'
+  /** Too much work to run beside the others in the gallery. */
+  readonly isHeavy: boolean
+}
+
+export interface ExampleGroup {
+  readonly title: string
+  readonly entries: readonly ExampleEntry[]
+}
+
+const entry = (name: string, title: string, description: string, options: Partial<Pick<ExampleEntry, 'kind' | 'isHeavy'>> = {}): ExampleEntry => ({
+  name,
+  title,
+  description,
+  kind: 'react',
+  isHeavy: false,
+  ...options,
+})
+
+export const GROUPS: readonly ExampleGroup[] = [
+  {
+    title: 'Lines and areas',
+    entries: [
+      entry('line', 'Lines', 'Two series with a crosshair and a tooltip. The axes fit the data.'),
+      entry('curves', 'Curves', 'Straight, in steps or smooth.'),
+      entry('band', 'Range', 'An area between two lines, around a forecast.'),
+      entry('stacked-area', 'Stacked areas', 'Layers put on top of each other.'),
+      entry('time', 'Dates', 'Rows from an API on a time axis.'),
+      entry('second-axis', 'Two axes', 'Bars and a line, each with its own scale.'),
+    ],
+  },
+  {
+    title: 'Bars',
+    entries: [
+      entry('grouped-bars', 'Side by side', 'Names on the axis, two bars for each.'),
+      entry('stacked-bars', 'Stacked', 'Above zero and below it.'),
+      entry('horizontal-bars', 'Across', 'Bars on their side, with values at the end.'),
+      entry('timeline', 'Timeline', 'Bars from one date to another.'),
+      entry('waterfall', 'Waterfall', 'Each bar starts where the last one ended.'),
+    ],
+  },
+  {
+    title: 'Points and statistics',
+    entries: [
+      entry('scatter', 'Scatter', 'A hundred thousand points in two draws.'),
+      entry('bubbles', 'Bubbles', 'A size and a colour for each point.'),
+      entry('error-bars', 'Error bars', 'How far each value may be off.'),
+      entry('histogram', 'Histogram', 'Twenty thousand values counted in ranges.'),
+      entry('box-plot', 'Box plot', 'Quartiles, whiskers and outliers from raw values.'),
+    ],
+  },
+  {
+    title: 'Around a centre',
+    entries: [
+      entry('donut', 'Donut', 'Parts of a whole, with room between them.'),
+      entry('radar', 'Radar', 'Lines and areas on a polar plot.'),
+      entry('wind-rose', 'Wind rose', 'Stacked bars on a polar plot.'),
+    ],
+  },
+  {
+    title: 'Grids and prices',
+    entries: [
+      entry('heatmap', 'Heatmap and contours', 'A grid as colours, with lines of equal height.'),
+      entry('spectrogram', 'Spectrogram', 'A new row 30 times a second.'),
+      entry('candlesticks', 'Candlesticks', 'Prices over volume, moving together.'),
+    ],
+  },
+  {
+    title: 'Live',
+    entries: [
+      entry('live-signal', 'Live signal', '20,000 samples a second.'),
+      entry('live-million', 'A live million', 'A million samples a second, as a line and as points.', { isHeavy: true }),
+    ],
+  },
+  {
+    title: 'Interactions',
+    entries: [
+      entry('key-bindings', 'Your own keys', 'Zoom, pan and reset are components: bind each to any key.'),
+      entry('select-range', 'Select a range', 'Drag over one chart to set what the other shows.'),
+      entry('linked', 'Linked charts', 'One view and one cursor for two charts.'),
+      entry('drag-limit', 'A limit to drag', 'Take the pointer for a drag of your own.'),
+    ],
+  },
+  {
+    title: 'three.js',
+    entries: [
+      entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
+      entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),
+      entry('three-keys', 'An interaction of your own', 'Double click to leave a pin.', { kind: 'three' }),
+      entry('three-composite', 'A mark of your own', 'Two marks made into one.', { kind: 'three' }),
+      entry('scene', 'In a 3D scene', 'The same marks with React Three Fiber.'),
+    ],
+  },
+]
+
+const entries = new Map(GROUPS.flatMap(group => group.entries).map(example => [example.name, example]))
+
+export const findEntry = (name: string | null): ExampleEntry | null => (name === null ? null : (entries.get(name) ?? null))
+
+const modules = import.meta.glob<{ default: ReactExample | VanillaExample }>('../examples/*.{ts,tsx}')
+const sources = import.meta.glob<string>('../examples/*.{ts,tsx}', { query: '?raw', import: 'default' })
+
+const readFile = ({ name, kind }: ExampleEntry): string => `../examples/${name}.${kind === 'react' ? 'tsx' : 'ts'}`
+
+/** The example as it was built with the page: nothing to compile. */
+export const loadExample = async (example: ExampleEntry): Promise<ReactExample | VanillaExample> => (await modules[readFile(example)]!()).default
+
+export const loadSource = (example: ExampleEntry): Promise<string> => sources[readFile(example)]!()

@@ -25,6 +25,8 @@ export interface Scale {
   inverse(position: number): number
   /** Round values between `start` and `end`, about `count` of them, and how to write them. */
   ticks(start: number, end: number, count: number): Ticks
+  /** The domain of a view that is given none. Default: what its marks draw. */
+  readonly domain?: Domain
 }
 
 /**
@@ -79,4 +81,34 @@ export const createTimeScale = (timeZone: TimeZoneName = 'local'): Scale => ({
   forward: identity,
   inverse: identity,
   ticks: (start, end, count) => timeTicks(start, end, count, timeZone),
+})
+
+/** Room for a category's name next to the usual room for a number: they are read one by one. */
+const NAMES_PER_TICK = 2
+
+/**
+ * Names in a row, such as the bars of a bar chart. The first is the value 0, the next 1, and each has a width of 1.
+ *
+ * @example
+ * ```ts
+ * import { AxisView, createCategoryScale } from '@plotkit/core'
+ * const days = new AxisView({ scale: createCategoryScale(['Mon', 'Tue', 'Wed']) })
+ * console.log(days.domain) // [-0.5, 2.5]
+ * ```
+ */
+export const createCategoryScale = (names: readonly string[]): Scale => ({
+  name: 'category',
+  forward: identity,
+  inverse: identity,
+  domain: [-0.5, Math.max(1, names.length) - 0.5],
+  ticks: (start, end, count) => {
+    const first = Math.max(0, Math.ceil(Math.min(start, end)))
+    const last = Math.min(names.length - 1, Math.floor(Math.max(start, end)))
+    const step = Math.max(1, Math.ceil((last - first + 1) / (count * NAMES_PER_TICK)))
+    const values: number[] = []
+
+    for (let index = Math.ceil(first / step) * step; index <= last; index += step) values.push(index)
+
+    return { values, format: value => names[value] ?? '' }
+  },
 })

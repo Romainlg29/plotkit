@@ -1,4 +1,4 @@
-import { Axis, Grid, Plot, PlotCanvas, Scatter } from '@plotkit/react'
+import { Axes, Chart, DefaultInteractions, Scatter } from '@plotkit/react'
 import type { PlotPointerEvent, ScatterMark } from '@plotkit/three'
 import { useRef, useState } from 'react'
 
@@ -19,15 +19,12 @@ export default function PickPoints() {
 
   return (
     <>
-      <PlotCanvas label="Points to pick">
-        <Plot x={[0, 100]} y={[0, 100]} onPointerMove={pick} gestures={{ wheel: 'with-control' }}>
-          <Grid />
-          <Scatter ref={scatter} data={POINTS} radius={2} fill="var(--series-1)" opacity={0.4} />
-          <Scatter data={selection} radius={7} fill="var(--series-2)" stroke="white" strokeWidth={2} />
-          <Axis edge="bottom" />
-          <Axis edge="left" />
-        </Plot>
-      </PlotCanvas>
+      <Chart label="Points to pick" x={[0, 100]} y={[0, 100]} onPointerMove={pick}>
+        <Axes />
+        <Scatter ref={scatter} data={POINTS} radius={2} fill="var(--series-1)" opacity={0.4} />
+        <Scatter data={selection} radius={7} fill="var(--series-2)" stroke="white" strokeWidth={2} />
+        <DefaultInteractions wheelKeys="Mod" />
+      </Chart>
       <output className="example-panel">
         {picked === null ? 'Point at a dot' : `Point ${picked}: ${POINTS.x[picked]!.toFixed(1)}, ${POINTS.y[picked]!.toFixed(1)}`}
       </output>

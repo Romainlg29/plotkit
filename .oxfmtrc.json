@@ -5,6 +5,7 @@
   "singleQuote": true,
   "arrowParens": "avoid",
   "trailingComma": "all",
+  "overrides": [{ "files": ["apps/playground/src/examples/**"], "options": { "printWidth": 90 } }],
   "ignorePatterns": [
     "**/dist/**",
     "**/node_modules/**",

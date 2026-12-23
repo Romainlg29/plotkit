@@ -1,4 +1,4 @@
-import { ViewGestures, type GestureTarget } from '@plotkit/core'
+import { InteractionArea, InteractionController, type InteractionTarget, readTouchAction } from '@plotkit/core'
 
 import type { Plot } from './Plot.js'
 
@@ -7,20 +7,31 @@ type PointerEventName = 'plotpointerdown' | 'plotpointermove' | 'plotpointerup' 
 /** The plots of a canvas and where each stands, in CSS pixels from its top left. */
 export interface PlacedPlots {
   readonly element: HTMLElement
+  /** Every plot, the last added first. */
+  listPlots(): { plot: Plot; left: number; top: number }[]
   findPlot(x: number, y: number): { plot: Plot; left: number; top: number } | null
 }
 
 /** A press that moves further is a drag, not a click. */
 const CLICK_PIXELS = 4
 
+const hasKeys = (plot: Plot): boolean => plot.interactions.some(interaction => interaction.keyDown !== undefined)
+
+const readTarget = ({ plot, left, top }: { plot: Plot; left: number; top: number }): InteractionTarget => {
+  const { layout, x, y, interactions, showSelection } = plot
+  const edges = { left: left + layout.left, top: top + layout.top, right: left + layout.right, bottom: top + layout.bottom }
+
+  return { area: new InteractionArea({ x, y, ...edges, polar: layout.polar !== null, showSelection }), interactions }
+}
+
 /**
- * Turns the pointer over a canvas into its plots' cursors, events and gestures.
+ * Turns the pointer over a canvas, and the keys pressed there, into its plots' cursors, events and interactions.
  *
  * @internal
  */
 export class PlotPointer {
   protected readonly plots: PlacedPlots
-  protected readonly gestures: ViewGestures
+  protected readonly controller: InteractionController
   /** The plot whose listener captured the pointer, until it is released. */
   protected captured: { plot: Plot; left: number; top: number } | null = null
   protected pressed: { plot: Plot; x: number; y: number } | null = null
@@ -37,13 +48,13 @@ export class PlotPointer {
     element.addEventListener('pointercancel', this.onCancel)
     element.addEventListener('pointerleave', this.onLeave)
     // After this class' own listeners: a press captured by a plot must not pan it
-    this.gestures = new ViewGestures({ element, findTarget: this.findTarget })
+    this.controller = new InteractionController({ element, findTarget: this.findTarget, findFocused: this.findFocused })
   }
 
   dispose(): void {
     const { element } = this.plots
 
-    this.gestures.dispose()
+    this.controller.dispose()
     element.removeEventListener('pointerdown', this.onDown)
     element.removeEventListener('pointermove', this.onMove)
     element.removeEventListener('pointerup', this.onUp)
@@ -66,20 +77,32 @@ export class PlotPointer {
     if (this.pressed?.plot === plot) this.pressed = null
   }
 
-  protected readonly findTarget = (x: number, y: number): GestureTarget | null => {
+  /** Leaves the page the touches and the focus that no plot has a use for. */
+  adaptElement(): void {
+    const { element } = this.plots
+    const plots = this.plots.listPlots().map(({ plot }) => plot)
+    // A press that the page may capture is a drag of its own
+    const touchAction = plots.some(plot => plot.hasPressListener) ? 'none' : readTouchAction(plots.flatMap(plot => plot.interactions))
+
+    if (element.style.touchAction !== touchAction) element.style.touchAction = touchAction
+
+    const takesFocus = plots.some(plot => hasKeys(plot))
+
+    if (takesFocus !== element.hasAttribute('tabindex')) element.toggleAttribute('tabindex', takesFocus)
+
+    if (takesFocus && element.tabIndex !== 0) element.tabIndex = 0
+  }
+
+  protected readonly findTarget = (x: number, y: number): InteractionTarget | null => {
     const placed = this.captured === null ? this.plots.findPlot(x, y) : null
 
-    if (placed === null || placed.plot.gestures === 'none') return null
+    return placed === null ? null : readTarget(placed)
+  }
 
-    const { plot, left, top } = placed
-    const { layout } = plot
-    const gestures = plot.gestures as Exclude<Plot['gestures'], 'none'>
-    const area = { x: plot.x, y: plot.y, left: left + layout.left, top: top + layout.top, right: left + layout.right, bottom: top + layout.bottom }
+  protected readonly findFocused = (): InteractionTarget | null => {
+    const placed = this.plots.listPlots().find(({ plot }) => hasKeys(plot))
 
-    if (layout.polar === null) return { ...area, gestures }
-
-    // Dragging a circle has no straight meaning; zooming brings its rim closer to the centre
-    return { ...area, gestures: { ...gestures, pan: 'none', zoom: gestures.zoom === 'none' || gestures.zoom === 'x' ? 'none' : 'y' }, anchor: 'start' }
+    return placed === undefined ? null : readTarget(placed)
   }
 
   protected readonly onDown = (event: PointerEvent): void => {

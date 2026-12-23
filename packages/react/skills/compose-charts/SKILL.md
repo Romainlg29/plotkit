@@ -1,19 +1,21 @@
 ---
 name: compose-charts
 description: >
-  Use when building charts in a React app with plotkit: line, area, scatter, bar, heatmap, polar or real-time charts,
-  linked charts that pan and zoom together, tooltips and crosshairs, HTML over a chart, dragging a threshold, CSS variables
-  and dark mode, server rendering, or a chart inside a React Three Fiber scene.
+  Use when building charts in a React app with plotkit: line, area, scatter, bar, stacked, pie, candlestick, box plot,
+  histogram, heatmap, polar or real-time charts, zoom and pan bound to keys, linked charts, tooltips and crosshairs, HTML
+  over a chart, dragging a threshold, dark mode, server rendering, or a chart in a React Three Fiber scene.
 metadata:
-  purpose: 'Documents @plotkit/react: PlotCanvas, Plot, the mark components, hooks, Tooltip, Anchor and ScenePlot.'
+  purpose: 'Documents @plotkit/react: Chart, PlotCanvas, Plot, the mark and interaction components, hooks, Tooltip, Anchor and ScenePlot.'
   type: framework
   framework: 'react'
   library: '@plotkit/react'
   library_version: '0.0.0'
 sources:
+  - 'Romainlg29/plotkit:packages/react/src/Chart.tsx'
   - 'Romainlg29/plotkit:packages/react/src/PlotCanvas.tsx'
   - 'Romainlg29/plotkit:packages/react/src/Plot.tsx'
   - 'Romainlg29/plotkit:packages/react/src/marks.ts'
+  - 'Romainlg29/plotkit:packages/react/src/interactions.ts'
   - 'Romainlg29/plotkit:packages/react/src/hooks.ts'
   - 'Romainlg29/plotkit:packages/react/src/Anchor.tsx'
   - 'Romainlg29/plotkit:packages/react/src/fiber/ScenePlot.tsx'
@@ -23,80 +25,159 @@ requires:
 
 # Compose charts in React
 
-`<PlotCanvas>` holds `<Plot>`s, which hold marks. A mark's props are the options of its class in `@plotkit/three`
-(`<Line>` is `LineMark`, `<Bars>` is `BarMark`…). For large or live data, read `@plotkit/core#views-and-data`.
+`<Chart>` holds marks and interactions. Their props are the options of the classes in `@plotkit/three` (`<Line>` is `LineMark`,
+`<Bars>` is `BarMark`…) and `@plotkit/core` (`<WheelZoom>`…). For large or live data, read `@plotkit/core#views-and-data`.
 
 ## Setup
 
 ```tsx
-import { Area, Axis, Crosshair, Grid, Line, Plot, PlotCanvas } from '@plotkit/react'
+import { Area, Axes, Chart, Crosshair, Line } from '@plotkit/react'
 
 export const Load = ({ values }: { values: Float32Array }) => (
   // It fills its parent: give it, or the parent, a height
-  <PlotCanvas label="Load over a day" style={{ height: 300 }}>
-    <Plot x={[0, values.length - 1]} y={[0, 100]}>
-      <Grid lines="y" />
-      <Area data={values} fill="var(--accent)" opacity={0.3} baseOpacity={0} />
-      <Line data={values} stroke="var(--accent)" />
-      <Axis edge="bottom" title="Time (s)" />
-      <Axis edge="left" format={value => `${value}%`} />
-      <Crosshair lines="x" />
-    </Plot>
-  </PlotCanvas>
+  <Chart label="Load over a day" style={{ height: 300 }}>
+    <Axes x="Time (s)" y={{ title: 'Load', format: value => `${value}%` }} grid="y" />
+    <Area data={values} fill="var(--accent)" opacity={0.3} baseOpacity={0} />
+    <Line data={values} stroke="var(--accent)" />
+    <Crosshair lines="x" />
+  </Chart>
 )
 ```
+
+The axes fit what the marks draw. Give `x` or `y` to set one: `y={[0, 100]}`, names in a row (`x={['Mon', 'Tue']}`), or the options
+of a view (`x={{ domain, scale }}`).
+
+`<Chart>` is a `<PlotCanvas>` with one `<Plot>`. Write those two yourself for several plots on one canvas, each with a `region`.
 
 Axes and text take the CSS `color` and `font-family` around the canvas, and colours can be CSS variables. Both follow a change of
 class, style or `data-theme` on the page's root, so dark mode needs nothing more. It renders on a server as an empty box.
 
+## Marks
+
+| Component | Draws |
+| --- | --- |
+| `<Line>`, `<Area>` | With `curve="smooth"` or `"step"`. A list as the `base` of an area makes a band |
+| `<Bars>` | `offset` for groups, `base` for ranges, `direction="across"` for bars on their side |
+| `<Scatter>`, `<Segments>` | Symbols with `sizes` and `fills`; separate lines |
+| `<Pie>` | Parts of a whole, in a chart with `projection="polar"` or `projection={{ innerRadius: 0.6 }}` |
+| `<Candlesticks>`, `<BoxPlot>`, `<ErrorBars>` | Prices, spreads of raw values, margins of error |
+| `<Heatmap>`, `<Contours>` | A `GridData` as colours, and lines of equal value |
+| `<Band>`, `<Rule>`, `<Polygon>`, `<Label>`, `<Labels>` | Ranges, limits, shapes and texts |
+| `<Axes>`, `<Grid>`, `<Axis>`, `<PolarAxis>`, `<Crosshair>` | What frames the data |
+
 ## Core patterns
+
+### Zoom, pan and keys
+
+Without any interaction, dragging pans, the wheel and two fingers zoom, and a double click resets. Each is a component, and
+adding one replaces them all:
+
+```tsx
+import { Axes, Chart, DefaultInteractions, DragPan, DragZoom, KeyPan, KeyReset, KeyZoom, Line, WheelZoom } from '@plotkit/react'
+
+export const Explore = ({ values, zoomKey }: { values: Float32Array; zoomKey: string }) => (
+  <Chart style={{ height: 300 }}>
+    <Axes />
+    <Line data={values} />
+    {/* Held while the wheel turns or the pointer drags */}
+    <WheelZoom axes="x" keys={zoomKey} />
+    <DragZoom keys={['Shift', 'b']} />
+    <DragPan axes="x" />
+    {/* Pressed, with the pointer over the chart or the focus on it */}
+    <KeyZoom zoomIn="i" zoomOut="o" />
+    <KeyPan />
+    <KeyReset press="Escape" />
+  </Chart>
+)
+
+export const InAPage = ({ values }: { values: Float32Array }) => (
+  <Chart style={{ height: 300 }}>
+    <Line data={values} />
+    {/* The default ones, with a plain wheel left to the page */}
+    <DefaultInteractions axes="x" wheelKeys="Mod" />
+  </Chart>
+)
+```
+
+Keys are names of `KeyboardEvent.key`, `'Space'`, or `'Mod'` for Control or Command, joined by a plus: `'Control+Shift'`.
+`<DragSelect axes="x" onSelect={({ x }) => …} />` hands the app the values dragged over. `interactive={false}` turns everything
+off. For a button, call `plot.zoomBy(2)` and `plot.resetView()` on the chart's `ref`. For a gesture of your own, extend
+`Interaction` and pass it to `createInteractionComponent`.
+
+### Rows, stacks and histograms
+
+```tsx
+import { createTimeScale, pickColumns, stackLayers } from '@plotkit/core'
+import { Axes, Bars, Chart, Line } from '@plotkit/react'
+
+const COLORS = ['teal', 'tomato']
+const TIME = { scale: createTimeScale() }
+
+// Dates become milliseconds. The same rows give the same columns, so this needs no useMemo
+export const History = ({ rows }: { rows: { day: Date; load: number }[] }) => (
+  <Chart x={TIME}>
+    <Axes />
+    <Line data={pickColumns(rows, { x: 'day', y: 'load' })} />
+  </Chart>
+)
+
+const layers = stackLayers([[3, 5, 2], [4, 1, 6]])
+
+export const Stacked = () => (
+  <Chart x={['Mon', 'Tue', 'Wed']}>
+    <Axes grid="y" />
+    {layers.map((layer, i) => (
+      <Bars key={COLORS[i]} {...layer} fill={COLORS[i]} gap={2} />
+    ))}
+  </Chart>
+)
+```
+
+`createHistogram(values)` gives the `data` of `<Bars>` and its `binWidth`. `<BoxPlot data={groups}>` takes raw values.
 
 ### Linked charts
 
 ```tsx
-import { Crosshair, Line, Plot, PlotCanvas, useAxisView, useCursor } from '@plotkit/react'
+import { Chart, Crosshair, Line, useAxisView, useCursor } from '@plotkit/react'
 
 export const Linked = ({ rows }: { rows: { name: string; values: Float32Array }[] }) => {
-  const x = useAxisView({ domain: [0, 1000] })
+  // Without a domain, it fits what all of the charts draw
+  const x = useAxisView()
   const cursor = useCursor()
 
   return rows.map(({ name, values }) => (
-    <PlotCanvas key={name} label={name} style={{ height: 160 }}>
-      <Plot x={x} y={[0, 1]} cursor={cursor}>
-        <Line data={values} />
-        <Crosshair lines="x" />
-      </Plot>
-    </PlotCanvas>
+    <Chart key={name} label={name} x={x} cursor={cursor} style={{ height: 160 }}>
+      <Line data={values} />
+      <Crosshair lines="x" />
+    </Chart>
   ))
 }
 ```
 
 ### Tooltip
 
-`useCursorValue` renders its component on each move: call it in a small component inside the tooltip, not in the chart.
+`useNearestSample` and `useCursorValue` render their component on each move: call them in a small component inside the
+tooltip, not in the one that renders the chart.
 
 ```tsx
-import { SampleSeries } from '@plotkit/core'
-import { Line, Plot, PlotCanvas, Tooltip, useCursorValue } from '@plotkit/react'
+import type { SampleData } from '@plotkit/core'
+import { Chart, Line, Tooltip, useNearestSample } from '@plotkit/react'
 
-const Value = ({ series }: { series: SampleSeries }) => {
-  const cursor = useCursorValue()
-  const index = cursor === null ? null : series.findNearest(cursor.x)
+const Value = ({ data }: { data: SampleData }) => {
+  const sample = useNearestSample(data)
 
-  return index === null ? null : <strong>{series.getY(index).toFixed(2)}</strong>
+  return sample === null ? null : <strong>{sample.y.toFixed(2)}</strong>
 }
 
-export const Chart = ({ series }: { series: SampleSeries }) => (
-  <PlotCanvas>
-    <Plot x={[0, 100]} y={[0, 1]}>
-      <Line data={series} />
-      <Tooltip className="tooltip"><Value series={series} /></Tooltip>
-    </Plot>
-  </PlotCanvas>
+export const WithTooltip = ({ data }: { data: SampleData }) => (
+  <Chart>
+    <Line data={data} />
+    <Tooltip className="tooltip"><Value data={data} /></Tooltip>
+  </Chart>
 )
 ```
 
-`<Anchor x={4} y={9}>` keeps any HTML at a value while the view moves.
+`sample.index` finds the row it came from. `<Anchor x={4} y={9}>` keeps any HTML at a value while the view moves.
 
 ### Live data
 
@@ -104,7 +185,7 @@ Keep the series outside React's state, and append to it. The chart draws; no com
 
 ```tsx
 import { SampleSeries } from '@plotkit/core'
-import { Line, Plot, PlotCanvas, useAxisView, useInstance } from '@plotkit/react'
+import { Chart, Line, useAxisView, useInstance } from '@plotkit/react'
 import { useEffect } from 'react'
 
 export const Live = ({ listen }: { listen: (onSample: (seconds: number, value: number) => void) => () => void }) => {
@@ -121,9 +202,9 @@ export const Live = ({ listen }: { listen: (onSample: (seconds: number, value: n
   )
 
   return (
-    <PlotCanvas>
-      <Plot x={x} y={[-1, 1]} gestures="none"><Line data={series} /></Plot>
-    </PlotCanvas>
+    <Chart x={x} y={[-1, 1]} interactive={false}>
+      <Line data={series} />
+    </Chart>
   )
 }
 ```
@@ -131,7 +212,7 @@ export const Live = ({ listen }: { listen: (onSample: (seconds: number, value: n
 ### A threshold to drag
 
 ```tsx
-import { Plot, PlotCanvas, Rule } from '@plotkit/react'
+import { Chart, Rule } from '@plotkit/react'
 import { useRef, useState } from 'react'
 
 export const Threshold = () => {
@@ -139,22 +220,20 @@ export const Threshold = () => {
   const isDragging = useRef(false)
 
   return (
-    <PlotCanvas>
-      <Plot
-        x={[0, 1]}
-        y={[0, 100]}
-        onPointerDown={event => {
-          if (Math.abs(event.plot.toPixels(0, limit)[1] - event.yPixels) > 8) return
+    <Chart
+      x={[0, 1]}
+      y={[0, 100]}
+      onPointerDown={event => {
+        if (Math.abs(event.plot.toPixels(0, limit)[1] - event.yPixels) > 8) return
 
-          event.capture()
-          isDragging.current = true
-        }}
-        onPointerMove={event => isDragging.current && setLimit(event.y)}
-        onPointerUp={() => (isDragging.current = false)}
-      >
-        <Rule y={limit} stroke="tomato" />
-      </Plot>
-    </PlotCanvas>
+        event.capture()
+        isDragging.current = true
+      }}
+      onPointerMove={event => isDragging.current && setLimit(event.y)}
+      onPointerUp={() => (isDragging.current = false)}
+    >
+      <Rule y={limit} stroke="tomato" />
+    </Chart>
   )
 }
 ```
@@ -178,14 +257,15 @@ export const Panel = ({ values }: { values: Float32Array }) => (
 )
 ```
 
-The pointer moves its cursor there. Panning and zooming are for `<PlotCanvas>`: in a scene they belong to the camera.
+The pointer moves its cursor there. Panning and zooming are for charts on a page: in a scene they belong to the camera.
 
 ## Common mistakes
 
-- **No height.** `<PlotCanvas>` fills its parent; in a parent without a height it is 0 pixels tall.
+- **No height.** `<Chart>` fills its parent; in a parent without a height it is 0 pixels tall.
 - **Large arrays made in the render.** `data={rows.map(…)}` is another array each time, read again in full: memoize it. Short
-  ones such as `x={[0, 10]}` are compared by value.
+  ones such as `x={[0, 10]}`, and lists of names, are compared by value.
 - **The view in state.** `x={[start, end]}` sets the whole domain. To move the view, call `view.setRange`.
-- **`useAxisRange` or `useCursorValue` in the component that renders the chart.** Move them down to what shows the value.
+- **One interaction added, and the drag no longer pans.** Yours replaced the default ones: add `<DefaultInteractions />` too.
+- **`useAxisRange` or `useNearestSample` in the component that renders the chart.** Move them down to what shows the value.
 - **Wrapping it in Fiber's `<Canvas>`.** Only `<ScenePlot>` goes there.
 - **A mark added later paints on top.** Give it a `layer`.

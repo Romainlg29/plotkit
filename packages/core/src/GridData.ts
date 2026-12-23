@@ -1,4 +1,5 @@
 import type { NumberList } from './SampleSeries.js'
+import type { Domain } from './scale.js'
 
 /** What an empty cell holds: far below any real value, and safe in a shader, where NaN is not. */
 const NO_VALUE = -3e38
@@ -41,6 +42,7 @@ export class GridData {
   version = 0
   /** How many rows were ever appended. */
   appendedRows = 0
+  protected knownRange: { version: number; rows: number; range: Domain | null } | null = null
   protected readonly listeners = new Set<() => void>()
 
   constructor({ columns, rows, values }: GridDataOptions) {
@@ -94,6 +96,29 @@ export class GridData {
     const value = this.values[((row + this.firstRow) % this.rows) * this.columns + column]!
 
     return value < EMPTY_BELOW ? Number.NaN : value
+  }
+
+  /** The lowest and highest value, or null when every cell is empty. */
+  readRange(): Domain | null {
+    const { version, appendedRows: rows, knownRange } = this
+
+    if (knownRange?.version === version && knownRange.rows === rows) return knownRange.range
+
+    let lowest = Infinity
+    let highest = -Infinity
+
+    for (const value of this.values) {
+      if (value < EMPTY_BELOW) continue
+
+      lowest = Math.min(lowest, value)
+      highest = Math.max(highest, value)
+    }
+
+    const range: Domain | null = lowest <= highest ? [lowest, highest] : null
+
+    this.knownRange = { version, rows, range }
+
+    return range
   }
 
   protected write(source: NumberList, offset: number): void {

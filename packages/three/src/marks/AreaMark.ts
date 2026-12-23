@@ -1,19 +1,22 @@
-import { SeriesWindow, toSampleSeries, type AxisView, type SampleData, type SampleSeries } from '@plotkit/core'
+import { type AxisView, BandWindow, type Domain, type NumberList, type SampleData, type SampleSeries, SeriesWindow, toSampleSeries } from '@plotkit/core'
 
 import { readAreaMaterial } from '../materials/areaMaterial.js'
 import { applyFrame } from '../nodes/applyFrame.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
+import { type Curve, CurvePoints, type DrawnPoints } from './CurvePoints.js'
 import { readDevicePixels } from './frameSize.js'
-import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 
 /** The options of an `AreaMark`. */
 export interface AreaMarkOptions extends ViewedMarkOptions {
   /** The samples, in ascending x. Arrays are read in place; a NaN leaves a gap. */
   data: SampleData
-  /** The y the area reaches down (or up) to. Default: 0, or the start of the y view where 0 has no place. */
-  base?: number
+  /** The y the area reaches down (or up) to; a list has one per sample, for a band or a stack. Default: 0, or the start of the y view where 0 has no place. */
+  base?: number | NumberList
+  /** `'step'` holds each value until the next, `'smooth'` rounds the corners without passing the samples. Default: `'linear'`. */
+  curve?: Curve
   /** Any CSS colour. Default: the plot's ink. */
   fill?: string
   /** Default: 0.25. */
@@ -33,9 +36,17 @@ export interface AreaMarkOptions extends ViewedMarkOptions {
  * ```
  */
 export class AreaMark extends Mark<AreaMarkOptions> {
-  protected readonly buffers = new InstanceBuffers([{ name: 'segment', kind: 'vec4' }])
+  protected readonly buffers = new InstanceBuffers([
+    { name: 'segment', kind: 'vec4' },
+    { name: 'segmentBase', kind: 'vec2' },
+  ])
+
   protected readonly mesh = new PlotMesh(this.buffers.geometry, readAreaMaterial())
-  protected readonly window = new SeriesWindow()
+  protected readonly surface = new SeriesWindow()
+  /** In place of `surface` when each sample has a base of its own. */
+  protected readonly band = new BandWindow()
+  protected readonly curvePoints = new CurvePoints()
+  protected isStale = true
 
   constructor(options: AreaMarkOptions) {
     super(options)
@@ -47,20 +58,30 @@ export class AreaMark extends Mark<AreaMarkOptions> {
     return toSampleSeries(this.options.data)
   }
 
+  override readExtent(): MarkExtent {
+    const { series } = this
+    const { base = 0 } = this.options
+
+    return { x: series.readXRange(), y: widenRange(series.readYRange(), typeof base === 'number' ? [base, base] : toSampleSeries(base).readYRange()) }
+  }
+
   override update(frame: PlotFrame): void {
-    const { options, mesh, window } = this
-    const { x = frame.x, y = frame.y, fill = frame.ink, opacity = 0.25, baseOpacity = opacity } = options
+    const { x = frame.x, y = frame.y, base = 0, curve = 'linear' } = this.options
+    const { series, surface, band } = this
+    const request = { series, x, y, pixels: readDevicePixels(frame) }
+    const isBand = typeof base !== 'number'
+    const isRewritten = isBand ? band.updateBand({ ...request, base: toSampleSeries(base) }) : surface.update(request)
+    const window = isBand ? band : surface
 
-    if (window.update({ series: this.series, x, y, pixels: readDevicePixels(frame) })) this.writeSegments()
+    if (isRewritten || this.isStale) {
+      const drawn = { points: window.points, count: window.count, bases: isBand ? band.bases : null }
 
-    const base = readBasePosition(y, options.base)
-    const [red, green, blue, alpha] = frame.readColor(fill)
+      this.writeSegments(series.sorted ? this.curvePoints.bend(drawn, curve, request.pixels) : drawn)
+      this.isStale = false
+    }
 
-    applyFrame(mesh, frame, { x, y, originX: window.originX, originY: window.originY })
-    const basePixels = (base - window.originY) * mesh.projection.z + mesh.projection.w
-
-    mesh.paint.set(red, green, blue, alpha * opacity)
-    mesh.style.set(base - window.originY, alpha * baseOpacity, Math.max(Math.abs(basePixels - frame.top), Math.abs(basePixels - frame.bottom)), 0)
+    applyFrame(this.mesh, frame, { x, y, originX: window.originX, originY: window.originY })
+    this.setStyle(frame, readBasePosition(y, isBand ? 0 : base) - window.originY, isBand)
   }
 
   override dispose(): void {
@@ -72,13 +93,28 @@ export class AreaMark extends Mark<AreaMarkOptions> {
     return [this.series, this.options.x, this.options.y]
   }
 
-  /** @hot */
-  protected writeSegments(): void {
-    const { points, count } = this.window
+  protected override optionsChanged(): void {
+    this.isStale = true
+  }
 
+  /** `base` is less the origin of the y written. */
+  protected setStyle(frame: PlotFrame, base: number, isBand: boolean): void {
+    const { mesh } = this
+    const { fill = frame.ink, opacity = 0.25, baseOpacity = opacity } = this.options
+    const [red, green, blue, alpha] = frame.readColor(fill)
+    const basePixels = base * mesh.projection.z + mesh.projection.w
+    const furthestPixels = Math.max(Math.abs(basePixels - frame.top), Math.abs(basePixels - frame.bottom))
+
+    mesh.paint.set(red, green, blue, alpha * opacity)
+    mesh.style.set(base, alpha * baseOpacity, furthestPixels, isBand ? 1 : 0)
+  }
+
+  /** @hot */
+  protected writeSegments({ points, count, bases }: DrawnPoints): void {
     this.buffers.reserve(count)
     this.mesh.geometry = this.buffers.geometry
     const segments = this.buffers.floats('segment')
+    const segmentBases = this.buffers.floats('segmentBase')
     let written = 0
 
     for (let i = 0; i + 1 < count; i++) {
@@ -87,6 +123,11 @@ export class AreaMark extends Mark<AreaMarkOptions> {
 
       if (Number.isNaN(fromY) || Number.isNaN(toY)) continue
 
+      if (bases !== null) {
+        segmentBases[written * 2] = bases[i]!
+        segmentBases[written * 2 + 1] = bases[i + 1]!
+      }
+
       segments[written * 4] = points[i * 2]!
       segments[written * 4 + 1] = fromY
       segments[written * 4 + 2] = points[i * 2 + 2]!
@@ -94,9 +135,24 @@ export class AreaMark extends Mark<AreaMarkOptions> {
       written++
     }
 
-    this.buffers.commit(written)
+    this.buffers.commit(written, bases === null ? SEGMENT_ONLY : undefined)
     this.mesh.visible = written > 0
   }
+}
+
+const SEGMENT_ONLY = ['segment'] as const
+
+/**
+ * A range that also holds another.
+ *
+ * @example
+ *
+ * @internal
+ */
+export const widenRange = (range: Domain | null, other: Domain | null): Domain | null => {
+  if (range === null || other === null) return range ?? other
+
+  return [Math.min(range[0], other[0]), Math.max(range[1], other[1])]
 }
 
 /**

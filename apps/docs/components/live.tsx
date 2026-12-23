@@ -29,6 +29,12 @@ const EXAMPLES = {
   'first-chart.tsx': load(() => import('@/examples/first-chart')),
   'linked-charts.tsx': load(() => import('@/examples/linked-charts')),
   'live-signal.tsx': load(() => import('@/examples/live-signal')),
+  'key-bindings.tsx': load(() => import('@/examples/key-bindings')),
+  'select-range.tsx': load(() => import('@/examples/select-range')),
+  'stacked-area.tsx': load(() => import('@/examples/stacked-area')),
+  'candlesticks.tsx': load(() => import('@/examples/candlesticks')),
+  'donut.tsx': load(() => import('@/examples/donut')),
+  'box-plot.tsx': load(() => import('@/examples/box-plot')),
   'pick-points.tsx': load(() => import('@/examples/pick-points')),
   'drag-a-limit.tsx': load(() => import('@/examples/drag-a-limit')),
   'grouped-bars.tsx': load(() => import('@/examples/grouped-bars')),
@@ -36,7 +42,7 @@ const EXAMPLES = {
   'polar-plot.tsx': load(() => import('@/examples/polar-plot')),
   'in-a-scene.tsx': load(() => import('@/examples/in-a-scene')),
   'without-react.ts': loadVanilla(() => import('@/examples/without-react')),
-  'error-bars.ts': loadVanilla(() => import('@/examples/error-bars')),
+  'lollipops.ts': loadVanilla(() => import('@/examples/lollipops')),
 } satisfies Record<string, ComponentType>
 
 export type ExampleFile = keyof typeof EXAMPLES

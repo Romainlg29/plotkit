@@ -1,7 +1,20 @@
-import { AxisView, Cursor, type AxisViewOptions, type Domain, type GestureOptions } from '@plotkit/core'
-import { type Intersection, LinearSRGBColorSpace, Matrix4, Object3D, Plane, Ray, type Raycaster, Vector3 } from 'three'
+import {
+  AxisView,
+  type AxisSelection,
+  type AxisViewOptions,
+  createCategoryScale,
+  createDefaultInteractions,
+  Cursor,
+  type Domain,
+  type Interaction,
+  type InteractionAxes,
+  linearScale,
+} from '@plotkit/core'
+import { type EventListener, type Intersection, LinearSRGBColorSpace, Matrix4, Object3D, Plane, Ray, type Raycaster, Vector3 } from 'three'
 import type { Renderer } from 'three/webgpu'
 
+import { fitViews, releaseViews } from './fitViews.js'
+import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
 import type { Mark } from './marks/Mark.js'
 import { type MarkHost } from './marks/Mark.js'
@@ -19,22 +32,28 @@ export interface PlotRegion {
   height?: number
 }
 
+/**
+ * The values along an axis: from one to another (`[0, 100]`), names in a row (`['Mon', 'Tue']`), the options of a view, or a
+ * view shared with other plots, which then move together.
+ */
+export type PlotAxis = AxisView | AxisViewOptions | Domain | readonly string[]
+
 /** The options of a `Plot`. */
 export interface PlotOptions {
-  /** The values across: a domain, the options of a view, or a view shared with other plots, which then move together. */
-  x: AxisView | AxisViewOptions | Domain
-  /** The values up, or from the centre out. */
-  y: AxisView | AxisViewOptions | Domain
-  /** Default: `'cartesian'`. */
-  projection?: 'cartesian' | PolarProjection
+  /** The values across. Default: what the marks draw. */
+  x?: PlotAxis
+  /** The values up, or from the centre out. Default: what the marks draw, with a little room. */
+  y?: PlotAxis
+  /** `'polar'` turns x around a centre, once clockwise from the top. Default: `'cartesian'`. */
+  projection?: 'cartesian' | 'polar' | PolarProjection
   /** Room around the area, in pixels. Default: `'auto'`, what the axes need; an edge left out is automatic too. */
   margin?: 'auto' | number | Partial<PlotMargin>
   /** Keeps a unit of y this many times as long as a unit of x: 1 for maps and shapes. Default: the area fills the plot. */
   aspect?: number
   /** Where the plot goes on its canvas. Default: all of it. */
   region?: PlotRegion
-  /** What the pointer does to the views. `'none'` leaves them still. */
-  gestures?: GestureOptions | 'none'
+  /** False leaves the views still, whatever interactions were added. Default: true. */
+  interactive?: boolean
   /** Give one cursor to several plots and pointing at one shows on all. Default: the plot's own. */
   cursor?: Cursor
   /** The colour of axes, grids and text. Default: the CSS `color` of the canvas' container. */
@@ -63,19 +82,36 @@ const EDGES = ['top', 'right', 'bottom', 'left'] as const
 const PREPARE_EVENT = { type: 'plotprepare' } as const
 const DEFAULT_SIZE = { width: 640, height: 400 } as const
 
-const isDomain = (value: AxisView | AxisViewOptions | Domain): value is Domain => Array.isArray(value)
+const POLAR: PolarProjection = {}
+const NO_INTERACTIONS: readonly Interaction[] = []
+const DEFAULT_INTERACTIONS: readonly Interaction[] = /* @__PURE__ */ createDefaultInteractions()
+/** Over every mark, and under nothing. */
+const SELECTION_LAYER = 1000
 
-const isMark = (object: Object3D): object is Mark => (object as { isPlotMark?: boolean }).isPlotMark === true
+const isMark = (object: object): object is Mark => (object as { isPlotMark?: boolean }).isPlotMark === true
 
-/** The view an option asks for: the current one, moved to the new domain, when it can still serve. */
-const resolveView = (option: AxisView | AxisViewOptions | Domain, previous: AxisView | null): AxisView => {
-  if (option instanceof AxisView) return option
+const isInteraction = (object: object): object is Interaction => (object as { isPlotInteraction?: boolean }).isPlotInteraction === true
 
-  const viewOptions = isDomain(option) ? { domain: option } : option
+const isNames = (axis: PlotAxis): axis is readonly string[] => Array.isArray(axis) && typeof axis[0] === 'string'
 
-  if (previous === null || (viewOptions.scale !== undefined && viewOptions.scale !== previous.scale)) return new AxisView(viewOptions)
+const readViewOptions = (axis: Exclude<PlotAxis, AxisView>): AxisViewOptions => {
+  if (isNames(axis)) return { scale: createCategoryScale(axis) }
 
-  previous.setDomain(viewOptions.domain)
+  return Array.isArray(axis) ? { domain: axis as unknown as Domain } : (axis as AxisViewOptions)
+}
+
+/** The view an option asks for: the plot's own one so far, moved to the new domain, when it can still serve. */
+const resolveView = (axis: PlotAxis = {}, previous: AxisView | null = null): AxisView => {
+  if (axis instanceof AxisView) return axis
+
+  const options = readViewOptions(axis)
+  const { domain, scale } = options
+
+  if (previous === null || (scale === undefined ? previous.scale !== linearScale : scale !== previous.scale)) return new AxisView(options)
+
+  if (domain === undefined) return previous.isAutomatic ? previous : new AxisView(options)
+
+  previous.setDomain(domain)
 
   return previous
 }
@@ -109,12 +145,18 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   protected linearOutput = false
   protected frame: PlotFrame
   protected stopViews: (() => void)[] = []
+  protected readonly added: Interaction[] = []
+  protected readonly pressListeners = new Set<unknown>()
+  /** What is being selected by dragging, over the data. */
+  protected readonly selection = new BandMark({ layer: SELECTION_LAYER, opacity: 0.18 })
+  /** Moving an automatic axis while it is fitted must not ask for another frame. */
+  protected isFitting = false
 
-  constructor(options: PlotOptions) {
+  constructor(options: PlotOptions = {}) {
     super()
     this.options = options
-    this.xView = resolveView(options.x, null)
-    this.yView = resolveView(options.y, null)
+    this.xView = resolveView(options.x)
+    this.yView = resolveView(options.y)
     this.frame = this.createFrame()
     this.watchViews()
   }
@@ -132,8 +174,16 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return this.options.cursor ?? this.ownCursor
   }
 
-  get gestures(): GestureOptions | 'none' {
-    return this.options.gestures ?? {}
+  /** What the reader can do: the interactions added, or the default ones when there are none. */
+  get interactions(): readonly Interaction[] {
+    if (this.options.interactive === false) return NO_INTERACTIONS
+
+    return this.added.length === 0 ? DEFAULT_INTERACTIONS : this.added
+  }
+
+  /** Whether something listens for a press, and may drag. */
+  get hasPressListener(): boolean {
+    return this.pressListeners.size > 0
   }
 
   get region(): PlotRegion {
@@ -152,13 +202,14 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
   /** Changes some options and keeps the others. A new domain keeps the plot's own view, and with it the reader's zoom. */
   setOptions(options: Partial<PlotOptions>): void {
-    const { cursor } = this
+    const { cursor, options: previous } = this
 
-    this.options = { ...this.options, ...options }
-    const x = options.x === undefined ? this.xView : resolveView(options.x, this.xView)
-    const y = options.y === undefined ? this.yView : resolveView(options.y, this.yView)
+    this.options = { ...previous, ...options }
+    const x = 'x' in options ? resolveView(options.x, previous.x instanceof AxisView ? null : this.xView) : this.xView
+    const y = 'y' in options ? resolveView(options.y, previous.y instanceof AxisView ? null : this.yView) : this.yView
 
     if (x !== this.xView || y !== this.yView) {
+      releaseViews(this)
       this.xView = x
       this.yView = y
       this.watchViews()
@@ -217,6 +268,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
     if (!this.needsPrepare) return
 
+    this.fit()
     const isStale = this.isStale
     const staleMarks = [...this.staleMarks]
 
@@ -258,9 +310,44 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return { x: this.xView.fromFraction(across), y: this.yView.fromFraction(up), isInside: across >= 0 && across <= 1 && up >= 0 && up <= 1 }
   }
 
-  override add(...objects: Object3D[]): this {
-    super.add(...objects)
-    for (const object of objects) if (isMark(object)) object.connect(this)
+  /** Zooms by a factor around the middle, for a button: 2 shows half as much. */
+  zoomBy(factor: number, axes: InteractionAxes = 'both'): void {
+    if (axes !== 'y') this.xView.zoomBy(factor)
+
+    if (axes !== 'x') this.yView.zoomBy(factor)
+  }
+
+  /** Shows everything again. */
+  resetView(axes: InteractionAxes = 'both'): void {
+    if (axes !== 'y') this.xView.reset()
+
+    if (axes !== 'x') this.yView.reset()
+  }
+
+  /** Shows a range over the data, as an interaction does while one is dragged; null takes it away. */
+  showSelection = (selection: AxisSelection | null, fill?: string): void => {
+    const { selection: band } = this
+
+    if (selection === null) super.remove(band)
+    else {
+      band.setOptions({ x: selection.x ?? undefined, y: selection.y ?? undefined, fill } as Partial<BandMarkOptions>)
+      if (band.parent !== this) super.add(band)
+    }
+
+    this.invalidate()
+  }
+
+  /** Adds marks, which paint in this order, and interactions, which then replace the default ones. */
+  override add(...objects: (Object3D | Interaction)[]): this {
+    for (const object of objects) {
+      if (isInteraction(object)) {
+        this.added.push(object)
+        continue
+      }
+
+      super.add(object)
+      if (isMark(object)) object.connect(this)
+    }
 
     this.resetMargin()
     this.invalidate()
@@ -268,19 +355,36 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return this
   }
 
-  override remove(...objects: Object3D[]): this {
+  override remove(...objects: (Object3D | Interaction)[]): this {
     for (const object of objects) {
-      if (!isMark(object) || object.parent !== this) continue
+      if (isInteraction(object)) {
+        if (this.added.includes(object)) this.added.splice(this.added.indexOf(object), 1)
 
-      object.disconnect()
-      this.staleMarks.delete(object)
+        continue
+      }
+
+      if (isMark(object) && object.parent === this) {
+        object.disconnect()
+        this.staleMarks.delete(object)
+      }
+
+      super.remove(object)
     }
 
-    super.remove(...objects)
     this.resetMargin()
     this.invalidate()
 
     return this
+  }
+
+  override addEventListener<Type extends keyof PlotEventMap>(type: Type, listener: EventListener<PlotEventMap[Type], Type, this>): void {
+    super.addEventListener(type, listener)
+    if (type === 'plotpointerdown') this.pressListeners.add(listener)
+  }
+
+  override removeEventListener<Type extends keyof PlotEventMap>(type: Type, listener: EventListener<PlotEventMap[Type], Type, this>): void {
+    super.removeEventListener(type, listener)
+    if (type === 'plotpointerdown') this.pressListeners.delete(listener)
   }
 
   /** Hits the plot's rectangle, so that a scene can point at it: `intersection.uv` times its size is a place on it. */
@@ -302,6 +406,8 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     for (const stop of this.stopViews) stop()
 
     this.stopViews = []
+    releaseViews(this)
+    this.selection.dispose()
     for (const mark of this.listMarks()) {
       this.remove(mark)
       mark.dispose()
@@ -314,7 +420,16 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return (this.children as Object3D[]).filter(child => isMark(child))
   }
 
-  protected readonly invalidateAll = (): void => this.invalidate()
+  protected readonly invalidateAll = (): void => {
+    if (this.isFitting) this.isStale = true
+    else this.invalidate()
+  }
+
+  protected fit(): void {
+    this.isFitting = true
+    fitViews(this, this.listMarks())
+    this.isFitting = false
+  }
 
   /** Also follows the glyph atlas: text is laid out again when a web font arrives. */
   protected watchViews(): void {
@@ -354,7 +469,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       ...area,
       x,
       y,
-      polar: projection === 'cartesian' ? null : placeCircle(area, projection),
+      polar: projection === 'cartesian' ? null : placeCircle(area, projection === 'polar' ? POLAR : projection),
       ink,
       font,
       readColor: theme.readColor,

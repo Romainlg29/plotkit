@@ -54,3 +54,11 @@ export const addArc = (lines: number[], frame: PlotFrame, up: number): void => {
 
   for (let i = 0; i < steps; i++) lines.push(...placeFraction(frame, i / steps, up), ...placeFraction(frame, (i + 1) / steps, up))
 }
+
+/**
+ * Whether the end of x meets its start.
+ * @example
+ *
+ * @internal
+ */
+export const isFullTurn = ({ sweepRadians }: NonNullable<PlotFrame['polar']>): boolean => Math.abs(Math.abs(sweepRadians) - Math.PI * 2) < 1e-6

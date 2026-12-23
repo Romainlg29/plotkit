@@ -16,14 +16,11 @@ for (const [name, scene] of vanillaScenes) {
 
   const card = document.createElement('figure')
   const caption = document.createElement('figcaption')
-  const description = document.createElement('p')
   const chart = document.createElement('div')
 
   card.className = 'card'
   chart.className = 'chart'
   caption.textContent = scene.title
-  description.textContent = scene.description
-  caption.append(description)
   card.append(caption, chart)
   root.append(card)
 

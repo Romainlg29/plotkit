@@ -3,9 +3,10 @@ name: views-and-data
 description: >
   Use when giving data to a plotkit chart or controlling what part of it shows: large arrays, evenly spaced samples, a live
   stream at thousands of samples a second, gaps, heatmap grids and rows that scroll, linear, logarithmic and time axes,
-  zoom limits, following the newest data, charts that pan and zoom together, a shared cursor, or colour ramps.
+  categories, rows from an API, stacks, histograms and box summaries, zoom limits, charts that pan and zoom together, a
+  shared cursor, or colour ramps.
 metadata:
-  purpose: 'Documents @plotkit/core: SampleSeries, GridData, AxisView, scales, Cursor and colour ramps.'
+  purpose: 'Documents @plotkit/core: SampleSeries, GridData, the data helpers, AxisView, scales, Cursor and colour ramps.'
   type: core
   library: '@plotkit/core'
   library_version: '0.0.0'
@@ -13,6 +14,8 @@ sources:
   - 'Romainlg29/plotkit:packages/core/src/SampleSeries.ts'
   - 'Romainlg29/plotkit:packages/core/src/toSampleSeries.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/ScatterMark.ts'
+  - 'Romainlg29/plotkit:packages/core/src/columns.ts'
+  - 'Romainlg29/plotkit:packages/core/src/summaries.ts'
   - 'Romainlg29/plotkit:packages/core/src/GridData.ts'
   - 'Romainlg29/plotkit:packages/core/src/AxisView.ts'
   - 'Romainlg29/plotkit:packages/core/src/Cursor.ts'
@@ -38,6 +41,16 @@ export const recording = new SampleSeries({ y: values, start: 0, step: 1 / 48_00
 ```
 
 Arrays are compared by identity. After changing one in place, call `series.touch()`, or pass a new array.
+
+### From rows, and into chart shapes
+
+| Function | Gives |
+| --- | --- |
+| `pickColumns(rows, { x: 'day', y: 'load' })` | The `data` of a mark from objects; dates become milliseconds |
+| `stackLayers([first, second])` | `{ data, base }` for each layer of stacked bars or areas |
+| `createHistogram(values, { bins: 40 })` | The `data` of a bar mark, and `binWidth` for its `barWidth` |
+| `summarizeBox(values)` | Quartiles, whiskers and outliers; a box plot mark calls it by itself |
+| `createSlices(values)` | Where each slice of a pie starts and ends, for its label |
 
 ### Live data
 
@@ -89,16 +102,20 @@ sweeps.appendRow(spectrum)
 An `AxisView` is the part of an axis on screen. Give the same one to several plots and they move together.
 
 ```ts
-import { AxisView, createTimeScale, logarithmicScale } from '@plotkit/core'
+import { AxisView, createCategoryScale, createTimeScale, logarithmicScale } from '@plotkit/core'
 
 export const day = new AxisView({ domain: [Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 2)], scale: createTimeScale('utc') })
 export const power = new AxisView({ domain: [1, 1e6], scale: logarithmicScale, maximumZoom: 1000 })
+
+// Names in a row: the first is the value 0, the next 1
+export const names = new AxisView({ scale: createCategoryScale(['Mon', 'Tue', 'Wed']) })
 
 day.setRange(Date.UTC(2026, 0, 1, 8), Date.UTC(2026, 0, 1, 12))
 day.reset()
 ```
 
-- `domain` is all of the data, and what `reset()` shows. `setDomain` keeps the reader's zoom.
+- `domain` is all of the data, and what `reset()` shows. Without one, it is what the marks of every plot that uses the view
+  draw, and follows them. `setDomain` keeps the reader's zoom.
 - `clamp: true` (the default) keeps the view inside the domain. Set it to false to follow live data.
 - `[360, 0]` as a domain draws the axis the other way round.
 - `subscribe` and `getVersion` fit `useSyncExternalStore`.
