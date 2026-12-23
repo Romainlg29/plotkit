@@ -27,6 +27,7 @@ pnpm dev     # the playground on http://localhost:5173
 ```
 
 The playground runs on the libraries' source: `/` is the React gallery, `/vanilla.html` the three.js one.
+`/?example=millions` streams a million samples a second and shows the frame rate; `&points=` and `&rate=` change how many.
 
 ## Run the checks
 

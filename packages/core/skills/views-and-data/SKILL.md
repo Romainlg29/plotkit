@@ -12,6 +12,7 @@ metadata:
 sources:
   - 'Romainlg29/plotkit:packages/core/src/SampleSeries.ts'
   - 'Romainlg29/plotkit:packages/core/src/toSampleSeries.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/ScatterMark.ts'
   - 'Romainlg29/plotkit:packages/core/src/GridData.ts'
   - 'Romainlg29/plotkit:packages/core/src/AxisView.ts'
   - 'Romainlg29/plotkit:packages/core/src/Cursor.ts'
@@ -59,6 +60,15 @@ socket.addEventListener('message', ({ data }) => {
   time.setRange(seconds - SECONDS_SHOWN, seconds)
 })
 ```
+
+When samples come in packets, pass each one to `appendMany(x, y)`: it takes typed arrays and is several times faster than
+one `append` per sample. That and these make a million samples kept, with tens of thousands more each frame, about half a
+millisecond of the CPU per frame:
+
+- A line or an area draws a few points per pixel, however many samples it keeps.
+- A scatter draws every sample, and sends the GPU only those appended. The GPU then sets the limit: past a few hundred
+  thousand, use a `radius` of 1 or less, or a line. `sizes` and `fills` are sent whole on every append, so leave them out.
+- For a whole array replaced each frame, write to it in place and call `touch()`: about 7 ms for a million samples.
 
 Keep x ascending. A series that goes back in x still draws, but every sample of it, whatever the zoom.
 

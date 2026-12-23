@@ -6,6 +6,7 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 
 - **Fast.** A pan or a zoom writes a few numbers to the GPU, whatever the size of the data: panning a chart of a million samples
   costs the CPU well under a tenth of a millisecond ([measured](docs/DESIGN.md#measured)). A chart at rest costs nothing.
+- **Live.** Append to a stream of a million samples at every frame: about half a millisecond of the CPU for 20,000 more.
 - **Composable.** A chart is marks inside a plot: lines, areas, scatters, bars, heatmaps, polygons, axes, or your own.
   Two charts that share a view pan and zoom together. The same marks work in a polar plot and in a 3D scene.
 - **Made for a page of charts.** Every canvas shares one GPU device, and only the ones on screen draw.

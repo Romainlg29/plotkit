@@ -129,7 +129,7 @@ export class BarMark extends Mark<BarMarkOptions> {
       corners[i * 4 + 3] = Number.isNaN(top) ? basePosition : top
     }
 
-    writeColors(this.buffers.colors('color'), this.options.fills, series.length, readColor)
+    writeColors(this.buffers.colors('color'), this.options.fills, { count: series.length, first: 0 }, readColor)
     this.buffers.commit(series.length)
     this.mesh.visible = series.length > 0
   }

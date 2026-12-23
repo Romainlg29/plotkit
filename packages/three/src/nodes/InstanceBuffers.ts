@@ -9,6 +9,8 @@ export interface InstanceField {
 const COMPONENTS = { float: 1, vec2: 2, vec4: 4, color: 4 } as const
 
 const SMALLEST_CAPACITY = 16
+/** Parts waiting for a frame that never comes, such as a chart out of view, are sent as one past this many. */
+const MOST_PENDING_PARTS = 8
 
 /**
  * The geometry of an instanced quad: its corners from -1 to 1 in `position`, and arrays with a value per instance to write
@@ -67,6 +69,25 @@ export class InstanceBuffers {
 
       attribute.clearUpdateRanges()
       attribute.addUpdateRange(0, count * COMPONENTS[kind])
+      attribute.needsUpdate = true
+    }
+  }
+
+  /** Draws the first `count` instances, and sends the GPU only `length` of them from `start`, with the parts still waiting. */
+  commitPart(count: number, start: number, length: number, names?: readonly string[]): void {
+    this.geometry.instanceCount = count
+    if (length === 0) return
+
+    for (const { name, kind } of this.fields) {
+      if (names !== undefined && !names.includes(name)) continue
+
+      const attribute = this.geometry.getAttribute(name) as InstancedBufferAttribute
+
+      if (attribute.updateRanges.length >= MOST_PENDING_PARTS) {
+        attribute.clearUpdateRanges()
+        attribute.addUpdateRange(0, count * COMPONENTS[kind])
+      } else attribute.addUpdateRange(start * COMPONENTS[kind], length * COMPONENTS[kind])
+
       attribute.needsUpdate = true
     }
   }

@@ -81,3 +81,19 @@ body {
 .tooltip span {
   color: var(--muted);
 }
+
+.readout {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout:empty {
+  display: none;
+}

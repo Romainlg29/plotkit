@@ -94,6 +94,32 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     },
   ],
   [
+    'stream',
+    {
+      title: 'A stream of points',
+      description: 'Appended to while it is drawn: only the new points go to the GPU.',
+      build(canvas, [first, second]) {
+        const points = createClusters(20_000)
+        const size = 8192
+        const stream = new SampleSeries({ capacity: size })
+        const plot = new Plot({ x: [0, 100], y: [0, 100] }).add(new ScatterMark({ data: stream, radius: 2.5, fill: first }))
+        let sent = 0
+        const step = (): void => {
+          const end = Math.min(points.x.length, sent + 900)
+
+          stream.appendMany(points.x.subarray(sent, end), points.y.subarray(sent, end))
+          sent = end
+          if (sent < points.x.length) requestAnimationFrame(step)
+          // Any point of the stream in the wrong place is one that this does not cover
+          else plot.add(new ScatterMark({ data: { x: points.x.slice(-size), y: points.y.slice(-size) }, radius: 3.5, fill: second }))
+        }
+
+        canvas.add(plot)
+        step()
+      },
+    },
+  ],
+  [
     'bars',
     {
       title: 'Bars on a logarithmic scale',

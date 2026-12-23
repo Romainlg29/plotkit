@@ -84,11 +84,46 @@ measure('A scatter of 1,000,000 points: pan and zoom', i => {
   points.prepare()
 })
 
-const stream = new SampleSeries({ capacity: 1_000_000 })
-let sent = 0
+const BATCH = 20_000
+const times = new Float64Array(BATCH)
+const values = new Float32Array(BATCH)
 
-measure('A stream: 1,000 samples appended to 1,000,000', () => {
-  for (let i = 0; i < 1000; i++) stream.append(sent++, Math.sin(sent / 100))
+const measureLive = (name, MarkClass, shown) => {
+  const stream = new SampleSeries({ capacity: 1_000_000 })
+  const view = new AxisView({ domain: [0, shown], clamp: false })
+  const live = new Plot({ x: view, y: [-1, 2] }).add(new MarkClass({ data: stream, stroke: '#000000', ...(MarkClass === ScatterMark && { fill: '#000000' }) }))
+  let sent = 0
+  const send = () => {
+    for (let i = 0; i < BATCH; i++) {
+      times[i] = sent
+      values[i] = Math.sin(sent++ / 500)
+    }
+
+    stream.appendMany(times, values)
+    view.setRange(sent - shown, sent)
+    live.prepare()
+  }
+
+  live.setSize(800, 400, 2)
+  for (let i = 0; i < 60; i++) send()
+
+  measure(`A live ${name} of 1,000,000 samples: ${BATCH.toLocaleString('en')} more each frame, ${shown.toLocaleString('en')} in view`, send)
+}
+
+for (const [name, MarkClass] of [
+  ['line', LineMark],
+  ['scatter', ScatterMark],
+]) {
+  for (const shown of [1_000_000, 1000]) measureLive(name, MarkClass, shown)
+}
+
+const replaced = new SampleSeries({ y: createValues(1_000_000) })
+const replacedWindow = new SeriesWindow()
+const replacedRequest = { series: replaced, x: new AxisView({ domain: [0, 999_999] }), y: new AxisView({ domain: [-1, 2] }), pixels: PIXELS }
+
+measure('A line of 1,000,000 samples, all of them replaced each frame', () => {
+  replaced.touch()
+  replacedWindow.update(replacedRequest)
 })
 
 if (process.argv.includes('--json')) console.log(JSON.stringify(results, null, 2))

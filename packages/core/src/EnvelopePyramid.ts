@@ -2,6 +2,8 @@
 const FIRST_SHIFT = 2
 /** Levels stop once a whole series is this few buckets, fewer than a chart has pixels. */
 const FEWEST_BUCKETS = 256
+/** From this many samples at once, making each level from the one below beats adding them one by one. */
+const FEWEST_FOR_MERGE = 32
 
 /** One level: buckets of `2 ** shift` samples, with the index of the lowest and highest sample of each, or -1 when it has none. */
 export interface EnvelopeLevel {
@@ -10,6 +12,14 @@ export interface EnvelopeLevel {
   readonly mask: number
   readonly lowest: Int32Array
   readonly highest: Int32Array
+}
+
+/** The samples `from` to `to` (not included) of `values`, where sample `index` is at `index & mask`. */
+export interface SampleRange {
+  readonly values: ArrayLike<number>
+  readonly mask: number
+  readonly from: number
+  readonly to: number
 }
 
 /**
@@ -43,14 +53,33 @@ export class EnvelopePyramid {
     return this.levels[Math.min(shift - FIRST_SHIFT, this.levels.length - 1)]!
   }
 
-  /** Adds the samples `from` to `to` (not included) of `values`, whose sample `index` is at `index & mask`. @hot */
-  insert(values: ArrayLike<number>, mask: number, from: number, to: number): void {
+  /** Adds samples that come after those already there. */
+  insert(samples: SampleRange): void {
+    if (this.levels.length === 0) return
+
+    if (samples.to - samples.from < FEWEST_FOR_MERGE) this.insertEach(samples)
+    else this.insertTogether(samples)
+  }
+
+  /** @hot */
+  protected insertEach({ values, mask, from, to }: SampleRange): void {
     const { levels } = this
 
     for (let index = from; index < to; index++) {
       // A sample that is no extreme of a bucket is none of the wider ones around it
       for (let depth = 0; depth < levels.length && widen(levels[depth]!, values, mask, index); depth++);
     }
+  }
+
+  /** @hot */
+  protected insertTogether(samples: SampleRange): void {
+    const { levels } = this
+    const { values, mask, from, to } = samples
+    const base = levels[0]!
+
+    for (let index = from; index < to; index++) widen(base, values, mask, index)
+
+    for (let depth = 1; depth < levels.length; depth++) merge(levels[depth]!, levels[depth - 1]!, samples)
   }
 
   /** Lowers every index by `offset`, a multiple of the capacity. */
@@ -90,4 +119,32 @@ const widen = (level: EnvelopeLevel, values: ArrayLike<number>, mask: number, in
   if (isHighest) level.highest[slot] = index
 
   return isLowest || isHighest
+}
+
+/** Makes the buckets around the samples `from` to `to` out of the two halves each has in the level below. @hot */
+const merge = (level: EnvelopeLevel, below: EnvelopeLevel, { values, mask, from, to }: SampleRange): void => {
+  const lastBucket = (to - 1) >> level.shift
+  const lastHalf = (to - 1) >> below.shift
+
+  for (let bucket = from >> level.shift; bucket <= lastBucket; bucket++) {
+    const left = (bucket * 2) & below.mask
+    let lowest = below.lowest[left]!
+    let highest = below.highest[left]!
+
+    // Past the last sample, a stream's half still holds what it is about to forget
+    if (bucket * 2 < lastHalf) {
+      const right = (bucket * 2 + 1) & below.mask
+      const rightLowest = below.lowest[right]!
+      const rightHighest = below.highest[right]!
+
+      if (rightLowest >= 0 && (lowest < 0 || values[rightLowest & mask]! < values[lowest & mask]!)) lowest = rightLowest
+
+      if (rightHighest >= 0 && (highest < 0 || values[rightHighest & mask]! > values[highest & mask]!)) highest = rightHighest
+    }
+
+    const slot = bucket & level.mask
+
+    level.lowest[slot] = lowest
+    level.highest[slot] = highest
+  }
 }

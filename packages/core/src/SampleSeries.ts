@@ -57,17 +57,21 @@ const isAscending = (values: NumberList): boolean => {
 export class SampleSeries {
   /** Grows with every change of the samples. */
   version = 0
+  /** Grows when samples already there may have changed, and not when new ones are only appended. */
+  rewrites = 0
   firstIndex = 0
   endIndex = 0
   /** Whether x never goes back: only then can a line leave samples out and find one by its x. */
   sorted = true
+  /** How many samples a series to append to keeps: a power of two. Null for a series made from arrays. */
+  readonly capacity: number | null
   protected x: NumberList | null
   protected y: NumberList
   protected start: number
   protected readonly step: number
-  protected readonly capacity: number | null
   protected readonly mask: number
   protected pyramid: EnvelopePyramid | null = null
+  protected isPyramidStale = false
   protected readonly listeners = new Set<() => void>()
 
   constructor({ x, y, start = 0, step = 1, capacity }: SampleSeriesOptions) {
@@ -114,6 +118,11 @@ export class SampleSeries {
     return this.y[index & this.mask]!
   }
 
+  /** Where a sample is stored: it stays there until a stream overwrites it with the one `capacity` later. */
+  getSlot(index: number): number {
+    return index & this.mask
+  }
+
   /** Calls `listener` after every change of the samples. Returns a function that removes it. */
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
@@ -124,16 +133,24 @@ export class SampleSeries {
   /** Adds one sample. Only for a series made with a `capacity`. */
   append(x: number, y: number): void {
     this.write(x, y)
-    this.commit()
+    this.commit(1)
   }
 
   /** Adds several samples and tells the marks once. Only for a series made with a `capacity`. */
   appendMany(x: NumberList, y: NumberList): void {
     if (x.length !== y.length) throw new Error(`SampleSeries: x has ${x.length} values and y has ${y.length}: give one of each per sample.`)
 
-    for (let i = 0; i < y.length; i++) this.write(x[i]!, y[i]!)
+    // Of more than the series keeps, only the last ones, numbered as if the others had been there
+    const from = Math.max(0, y.length - this.requireCapacity())
 
-    this.commit()
+    if (from > 0) {
+      this.endIndex += from
+      this.firstIndex = this.endIndex
+    }
+
+    for (let i = from; i < y.length; i++) this.write(x[i]!, y[i]!)
+
+    this.commit(y.length - from)
   }
 
   /** Forgets every sample of a series made with a `capacity`. */
@@ -143,13 +160,15 @@ export class SampleSeries {
     this.endIndex = 0
     this.sorted = true
     this.pyramid = null
+    this.rewrites++
     this.changed()
   }
 
   /** Says that the arrays given to the constructor were written to in place. */
   touch(): void {
     this.sorted = this.x === null || this.capacity !== null || isAscending(this.x)
-    this.pyramid = null
+    this.isPyramidStale = true
+    this.rewrites++
     this.changed()
   }
 
@@ -184,9 +203,10 @@ export class SampleSeries {
   readPyramid(): EnvelopePyramid | null {
     if (!this.sorted) return null
 
-    if (this.pyramid === null) {
-      this.pyramid = new EnvelopePyramid(this.capacity ?? this.length)
-      this.pyramid.insert(this.y, this.mask, this.firstIndex, this.endIndex)
+    if (this.pyramid === null || this.isPyramidStale) {
+      this.pyramid ??= new EnvelopePyramid(this.capacity ?? this.length)
+      this.isPyramidStale = false
+      this.insertSamples(this.pyramid, this.firstIndex)
     }
 
     return this.pyramid
@@ -219,11 +239,11 @@ export class SampleSeries {
       const low = level.lowest[bucket & level.mask]!
       const high = level.highest[bucket & level.mask]!
 
-      if (low >= this.firstIndex && high >= this.firstIndex) {
+      if (low >= this.firstIndex && high >= this.firstIndex && low >> level.shift === bucket) {
         include(this.getY(low))
         include(this.getY(high))
       } else {
-        // The oldest bucket of a stream, whose extreme is already forgotten
+        // The oldest bucket of a stream, whose extreme is already forgotten or overwritten
         const from = Math.max(this.firstIndex, bucket << level.shift)
 
         for (let index = from; index < Math.min(this.endIndex, (bucket + 1) << level.shift); index++) include(this.getY(index))
@@ -273,14 +293,18 @@ export class SampleSeries {
     ys[index & this.mask] = y
     this.endIndex = index + 1
     if (this.length > capacity) this.firstIndex = this.endIndex - capacity
-
-    this.pyramid?.insert(this.y, this.mask, index, index + 1)
   }
 
-  protected commit(): void {
+  /** Adds the last `count` samples written to the pyramid, and tells the marks. */
+  protected commit(count: number): void {
     if (!this.sorted) this.pyramid = null
+    else if (this.pyramid !== null && !this.isPyramidStale) this.insertSamples(this.pyramid, this.endIndex - count)
 
     this.changed()
+  }
+
+  protected insertSamples(pyramid: EnvelopePyramid, from: number): void {
+    pyramid.insert({ values: this.y, mask: this.mask, from, to: this.endIndex })
   }
 
   protected lowerIndices(capacity: number): void {
@@ -290,6 +314,7 @@ export class SampleSeries {
     this.firstIndex -= offset
     this.endIndex -= offset
     this.pyramid?.shiftIndices(offset)
+    this.rewrites++
   }
 
   protected changed(): void {

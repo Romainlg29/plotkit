@@ -29,6 +29,11 @@ reader points at.
 more samples than pixels draws those two for each pixel, so no spike is lost. `SeriesWindow` writes the buckets in view and
 half a view more on each side, so that a pan has something to move into.
 
+**Live data.** A stream is a ring: a sample keeps its slot until one overwrites it. A batch adds itself to the pyramid, each level
+made from the one below. A scatter has the same ring on the GPU, so it uploads the slots just written and nothing else. Its
+symbols therefore paint in slot order, and the newest can lie under older ones after the ring starts over. A stream seen through a
+narrow view would need new origins every few frames, so there the scatter writes only the samples around the view.
+
 **Precision.** A date in milliseconds does not fit in 32 bits. Points are written as offsets from an origin near the view, and
 again once the view is far from it.
 
@@ -68,9 +73,10 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | Writing every point of 1,000,000 instead, as a chart that transforms on the CPU does | 5.8 ms |
 | Pan a whole chart: grid, two axes, a line of 1,000,000 samples | 0.06 ms |
 | Pan and zoom a scatter of 1,000,000 points | about 3 µs |
-| Append 1,000 samples to a stream of 1,000,000 | 0.02 ms |
-| First draw of 1,000,000 samples (once) | about 30 ms |
-| First draw of 10,000,000 samples (once) | about 300 ms |
+| A live line or scatter of 1,000,000 samples, 20,000 more each frame | 0.5 ms |
+| A line of 1,000,000 samples, all of them replaced each frame | 6.7 ms |
+| First draw of 1,000,000 samples (once) | about 10 ms |
+| First draw of 10,000,000 samples (once) | about 100 ms |
 
 A scatter draws every point, so its limit is the GPU. The first draw of a long line builds its pyramid on the main thread.
 

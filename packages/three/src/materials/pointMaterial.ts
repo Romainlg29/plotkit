@@ -1,18 +1,18 @@
-import { attribute, clamp, length, max, mix, positionGeometry, select, varying } from 'three/tsl'
+import { attribute, clamp, length, max, mix, positionGeometry, select, step, varying } from 'three/tsl'
 
 import { meshUniforms } from '../nodes/meshUniforms.js'
 import { clipToArea, projectPosition, screenPixelSize, writeColor } from '../nodes/plotNodes.js'
 import { createPlotMaterial, shareMaterial } from './createPlotMaterial.js'
 
 /**
- * Symbols around points. `style`: the radius in pixels (times each point's own), the symbol (0 circle, 1 square, 2 diamond)
+ * Symbols around points. `style`: the radius in pixels (times each point's own, below 0 for none), the symbol (0 circle, 1 square, 2 diamond)
  * and the outline's width, whose colour is `detail`. `paint` multiplies each point's colour.
  */
 export const readPointMaterial = shareMaterial(() => {
   const { paint, style, detail } = meshUniforms
   const size = attribute<'float'>('size', 'float')
   const radius = style.x.mul(size)
-  const offset = positionGeometry.xy.mul(radius.add(style.z.mul(0.5)).add(1))
+  const offset = positionGeometry.xy.mul(radius.add(style.z.mul(0.5)).add(1)).mul(step(0, size))
   const pixels = projectPosition(attribute<'vec2'>('center', 'vec2')).add(offset)
 
   const point = varying(pixels)

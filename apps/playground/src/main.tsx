@@ -5,6 +5,7 @@ import { Card } from './examples/Card.tsx'
 import { DragThreshold } from './examples/DragThreshold.tsx'
 import { InScene } from './examples/InScene.tsx'
 import { LinkedCharts } from './examples/LinkedCharts.tsx'
+import { LiveMillions } from './examples/LiveMillions.tsx'
 import { LiveSignal } from './examples/LiveSignal.tsx'
 import { Spectrogram } from './examples/Spectrogram.tsx'
 
@@ -16,12 +17,17 @@ const EXAMPLES = [
   { name: 'scene', title: 'In a 3D scene', description: 'The same marks with React Three Fiber.', Example: InScene },
 ] as const
 
+/** On its own page only: it keeps the GPU busy. */
+const HEAVY_EXAMPLES = [
+  { name: 'millions', title: 'A live million', description: 'A million samples a second, as a line and as a million points.', Example: LiveMillions },
+] as const
+
 const only = new URLSearchParams(location.search).get('example')
 
 createRoot(document.querySelector('#root')!).render(
   <StrictMode>
     <div className="gallery">
-      {EXAMPLES.filter(({ name }) => only === null || only === name).map(({ name, title, description, Example }) => (
+      {(only === null ? EXAMPLES : [...EXAMPLES, ...HEAVY_EXAMPLES].filter(({ name }) => name === only)).map(({ name, title, description, Example }) => (
         <Card key={name} title={title} description={description}>
           <Example />
         </Card>

@@ -184,11 +184,36 @@ checks.set('react-drag', async page => {
   check(Math.abs(after - before - 50) <= 2, `the limit moved ${after - before} pixels, not 50`)
 })
 
-for (const name of ['live', 'spectrogram', 'scene']) {
-  checks.set(`react-${name}`, async page => {
+checks.set('stream', async page => {
+  for (const backend of ['webgpu', 'webgl2']) {
+    await openScene(page, 'stream', backend)
+    await page.waitForFunction(() => [...canvases.get('stream').plots.keys()][0].children.length === 2)
+    await page.waitForTimeout(400)
+    const pixels = await photograph(page, `stream-${backend}`)
+
+    check(countColor(pixels, ORANGE) > 1000, `${backend}: the last samples are missing`)
+    check(countColor(pixels, BLUE) === 0, `${backend}: the stream shows ${countColor(pixels, BLUE)} pixels of samples it forgot or misplaced`)
+    // Without the cover, the stream itself
+    await page.evaluate(() => {
+      const [plot] = canvases.get('stream').plots.keys()
+
+      plot.remove(plot.children[1])
+    })
+    await page.waitForTimeout(200)
+    const uncovered = countColor(await photograph(page, `stream-${backend}-uncovered`), BLUE)
+
+    check(uncovered > 1000, `${backend}: the stream drew only ${uncovered} pixels`)
+  }
+})
+
+// A software rasteriser cannot keep up with the full million
+for (const name of ['live', 'millions&points=50000&rate=50000', 'spectrogram', 'scene']) {
+  const [example] = name.split('&')
+
+  checks.set(`react-${example}`, async page => {
     await page.goto(`/?example=${name}`)
     await page.waitForTimeout(2000)
-    const pixels = await photograph(page, `react-${name}`)
+    const pixels = await photograph(page, `react-${example}`)
     const colors = new Set()
 
     for (let i = 0; i < pixels.length; i += 4) colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2])
