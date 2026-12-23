@@ -4,6 +4,8 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 
 ![The playground: lines, areas, bars, scatters, box plots, a donut, a heatmap with contours and candlesticks](docs/images/gallery.webp)
 
+![In 3D: a landscape over its map, points, bars, a live spectrum, a surface, a million points and paths](docs/images/gallery-3d.webp)
+
 **[Read the docs](https://romainlg29.github.io/plotkit/)**, with live examples, or
 [try the playground](https://romainlg29.github.io/plotkit/playground/).
 
@@ -12,6 +14,8 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 - **Live.** Append to a stream of a million samples at every frame: about half a millisecond of the CPU for 20,000 more.
 - **Composable.** A chart is marks inside a plot: lines, areas, bands, scatters, bars of every kind, pies, candlesticks, box
   plots, heatmaps, contours, or your own. Axes fit the data by themselves.
+- **3D.** Surfaces, points, paths and bars in space, from the same parts: `<Chart3D><Axes3D /><Surface data={heights} /></Chart3D>`.
+  Turning a million points costs the CPU 0.15 ms a frame.
 - **Your keys.** Zoom, pan, box zoom, selection and reset are components too: `<WheelZoom axes="x" keys="Shift" />`. Bind each to
   any key, button or wheel, or write another.
 - **Linked.** Two charts that share a view pan and zoom together. The same marks work in a polar plot and in a 3D scene.
@@ -70,7 +74,8 @@ A `Chart` is a `PlotCanvas` with one `Plot`. `Plot` is an `Object3D`: add it to 
 
 Each ships [Agent Skills](https://agentskills.io) that teach a coding agent to use it:
 [views and data](packages/core/skills/views-and-data/SKILL.md), [charts with three.js](packages/three/skills/draw-charts/SKILL.md),
-[marks of your own](packages/three/skills/custom-marks/SKILL.md) and [charts with React](packages/react/skills/compose-charts/SKILL.md).
+[in 3D](packages/three/skills/draw-3d-charts/SKILL.md), [marks of your own](packages/three/skills/custom-marks/SKILL.md),
+[charts with React](packages/react/skills/compose-charts/SKILL.md) and [in 3D](packages/react/skills/compose-3d-charts/SKILL.md).
 
 ## Working on it
 

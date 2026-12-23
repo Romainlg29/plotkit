@@ -26,7 +26,8 @@ requires:
 # Compose charts in React
 
 `<Chart>` holds marks and interactions. Their props are the options of the classes in `@plotkit/three` (`<Line>` is `LineMark`,
-`<Bars>` is `BarMark`…) and `@plotkit/core` (`<WheelZoom>`…). For large or live data, read `@plotkit/core#views-and-data`.
+`<Bars>` is `BarMark`…) and `@plotkit/core` (`<WheelZoom>`…). For large or live data, read `@plotkit/core#views-and-data`; for
+surfaces and points in space, `compose-3d-charts`.
 
 ## Setup
 

@@ -5,8 +5,10 @@ import {
   createCategoryScale,
   createDefaultInteractions,
   Cursor,
+  type DefaultInteractionOptions,
   type Domain,
   type Interaction,
+  InteractionArea,
   type InteractionAxes,
   linearScale,
 } from '@plotkit/core'
@@ -16,8 +18,7 @@ import type { Renderer } from 'three/webgpu'
 import { fitViews, releaseViews } from './fitViews.js'
 import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
-import type { Mark } from './marks/Mark.js'
-import { type MarkHost } from './marks/Mark.js'
+import type { Mark, MarkHost } from './marks/Mark.js'
 import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
@@ -71,11 +72,22 @@ export interface PlotTheme {
   readonly readColor: ColorReader
 }
 
-/** A point of a plot: its values, and whether it is in the area data is drawn in. */
+/** What a mark of a 3D plot has under the pointer. */
+export interface PlotHit {
+  readonly mark: Mark
+  /** The number of the sample or the cell, in the order of the data. */
+  readonly index: number
+}
+
+/** A point of a plot: its values, and whether it is in the area data is drawn in, or on a mark of a 3D plot. */
 export interface PlotPoint {
   readonly x: number
   readonly y: number
+  /** The height in a 3D plot; NaN in a flat one. */
+  readonly z: number
   readonly isInside: boolean
+  /** What is there in a 3D plot; null in a flat one, whose marks have a `findAt`. */
+  readonly hit: PlotHit | null
 }
 
 const EDGES = ['top', 'right', 'bottom', 'left'] as const
@@ -100,8 +112,13 @@ const readViewOptions = (axis: Exclude<PlotAxis, AxisView>): AxisViewOptions => 
   return Array.isArray(axis) ? { domain: axis as unknown as Domain } : (axis as AxisViewOptions)
 }
 
-/** The view an option asks for: the plot's own one so far, moved to the new domain, when it can still serve. */
-const resolveView = (axis: PlotAxis = {}, previous: AxisView | null = null): AxisView => {
+/**
+ * The view an option asks for: the plot's own one so far, moved to the new domain, when it can still serve.
+ * @example
+ *
+ * @internal
+ */
+export const resolveView = (axis: PlotAxis = {}, previous: AxisView | null = null): AxisView => {
   if (axis instanceof AxisView) return axis
 
   const options = readViewOptions(axis)
@@ -146,7 +163,8 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   protected frame: PlotFrame
   protected stopViews: (() => void)[] = []
   protected readonly added: Interaction[] = []
-  protected readonly pressListeners = new Set<unknown>()
+  /** Who listens to each pointer event. */
+  protected readonly eventListeners = new Map<string, Set<unknown>>()
   /** What is being selected by dragging, over the data. */
   protected readonly selection = new BandMark({ layer: SELECTION_LAYER, opacity: 0.18 })
   /** Moving an automatic axis while it is fitted must not ask for another frame. */
@@ -178,12 +196,17 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   get interactions(): readonly Interaction[] {
     if (this.options.interactive === false) return NO_INTERACTIONS
 
-    return this.added.length === 0 ? DEFAULT_INTERACTIONS : this.added
+    return this.added.length === 0 ? this.defaultInteractions : this.added
   }
 
   /** Whether something listens for a press, and may drag. */
   get hasPressListener(): boolean {
-    return this.pressListeners.size > 0
+    return this.listensTo('plotpointerdown')
+  }
+
+  /** Whether its marks hide each other by how far they are, which takes a canvas with a depth buffer. */
+  get needsDepth(): boolean {
+    return false
   }
 
   get region(): PlotRegion {
@@ -286,9 +309,14 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     this.dispatchEvent(PREPARE_EVENT)
   }
 
-  /** Where values lie, in pixels from the plot's top left. */
-  toPixels(x: number, y: number): readonly [x: number, y: number] {
+  /** Where values lie, in pixels from the plot's top left. A 3D plot also takes a height. */
+  toPixels(x: number, y: number, _z?: number): readonly [x: number, y: number] {
     return placeFraction(this.frame, this.xView.toFraction(x), this.yView.toFraction(y))
+  }
+
+  /** The same for values the reader can see: null outside what the views show. */
+  toVisiblePixels(x: number, y: number, z?: number): readonly [x: number, y: number] | null {
+    return [this.xView.toFraction(x), this.yView.toFraction(y)].every(fraction => fraction >= 0 && fraction <= 1) ? this.toPixels(x, y, z) : null
   }
 
   /** The values at a point, in pixels from the plot's top left. */
@@ -307,7 +335,39 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       up = (distance - polar.innerRadius) / (polar.outerRadius - polar.innerRadius)
     }
 
-    return { x: this.xView.fromFraction(across), y: this.yView.fromFraction(up), isInside: across >= 0 && across <= 1 && up >= 0 && up <= 1 }
+    return {
+      x: this.xView.fromFraction(across),
+      y: this.yView.fromFraction(up),
+      z: Number.NaN,
+      isInside: across >= 0 && across <= 1 && up >= 0 && up <= 1,
+      hit: null,
+    }
+  }
+
+  /** Points the cursor at what is under the pointer. A `PlotCanvas` calls it. @internal */
+  pointAt(xPixels: number, yPixels: number, _isPressed: boolean): void {
+    const point = this.fromPixels(xPixels, yPixels)
+
+    if (point.isInside) this.cursor.moveTo(point.x, point.y, this, point.z)
+    else this.cursor.leave()
+  }
+
+  /** What interactions move, for a plot that stands at a point of its canvas. @internal */
+  createInteractionArea(left: number, top: number): InteractionArea {
+    const { frame, showSelection } = this
+    const edges = { left: left + frame.left, top: top + frame.top, right: left + frame.right, bottom: top + frame.bottom }
+
+    return new InteractionArea({ x: this.xView, y: this.yView, ...edges, polar: frame.polar !== null, showSelection })
+  }
+
+  /** The interactions of a plot that is given none, to add next to others. */
+  createInteractions(options: DefaultInteractionOptions = {}): Interaction[] {
+    return createDefaultInteractions(options)
+  }
+
+  /** Whether something listens to an event of the pointer. @internal */
+  listensTo(type: string): boolean {
+    return (this.eventListeners.get(type)?.size ?? 0) > 0
   }
 
   /** Zooms by a factor around the middle, for a button: 2 shows half as much. */
@@ -379,12 +439,12 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
   override addEventListener<Type extends keyof PlotEventMap>(type: Type, listener: EventListener<PlotEventMap[Type], Type, this>): void {
     super.addEventListener(type, listener)
-    if (type === 'plotpointerdown') this.pressListeners.add(listener)
+    this.eventListeners.set(type, (this.eventListeners.get(type) ?? new Set()).add(listener))
   }
 
   override removeEventListener<Type extends keyof PlotEventMap>(type: Type, listener: EventListener<PlotEventMap[Type], Type, this>): void {
     super.removeEventListener(type, listener)
-    if (type === 'plotpointerdown') this.pressListeners.delete(listener)
+    this.eventListeners.get(type)?.delete(listener)
   }
 
   /** Hits the plot's rectangle, so that a scene can point at it: `intersection.uv` times its size is a place on it. */
@@ -416,6 +476,10 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     this.listeners.clear()
   }
 
+  protected get defaultInteractions(): readonly Interaction[] {
+    return DEFAULT_INTERACTIONS
+  }
+
   protected listMarks(): Mark[] {
     return (this.children as Object3D[]).filter(child => isMark(child))
   }
@@ -435,7 +499,11 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   protected watchViews(): void {
     for (const stop of this.stopViews) stop()
 
-    this.stopViews = [this.xView, this.yView, readAtlas(this.size.pixelRatio)].map(source => source.subscribe(this.invalidateAll))
+    this.stopViews = this.listSources().map(source => source.subscribe(this.invalidateAll))
+  }
+
+  protected listSources(): { subscribe(listener: () => void): () => void }[] {
+    return [this.xView, this.yView, readAtlas(this.size.pixelRatio)]
   }
 
   /** Lets an automatic margin shrink again: between these moments it only grows, so that panning never shakes the plot. */

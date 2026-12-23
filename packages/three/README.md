@@ -18,6 +18,7 @@ new PlotCanvas({ container: document.querySelector<HTMLElement>('#chart')! }).ad
 Every export has its documentation and an example in the types. For longer guides, read the skills this package ships:
 
 - [Draw charts](skills/draw-charts/SKILL.md)
+- [Draw 3D charts](skills/draw-3d-charts/SKILL.md)
 - [Marks of your own](skills/custom-marks/SKILL.md)
 
 Part of [plotkit](https://github.com/Romainlg29/plotkit). MIT.

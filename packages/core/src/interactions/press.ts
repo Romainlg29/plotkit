@@ -96,9 +96,7 @@ export class KeyPan extends Interaction<KeyPanOptions & InteractionOptions> {
 
     if ((across === 0 && upwards === 0) || area.polar) return false
 
-    if (across !== 0) area.x.panBy(across * step)
-
-    if (upwards !== 0) area.y.panBy(upwards * step)
+    area.moveBy(across * step, upwards * step)
 
     return true
   }

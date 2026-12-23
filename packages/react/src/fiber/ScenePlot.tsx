@@ -1,4 +1,4 @@
-import type { Plot as PlotInstance, PlotOptions } from '@plotkit/three'
+import { Plot as PlotInstance, type PlotOptions } from '@plotkit/three'
 import type { ThreeElements } from '@react-three/fiber'
 import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber/extension'
 import { type ReactNode, type Ref, useCallback, useLayoutEffect } from 'react'
@@ -20,7 +20,7 @@ export interface ScenePlotProps
   ref?: Ref<PlotInstance>
 }
 
-const NO_EVENTS = {}
+const create = (options: PlotOptions): PlotInstance => new PlotInstance(options)
 
 /**
  * A plot in a React Three Fiber scene: a flat object from its bottom left corner, `width` by `height` units, with the same
@@ -42,7 +42,7 @@ const NO_EVENTS = {}
  * ```
  */
 export const ScenePlot = ({ width, height, pixelRatio = 2, children, ref, position, rotation, scale, quaternion, ...options }: ScenePlotProps): ReactNode => {
-  const plot = usePlotInstance(options, NO_EVENTS, ref)
+  const plot = usePlotInstance(create, options, { ref })
   const invalidate = useThree(state => state.invalidate)
   const renderer = useThree(state => state.renderer)
 

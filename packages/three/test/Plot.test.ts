@@ -33,7 +33,7 @@ describe('places values', () => {
 
     expect(plot.toPixels(0, 0)).toEqual([50, 180])
     expect(plot.toPixels(100, 10)).toEqual([400, 0])
-    expect(plot.fromPixels(225, 90)).toEqual({ x: 50, y: 5, isInside: true })
+    expect(plot.fromPixels(225, 90)).toEqual({ x: 50, y: 5, isInside: true, z: NaN, hit: null })
     expect(plot.fromPixels(10, 90).isInside).toBe(false)
   })
 

@@ -29,20 +29,23 @@ const coverDash = (distance: Node<'float'>, pixelSize: Node<'float'>): Node<'flo
   return clamp(halfDash.sub(fromMiddle).div(pixelSize).add(0.5), 0, 1)
 }
 
+/** A segment and the points around it, in plot pixels, and how far along its line it starts. */
+interface StrokePlacement {
+  readonly before: Node<'vec2'>
+  readonly start: Node<'vec2'>
+  readonly end: Node<'vec2'>
+  readonly after: Node<'vec2'>
+  readonly distance: Node<'float'>
+}
+
 /**
- * Lines as one quad per segment, whose fragments measure their distance to it: smooth at any scale, round where segments
- * meet, any width. `style`: half the width, 1 for flat ends, then the dash and gap lengths (0 for a solid line).
- * `detail.x` is how far into the dashes the line starts. Neighbouring segments never paint the same pixel twice, so a
- * see-through line has no dark joints: each pixel belongs to the closest of its segment and the two around it.
+ * A quad along each segment, and the coverage of its fragments; `fraction` is how far a corner is along the segment. Neighbours share no pixel.
+ * @example
+ *
+ * @internal
  */
-export const readStrokeMaterial = shareMaterial(() => {
-  const { paint, style } = meshUniforms
-  const startPair = attribute<'vec4'>('segmentStart', 'vec4')
-  const endPair = attribute<'vec4'>('segmentEnd', 'vec4')
-  const before = projectPosition(startPair.xy)
-  const start = projectPosition(startPair.zw)
-  const end = projectPosition(endPair.xy)
-  const after = projectPosition(endPair.zw)
+export const createStrokeNodes = ({ before, start, end, after, distance: startsAt }: StrokePlacement) => {
+  const { style } = meshUniforms
   const along = end.sub(start)
   const direction = select(length(along).greaterThan(1e-6), normalize(along), vec2(1, 0))
   const reach = style.x.add(1)
@@ -57,14 +60,14 @@ export const readStrokeMaterial = shareMaterial(() => {
   const flatBefore = flat(before)
   const flatAfter = flat(after)
   const flatDirection = flat(direction)
-  const startDistance = flat(attribute<'float'>('segmentDistance', 'float'))
+  const startDistance = flat(startsAt)
 
-  const color = Fn(() => {
+  const alpha = Fn(() => {
     const pixelSize = screenPixelSize(point).toVar()
     const distance = distanceTo(point, flatStart, flatEnd).toVar()
     // A line thinner than a pixel is a pixel wide and fainter, so it does not flicker
     const halfWidth = max(style.x, pixelSize.mul(0.5)).toVar()
-    const alpha = clamp(halfWidth.sub(distance).div(pixelSize).add(0.5), 0, 1)
+    const covered = clamp(halfWidth.sub(distance).div(pixelSize).add(0.5), 0, 1)
       .mul(clamp(style.x.div(halfWidth), 0, 1))
       .mul(clipToArea(point))
       .toVar()
@@ -74,25 +77,46 @@ export const readStrokeMaterial = shareMaterial(() => {
 
     // Around a shared end both segments are as close. Each computes it slightly otherwise, and without the margin both could give the pixel up
     If(hasBefore.and(distanceTo(point, flatBefore, flatStart).lessThan(distance.sub(pixelSize.mul(TIE_PIXELS)))), () => {
-      alpha.assign(0)
+      covered.assign(0)
     })
     If(hasAfter.and(distanceTo(point, flatEnd, flatAfter).lessThanEqual(distance)), () => {
-      alpha.assign(0)
+      covered.assign(0)
     })
     If(style.y.greaterThan(0.5), () => {
       If(hasBefore.not(), () => {
-        alpha.mulAssign(clamp(alongPixels.div(pixelSize).add(0.5), 0, 1))
+        covered.mulAssign(clamp(alongPixels.div(pixelSize).add(0.5), 0, 1))
       })
       If(hasAfter.not(), () => {
-        alpha.mulAssign(clamp(length(flatEnd.sub(flatStart)).sub(alongPixels).div(pixelSize).add(0.5), 0, 1))
+        covered.mulAssign(clamp(length(flatEnd.sub(flatStart)).sub(alongPixels).div(pixelSize).add(0.5), 0, 1))
       })
     })
     If(style.w.greaterThan(0), () => {
-      alpha.mulAssign(coverDash(startDistance.add(max(alongPixels, 0)), pixelSize))
+      covered.mulAssign(coverDash(startDistance.add(max(alongPixels, 0)), pixelSize))
     })
 
-    return writeColor(paint.rgb, paint.a.mul(alpha))
+    return covered
   })()
 
-  return createPlotMaterial('stroke', pixels, color)
+  return { pixels, fraction: corner.x.mul(0.5).add(0.5), alpha }
+}
+
+/**
+ * Lines as one quad per segment, whose fragments measure their distance to it: smooth at any scale, round where segments
+ * meet, any width. `style`: half the width, 1 for flat ends, then the dash and gap lengths (0 for a solid line).
+ * `detail.x` is how far into the dashes the line starts. Neighbouring segments never paint the same pixel twice, so a
+ * see-through line has no dark joints: each pixel belongs to the closest of its segment and the two around it.
+ */
+export const readStrokeMaterial = shareMaterial(() => {
+  const { paint } = meshUniforms
+  const startPair = attribute<'vec4'>('segmentStart', 'vec4')
+  const endPair = attribute<'vec4'>('segmentEnd', 'vec4')
+  const { pixels, alpha } = createStrokeNodes({
+    before: projectPosition(startPair.xy),
+    start: projectPosition(startPair.zw),
+    end: projectPosition(endPair.xy),
+    after: projectPosition(endPair.zw),
+    distance: attribute<'float'>('segmentDistance', 'float'),
+  })
+
+  return createPlotMaterial('stroke', pixels, writeColor(paint.rgb, paint.a.mul(alpha)))
 })

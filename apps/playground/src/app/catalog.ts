@@ -76,6 +76,20 @@ export const GROUPS: readonly ExampleGroup[] = [
     ],
   },
   {
+    title: 'In space',
+    entries: [
+      entry('surface', 'Surface', 'A grid of heights. Drag to turn it, point at it to read it.'),
+      entry('surface-map', 'Landscape', 'Lines of equal height, over the same grid laid flat.'),
+      entry('scatter-3d', 'Points in space', 'Three measures of each flower, and a tooltip for each.'),
+      entry('bars-3d', 'Bars in space', 'A bar for each day and hour.'),
+      entry('line-3d', 'Paths in space', 'Two that start together and part. New points come with each frame.'),
+      entry('linked-orbits', 'Turned together', 'Two 3D plots and a flat one on a canvas, sharing their views.'),
+      entry('orbit-keys', 'Turned with your own keys', 'Turn, move and zoom are components too.'),
+      entry('live-surface', 'Live surface', 'A new row 30 times a second.'),
+      entry('million-3d', 'A million points in space', 'A galaxy to turn and zoom into.', { isHeavy: true }),
+    ],
+  },
+  {
     title: 'Live',
     entries: [
       entry('live-signal', 'Live signal', '20,000 samples a second.'),
@@ -97,6 +111,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
       entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),
       entry('three-keys', 'An interaction of your own', 'Double click to leave a pin.', { kind: 'three' }),
+      entry('three-surface', 'A surface', 'A 3D chart with the classes alone.', { kind: 'three' }),
       entry('three-composite', 'A mark of your own', 'Two marks made into one.', { kind: 'three' }),
       entry('scene', 'In a 3D scene', 'The same marks with React Three Fiber.'),
     ],

@@ -16,6 +16,7 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/marks/ScatterMark.ts'
   - 'Romainlg29/plotkit:packages/core/src/columns.ts'
   - 'Romainlg29/plotkit:packages/core/src/summaries.ts'
+  - 'Romainlg29/plotkit:packages/core/src/PointSeries.ts'
   - 'Romainlg29/plotkit:packages/core/src/GridData.ts'
   - 'Romainlg29/plotkit:packages/core/src/AxisView.ts'
   - 'Romainlg29/plotkit:packages/core/src/Cursor.ts'
@@ -39,6 +40,9 @@ declare const values: Float32Array
 // Evenly spaced samples need no x array
 export const recording = new SampleSeries({ y: values, start: 0, step: 1 / 48_000 })
 ```
+
+In a 3D plot, points are `[x, y, z]` triples, `{ x, y, z }` arrays or a `PointSeries`, which has the same `capacity`, `append`,
+`appendMany` and `touch`.
 
 Arrays are compared by identity. After changing one in place, call `series.touch()`, or pass a new array.
 

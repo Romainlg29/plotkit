@@ -1,5 +1,7 @@
 import type { AxisView, ColorChannels } from '@plotkit/core'
 
+import type { SpaceProjection } from './SpaceProjection.js'
+
 /** Where a polar plot turns around, in pixels from the plot's top left. Angles grow clockwise on screen, from the right. */
 export interface PolarFrame {
   readonly centerX: number
@@ -38,6 +40,12 @@ export interface PlotFrame {
   readonly readColor: ColorReader
   /** Whether the renderer turns linear light into sRGB after the plot is drawn, as a three.js scene's does. */
   readonly linearOutput: boolean
+}
+
+/** What a mark of a 3D plot draws itself with: the same, with a third view and where the plot is seen from. */
+export interface PlotFrame3D extends PlotFrame {
+  readonly z: AxisView
+  readonly space: SpaceProjection
 }
 
 /** Room around a plot's area for axes and titles, in pixels. */

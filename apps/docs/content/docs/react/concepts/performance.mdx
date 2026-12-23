@@ -17,6 +17,10 @@ are not frame rates.
 | Pan a whole chart: grid, two axes, a line of 1,000,000 samples | 0.06 ms |
 | A live line or scatter of 1,000,000 samples, 20,000 more each frame | 0.5 ms |
 | A line of 1,000,000 samples, all of them replaced each frame | 6.7 ms |
+| Turn a scatter of 1,000,000 points in space, with its axes | 0.15 ms |
+| Turn a surface of 1,000,000 values, with its axes | 0.15 ms |
+| A live scatter in space of 1,000,000 points, 20,000 more each frame | 0.45 ms |
+| Find which of 1,000,000 points in space the pointer is on | 7 ms |
 | First draw of 1,000,000 samples, once | about 10 ms |
 
 [Live signal](../examples/live-signal.mdx) shows the frame rate your own device reaches.
@@ -25,6 +29,8 @@ are not frame rates.
 
 - **Lines and areas** cost the same at ten thousand samples and at ten million.
 - **Scatters** draw every sample, so the GPU sets the limit. Past a few hundred thousand, use a `radius` of 1 or less, or a line.
+- **Points in space** too. Each is a square of two triangles that writes depth: keep `opacity` at 1 so that near ones hide far ones.
+- **Surfaces** draw at most about a cell per pixel and a half, whatever the grid.
 - **Heatmaps** are one rectangle with a texture, whatever the grid.
 
 ## Keeping it fast
@@ -33,4 +39,5 @@ are not frame rates.
 - Do not keep samples, the view or the cursor in React state. They have their own objects, which draw without rendering.
 - Read the cursor with `useCursorValue` in the small component that shows it.
 - Memoize arrays made in a render: another array is read again in full.
+- A 3D plot looks for what is under the pointer only while a tooltip, a crosshair or a listener follows it. Leave those out over a million points.
 - `sizes` and `fills` of a live scatter are sent whole at every append. Leave them out when the scatter is large.

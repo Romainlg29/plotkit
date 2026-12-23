@@ -78,6 +78,31 @@ are fewer samples than pixels. The curve is monotone (Steffen's): it never goes 
 **Text.** The browser draws each glyph once, at the exact size it is shown at, into one atlas for the page. Any CSS font
 works, nothing is downloaded, and scripts whose letters join are drawn whole.
 
+## In space
+
+`Plot3D` is a `Plot` with a third view and an `OrbitView`, on the same canvases. Sharing the orbit is the synchronisation, as with
+the other views, and the interactions of a flat plot work because `InteractionArea` knows the orbit.
+
+**Marks project themselves.** A 3D plot has no camera of its own. One matrix on the mesh takes a place in the plot's box to pixels
+and a depth, so 2D and 3D plots share a canvas, its camera, the text and the pointer. Lines and symbols keep their size in pixels.
+The perspective is fixed to the box: zooming and moving are done to the picture, so nothing ever crosses a near plane, and zooming in
+deep keeps the shape of what is seen.
+
+**Depth, and only there.** Flat plots need no depth and smooth their edges themselves. In space, marks hide each other per pixel, which
+takes a depth buffer, and an edge that hides what is behind it takes four samples. So 3D canvases use a second shared renderer,
+started when the first 3D plot appears. A solid mark turns the coverage its shader worked out into samples and blends within
+them, which gives edges near those of a flat plot. A see-through one paints after, over what is there, and writes no depth.
+
+**A surface is a texture.** The mesh is one row of cells, drawn once per row, and the vertex shader reads heights. New rows of a
+stream go into the texture as those of a heatmap do. Slopes for the light come from the neighbours, in the shader.
+
+**Picking is on the CPU.** A point is found by running through all of them with the matrix the GPU has, a bar and a surface by
+following the line of sight. Reading a picture back from the GPU would answer frames later. The search runs only when something
+follows the cursor.
+
+**Axes stay behind.** The three walls away from the reader have the lines, and values are written along the outer edges of the box.
+Which ones those are follows from the orbit. The number of values does not, or they would flicker as the plot turns.
+
 ## One renderer for the page
 
 A GPU device per chart costs memory and start-up time, and browsers allow about 16 WebGL contexts. On WebGPU one
@@ -99,6 +124,10 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | Pan and zoom a scatter of 1,000,000 points | about 3 µs |
 | A live line or scatter of 1,000,000 samples, 20,000 more each frame | 0.5 ms |
 | A line of 1,000,000 samples, all of them replaced each frame | 6.7 ms |
+| Turn a scatter of 1,000,000 points in space, with its axes | 0.15 ms |
+| Turn a surface of 1,000,000 values, with its axes | 0.15 ms |
+| A live scatter in space of 1,000,000 points, 20,000 more each frame | 0.45 ms |
+| Find which of 1,000,000 points in space the pointer is on | 7 ms |
 | First draw of 1,000,000 samples (once) | about 10 ms |
 | First draw of 10,000,000 samples (once) | about 100 ms |
 
@@ -108,4 +137,6 @@ A scatter draws every point, so its limit is the GPU. The first draw of a long l
 
 - Trails that fade over time (phosphor persistence). A `HeatmapMark` fed with rows shows history in the meantime.
 - Building the pyramid of very long series in a worker.
+- See-through surfaces and points sorted by distance: they blend in the order they are drawn.
+- A 3D plot inside a scene of your own: `<ScenePlot>` takes flat plots.
 - Bindings for other frameworks.

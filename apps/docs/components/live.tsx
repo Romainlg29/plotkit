@@ -41,7 +41,11 @@ const EXAMPLES = {
   'waterfall.tsx': load(() => import('@/examples/waterfall')),
   'polar-plot.tsx': load(() => import('@/examples/polar-plot')),
   'in-a-scene.tsx': load(() => import('@/examples/in-a-scene')),
+  'surface.tsx': load(() => import('@/examples/surface')),
+  'points-in-space.tsx': load(() => import('@/examples/points-in-space')),
+  'bars-in-space.tsx': load(() => import('@/examples/bars-in-space')),
   'without-react.ts': loadVanilla(() => import('@/examples/without-react')),
+  'surface-without-react.ts': loadVanilla(() => import('@/examples/surface-without-react')),
   'lollipops.ts': loadVanilla(() => import('@/examples/lollipops')),
 } satisfies Record<string, ComponentType>
 

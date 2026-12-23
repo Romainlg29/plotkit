@@ -57,7 +57,7 @@ export class LollipopMark extends CompositeMark<LollipopOptions> {
 }
 ```
 
-In React, `createMarkComponent('Lollipop', options => new LollipopMark(options))` from `@plotkit/react` makes it a component.
+Made of 3D marks, it draws in a `Plot3D`: see `draw-3d-charts`. In React, `createMarkComponent('Lollipop', options => new LollipopMark(options))` from `@plotkit/react` makes it a component.
 
 ## Automatic axes
 

@@ -1,4 +1,4 @@
-import { Plot as PlotInstance, type PlotEventMap, type PlotOptions, type PlotPointerEvent } from '@plotkit/three'
+import type { Plot as PlotInstance, PlotEventMap, PlotPointerEvent } from '@plotkit/three'
 import { type Ref, useEffectEvent, useImperativeHandle, useLayoutEffect } from 'react'
 
 import { useInstance } from './useInstance.js'
@@ -41,14 +41,18 @@ const usePlotEvent = (
  *
  * @internal
  */
-export const usePlotInstance = (options: PlotOptions, pointer: PlotPointerProps, ref: Ref<PlotInstance> | undefined): PlotInstance => {
-  const plot = useInstance(() => new PlotInstance(options), [])
+export const usePlotInstance = <Options extends object, Instance extends PlotInstance & { setOptions(options: Partial<Options>): void }>(
+  create: (options: Options) => Instance,
+  options: Options,
+  { onPointerDown, onPointerMove, onPointerUp, onClick, ref }: PlotPointerProps & { ref: Ref<Instance> | undefined },
+): Instance => {
+  const plot = useInstance(() => create(options), [])
 
   useOptions(plot, options)
-  usePlotEvent(plot, 'plotpointerdown', pointer.onPointerDown)
-  usePlotEvent(plot, 'plotpointermove', pointer.onPointerMove)
-  usePlotEvent(plot, 'plotpointerup', pointer.onPointerUp)
-  usePlotEvent(plot, 'plotclick', pointer.onClick)
+  usePlotEvent(plot, 'plotpointerdown', onPointerDown)
+  usePlotEvent(plot, 'plotpointermove', onPointerMove)
+  usePlotEvent(plot, 'plotpointerup', onPointerUp)
+  usePlotEvent(plot, 'plotclick', onClick)
   useImperativeHandle(ref, () => plot, [plot])
 
   return plot

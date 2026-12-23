@@ -15,6 +15,8 @@ export class Cursor {
   active = false
   x = 0
   y = 0
+  /** The height pointed at in a 3D plot; NaN in a flat one. */
+  z = Number.NaN
   /** Grows with every change. */
   version = 0
   /** Which plot was pointed at last: only there does y mean something. */
@@ -28,15 +30,21 @@ export class Cursor {
     return () => this.listeners.delete(listener)
   }
 
+  /** Whether anything listens: a 3D plot looks for what is under the pointer only then. */
+  get isFollowed(): boolean {
+    return this.listeners.size > 0
+  }
+
   /** `version`, as a stable function for `useSyncExternalStore`. */
   getVersion = (): number => this.version
 
-  moveTo(x: number, y: number, source: unknown = null): void {
-    if (this.active && x === this.x && y === this.y && source === this.source) return
+  moveTo(x: number, y: number, source: unknown = null, z = Number.NaN): void {
+    if (this.active && x === this.x && y === this.y && Object.is(z, this.z) && source === this.source) return
 
     this.active = true
     this.x = x
     this.y = y
+    this.z = z
     this.source = source
     this.changed()
   }

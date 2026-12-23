@@ -48,6 +48,8 @@ export interface AnchorProps {
   /** The value of each view it stands at. */
   x: number
   y: number
+  /** Its height, in a 3D plot. Default: the floor. */
+  z?: number
   children?: ReactNode
   className?: string
   style?: CSSProperties
@@ -71,13 +73,9 @@ const centerOnPoint = (): string => 'translate(-50%, -50%)'
  * )
  * ```
  */
-export const Anchor = ({ x, y, children, className, style }: AnchorProps): ReactNode => {
+export const Anchor = ({ x, y, z, children, className, style }: AnchorProps): ReactNode => {
   const plot = usePlot()
-  const element = usePlacement(() => {
-    const [across, up] = [plot.x.toFraction(x), plot.y.toFraction(y)]
-
-    return across >= 0 && across <= 1 && up >= 0 && up <= 1 ? plot.toPixels(x, y) : null
-  }, centerOnPoint)
+  const element = usePlacement(() => plot.toVisiblePixels(x, y, z), centerOnPoint)
   const box = useMemo(() => ({ ...BASE, ...style }), [style])
 
   return (
@@ -88,7 +86,7 @@ export const Anchor = ({ x, y, children, className, style }: AnchorProps): React
 }
 
 /** The props of `<Tooltip>`. */
-export type TooltipProps = Omit<AnchorProps, 'x' | 'y'>
+export type TooltipProps = Omit<AnchorProps, 'x' | 'y' | 'z'>
 
 /** Beside the pointer, on the side with more room. */
 const standBeside = (x: number, width: number): string => (x > width / 2 ? 'translate(calc(-100% - 12px), -50%)' : 'translate(12px, -50%)')
@@ -116,7 +114,7 @@ export const Tooltip = ({ children, className, style }: TooltipProps): ReactNode
   const element = usePlacement(() => {
     const { cursor } = plot
 
-    return cursor.active && (cursor.source === null || cursor.source === plot) ? plot.toPixels(cursor.x, cursor.y) : null
+    return cursor.active && (cursor.source === null || cursor.source === plot) ? plot.toPixels(cursor.x, cursor.y, cursor.z) : null
   }, standBeside)
   const box = useMemo(() => ({ ...BASE, pointerEvents: 'none' as const, ...style }), [style])
 
