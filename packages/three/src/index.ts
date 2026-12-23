@@ -33,7 +33,7 @@ export {
 } from './marks/Mark.js'
 export type { MarkColorScale, MarkSwatch } from './marks/markColors.js'
 export { NetworkMark, type NetworkMarkOptions, type NetworkNode } from './marks/NetworkMark.js'
-export type { PixelOutline } from './marks/PixelOutline.js'
+export { PixelOutline } from './marks/PixelOutline.js'
 export type { SampleColors } from './marks/pointColors.js'
 export { PieMark, type PieMarkOptions } from './marks/PieMark.js'
 export { PolarAxisMark, type PolarAxisMarkOptions } from './marks/PolarAxisMark.js'
