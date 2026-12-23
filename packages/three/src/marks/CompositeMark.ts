@@ -1,6 +1,6 @@
 import { isMark3D, type MarkHit } from '../marks3d/Mark3D.js'
 import type { PlotFrame, PlotFrame3D, PlotMargin } from '../PlotFrame.js'
-import { Mark, type MarkExtent, type MarkHost, type MarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type MarkHost, type MarkOptions, type MarkScales } from './Mark.js'
 
 /**
  * A mark made of others, which paint as one: extend it for a chart type of your own. Make the parts in the constructor, give
@@ -48,11 +48,11 @@ export abstract class CompositeMark<Options extends MarkOptions = MarkOptions> e
     for (const part of this.parts) part.update(frame)
   }
 
-  override readExtent(): MarkExtent | null {
+  override readExtent(scales?: MarkScales): MarkExtent | null {
     let extent: MarkExtent | null = null
 
     for (const part of this.parts) {
-      const next = part.readExtent()
+      const next = part.readExtent(scales)
 
       if (next !== null) extent = extent === null ? next : joinExtents(extent, next)
     }

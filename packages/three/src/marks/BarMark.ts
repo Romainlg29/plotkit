@@ -1,4 +1,4 @@
-import { type AxisView, type Domain, type NumberList, type SampleData, type SampleSeries, type Scale, toSampleSeries } from '@plotkit/core'
+import { type AxisView, type Domain, type NumberList, offsetPosition, type SampleData, type SampleSeries, type Scale, toSampleSeries } from '@plotkit/core'
 
 import { readBoxMaterial } from '../materials/boxMaterial.js'
 import { applyFrame } from '../nodes/applyFrame.js'
@@ -6,7 +6,7 @@ import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readBasePosition, widenRange } from './AreaMark.js'
-import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type MarkScales, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { type SampleColors, writeColors } from './pointColors.js'
 
 /** The options of a `BarMark`. */
@@ -48,6 +48,10 @@ const findSmallestStep = (series: SampleSeries): number => {
 
   return Number.isFinite(smallest) ? smallest : 1
 }
+
+/** The value some way from another, past what a scale leaves out. */
+const moveValue = (scale: Scale | undefined, value: number, distance: number): number =>
+  scale?.offset === undefined ? value + distance : scale.inverse(scale.offset(value, distance))
 
 /** What bars were written for: other data, options or scales write them again. */
 interface WrittenBars {
@@ -92,10 +96,10 @@ export class BarMark extends Mark<BarMarkOptions> {
     return toSampleSeries(this.options.data)
   }
 
-  override readExtent(): MarkExtent {
+  override readExtent(scales?: MarkScales): MarkExtent {
     const { series } = this
     const { base = 0, direction = 'up' } = this.options
-    const places = this.readPlaces()
+    const places = this.readPlaces(direction === 'up' ? scales?.x : scales?.y)
     const values = widenRange(series.readYRange(), typeof base === 'number' ? [base, base] : toSampleSeries(base).readYRange())
 
     return direction === 'up' ? { x: places, y: values } : { x: values, y: places, xPadding: 0.05, yPadding: 0 }
@@ -128,7 +132,7 @@ export class BarMark extends Mark<BarMarkOptions> {
   }
 
   /** From the outer edge of the first bar to that of the last. */
-  protected readPlaces(): Domain | null {
+  protected readPlaces(scale?: Scale): Domain | null {
     const { series } = this
     const range = series.readXRange()
 
@@ -136,15 +140,15 @@ export class BarMark extends Mark<BarMarkOptions> {
 
     const { barWidth = this.readUsualWidth(), offset = 0 } = this.options
 
-    if (typeof barWidth === 'number') return [range[0] + offset - barWidth / 2, range[1] + offset + barWidth / 2]
+    if (typeof barWidth === 'number') return [moveValue(scale, range[0], offset - barWidth / 2), moveValue(scale, range[1], offset + barWidth / 2)]
 
     let [low, high] = range
 
     for (let i = 0; i < series.length; i++) {
-      const middle = series.getX(series.firstIndex + i) + offset
+      const middle = series.getX(series.firstIndex + i)
 
-      low = Math.min(low, middle - barWidth[i]! / 2)
-      high = Math.max(high, middle + barWidth[i]! / 2)
+      low = Math.min(low, moveValue(scale, middle, offset - barWidth[i]! / 2))
+      high = Math.max(high, moveValue(scale, middle, offset + barWidth[i]! / 2))
     }
 
     return [low, high]
@@ -207,14 +211,14 @@ export class BarMark extends Mark<BarMarkOptions> {
 
     for (let i = 0; i < series.length; i++) {
       const index = series.firstIndex + i
-      const middle = series.getX(index) + offset
+      const middle = series.getX(index)
       const half = (typeof barWidth === 'object' ? barWidth[i]! : (barWidth ?? usualWidth)) / 2
       const start = sharedBase ?? readBasePosition(value, (base as NumberList)[i])
       const end = value.scale.forward(series.getY(index))
 
-      corners[i * 4 + alongPlace] = place.scale.forward(middle - half) - origin
+      corners[i * 4 + alongPlace] = offsetPosition(place.scale, middle, offset - half) - origin
       corners[i * 4 + 1 - alongPlace] = start
-      corners[i * 4 + 2 + alongPlace] = place.scale.forward(middle + half) - origin
+      corners[i * 4 + 2 + alongPlace] = offsetPosition(place.scale, middle, offset + half) - origin
       corners[i * 4 + 3 - alongPlace] = Number.isNaN(end) ? start : end
     }
   }

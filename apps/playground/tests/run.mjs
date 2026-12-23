@@ -370,6 +370,8 @@ for (const name of [
   'live-scene',
   'line-3d',
   'candlesticks',
+  'business-time',
+  'through-zero',
   'three-keys',
 ]) {
   const [example] = name.split('&')

@@ -19,7 +19,16 @@ export { GridMark, type GridMarkOptions } from './marks/GridMark.js'
 export { HeatmapMark, type HeatmapMarkOptions } from './marks/HeatmapMark.js'
 export { LabelMark, type LabelMarkOptions, type PlotLabel } from './marks/LabelMark.js'
 export { LineMark, type LineMarkOptions } from './marks/LineMark.js'
-export { Mark, type MarkExtent, type MarkHost, type MarkOptions, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './marks/Mark.js'
+export {
+  Mark,
+  type MarkExtent,
+  type MarkHost,
+  type MarkOptions,
+  type MarkScales,
+  type PlotPlace,
+  type Subscribable,
+  type ViewedMarkOptions,
+} from './marks/Mark.js'
 export { NetworkMark, type NetworkMarkOptions, type NetworkNode } from './marks/NetworkMark.js'
 export type { SampleColors } from './marks/pointColors.js'
 export { PieMark, type PieMarkOptions } from './marks/PieMark.js'

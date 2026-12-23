@@ -1,4 +1,4 @@
-import { AxisView, type Cursor, type Domain } from '@plotkit/core'
+import { AxisView, type Cursor, type Domain, type Scale } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
@@ -34,6 +34,12 @@ export interface MarkExtent {
   readonly xPadding?: number
   readonly yPadding?: number
   readonly zPadding?: number
+}
+
+/** The scales of the axes a mark is fitted to. */
+export interface MarkScales {
+  readonly x: Scale
+  readonly y: Scale
 }
 
 /** Options every mark takes. */
@@ -90,7 +96,7 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   measure(_frame: PlotFrame, _margin: PlotMargin): void {}
 
   /** What it draws, for axes without a domain of their own. Null for a mark that only follows them, as an axis or a grid. */
-  readExtent(): MarkExtent | null {
+  readExtent(_scales?: MarkScales): MarkExtent | null {
     return null
   }
 
