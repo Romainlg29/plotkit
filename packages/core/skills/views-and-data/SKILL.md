@@ -55,6 +55,7 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 | `pickColumns(rows, { x: 'day', y: 'load' })` | The `data` of a mark from objects; dates become milliseconds |
 | `stackLayers([first, second])` | `{ data, base }` for each layer of stacked bars or areas |
 | `createHistogram(values, { bins: 40 })` | The `data` of a bar mark, and `binWidth` for its `barWidth` |
+| `new DensityGrid()` | How many samples are in each cell around a view; a density mark uses it by itself |
 | `estimateDensity(values)` | A smooth curve of how often values come; a violin mark calls it by itself |
 | `accumulate(changes, totals)` | Where the bars of a waterfall start and end |
 | `layoutTreemap`, `layoutSpans`, `layoutTree` | A tree as tiles, rings or an org chart, one entry per node of `listNodes(root)` |
@@ -99,7 +100,7 @@ millisecond of the CPU per frame:
 
 - A line or an area draws a few points per pixel, however many samples it keeps.
 - A scatter draws every sample, and sends the GPU only those appended. The GPU then sets the limit: past a few hundred
-  thousand, use a `radius` of 1 or less, or a line. `sizes` and `fills` are sent whole on every append, so leave them out: to
+  thousand, use a `radius` of 1 or less, a line or a density mark. `sizes` and `fills` are sent whole on every append, so leave them out: to
   colour a stream, append `values` and give the scatter a `ramp` with a `valueRange`.
 - For a whole array replaced each frame, write to it in place and call `touch()`: about 7 ms for a million samples.
 

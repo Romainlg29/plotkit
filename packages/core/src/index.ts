@@ -5,7 +5,8 @@ export { blueToRed, categoryColors, type ColorRamp, type ColorScaleOptions, crea
 export { accumulate, type ColumnName, pickColumns, type RunningTotals, stackLayers, type StackLayer } from './columns.js'
 export { traceContour } from './contours.js'
 export { Cursor } from './Cursor.js'
-export { GridData, type GridDataOptions } from './GridData.js'
+export { DensityGrid, type DensityGridRequest } from './DensityGrid.js'
+export { EMPTY_CELL, GridData, type GridDataOptions } from './GridData.js'
 export { createDefaultInteractions, type DefaultInteractionOptions } from './interactions/defaults.js'
 export {
   DragPan,
