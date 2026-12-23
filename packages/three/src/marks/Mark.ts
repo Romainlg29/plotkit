@@ -1,7 +1,9 @@
-import { AxisView, type Cursor, type Domain } from '@plotkit/core'
+import { AxisView, type Cursor, type Domain, type Interaction } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
+
+const NO_INTERACTIONS: readonly Interaction[] = []
 
 /** Something a mark reads and follows: a series, a grid, a view, a cursor. */
 export interface Subscribable {
@@ -97,6 +99,11 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   /** What of it is at a point of a flat plot, as a number in the order of its data: the plot's `hit`. Default: nothing. */
   findPart(_place: PlotPlace): number | null {
     return null
+  }
+
+  /** What the reader can do with it: the plot takes these interactions, and gives them back, with the mark. */
+  get interactions(): readonly Interaction[] {
+    return NO_INTERACTIONS
   }
 
   /** The views it is placed by, where they are not the plot's. */
