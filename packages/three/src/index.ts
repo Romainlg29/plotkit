@@ -59,7 +59,7 @@ export { Tooltip, type TooltipOptions, type TooltipPoint } from './overlays/Tool
 export type { PlotAxis } from './plotViews.js'
 export { Plot, type PlotHit, type PlotOptions, type PlotPart, type PlotPoint, type PlotRegion, type PlotTheme } from './Plot.js'
 export { Plot3D, type Plot3DOptions } from './Plot3D.js'
-export { PlotCanvas, type PlotCanvasOptions } from './PlotCanvas.js'
+export { PlotCanvas, type PlotCanvasOptions, type PlotImageOptions } from './PlotCanvas.js'
 export type { PlotEventMap, PlotPointerEvent } from './PlotEvents.js'
 export type { ColorReader, PlotFrame, PlotFrame3D, PlotMargin, PolarFrame } from './PlotFrame.js'
 export type { PolarProjection } from './plotLayout.js'
