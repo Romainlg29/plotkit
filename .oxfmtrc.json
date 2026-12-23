@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 160,
+  "semi": false,
+  "singleQuote": true,
+  "arrowParens": "avoid",
+  "trailingComma": "all",
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/test-results/**",
+    "**/public/**",
+    "**/*.md",
+    "**/*.mdx",
+    "pnpm-lock.yaml",
+    "**/CHANGELOG.md",
+    ".changeset/**",
+    "tools/oxlint-plotkit/test/fixtures/**",
+    ".jscpd-baseline.json",
+    ".knip-baseline.json",
+    "package.json",
+    "**/package.json",
+    "**/tsconfig*.json"
+  ]
+}

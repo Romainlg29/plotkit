@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, lint, unit tests, duplication, dead code, skills, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The pull request's merge commit and its base, for the changeset step to compare
+          fetch-depth: 2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1, version from packageManager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # A change to a package's source needs a line in its changelog: `pnpm changeset`, or `pnpm changeset --empty` when it
+      # changes nothing for users
+      - if: github.event_name == 'pull_request'
+        run: pnpm changeset status --since=HEAD^1
+      # tsrs, every package and the playground
+      - run: pnpm typecheck
+      # oxfmt: the one formatter; run `pnpm format` to fix
+      - run: pnpm format:check
+      # oxlint, type-aware, zero warnings (.oxlintrc.json)
+      - run: pnpm lint
+      # The plotkit lint plugin's own tests, and the release notes'
+      - run: pnpm test:lint-plugin
+      - run: pnpm test:scripts
+      # jscpd (clones of 8 lines or 70 tokens) and knip (unused files, exports, dependencies), against baselines that only shrink
+      - run: pnpm duplication
+      - run: pnpm dead-code
+      - run: pnpm test
+      - parallel:
+          # The skills' frontmatter, size limits and links
+          - run: pnpm validate:skills
+          # Every example in the skills and every @example in the JSDoc, typechecked against the source
+          - run: pnpm check:examples
+          - run: pnpm build

@@ -1,0 +1,232 @@
+/**
+ * Draws the playground in Chromium and checks what is on screen, on WebGPU and on WebGL2:
+ *   xvfb-run -a node apps/playground/tests/run.mjs [name…]
+ * With names, runs the checks whose name holds one of them. Pictures go to `test-results/`. The browser has to be headed: a
+ * headless one has no WebGPU device. Without a GPU it draws on the CPU, so never read a frame rate from it.
+ */
+import { mkdir, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+
+import { createServer } from 'vite'
+
+const { chromium } = createRequire(import.meta.url)('playwright')
+const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
+const RESULTS = fileURLToPath(new URL('../test-results/', import.meta.url))
+const BLUE = [37, 125, 224]
+const ORANGE = [244, 114, 48]
+const SCENES = ['line', 'area', 'scatter', 'bars', 'heatmap', 'polar', 'shapes', 'shared']
+/** Both backends run the same shaders: more than this apart, as a mean per channel out of 255, is a bug in one. */
+const LARGEST_DIFFERENCE = 1.5
+
+const check = (condition, message) => {
+  if (!condition) throw new Error(message)
+}
+
+/** The pixels of a screenshot, decoded by the browser that took it. */
+const readPixels = async (page, png) => {
+  const base64 = await page.evaluate(
+    async source => {
+      const image = await createImageBitmap(await (await fetch(source)).blob())
+      const canvas = new OffscreenCanvas(image.width, image.height)
+      const context = canvas.getContext('2d')
+
+      context.drawImage(image, 0, 0)
+      const { data } = context.getImageData(0, 0, image.width, image.height)
+      let text = ''
+
+      for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192))
+
+      return btoa(text)
+    },
+    `data:image/png;base64,${png.toString('base64')}`,
+  )
+
+  return Buffer.from(base64, 'base64')
+}
+
+const countColor = (pixels, [red, green, blue]) => {
+  let count = 0
+
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (Math.abs(pixels[i] - red) + Math.abs(pixels[i + 1] - green) + Math.abs(pixels[i + 2] - blue) < 24) count++
+  }
+
+  return count
+}
+
+const pictures = new Map()
+
+const openScene = async (page, name, backend) => {
+  await page.goto(`/vanilla.html?scene=${name}&backend=${backend}`)
+  await page.waitForFunction(scene => globalThis.canvases?.get(scene)?.backend, name)
+  // The first frame compiles the pipelines
+  await page.waitForTimeout(400)
+  check((await page.evaluate(scene => canvases.get(scene).backend, name)) === backend, `${name}: not drawn with ${backend}`)
+}
+
+const photograph = async (page, name) => {
+  const png = await page.locator('.chart').first().screenshot()
+
+  await writeFile(`${RESULTS}${name}.png`, png)
+
+  return readPixels(page, png)
+}
+
+const readView = page =>
+  page.evaluate(() => [...canvases.values()][0].plots.keys().next().value.x).then(({ startPosition, endPosition }) => [startPosition, endPosition])
+
+const checks = new Map()
+
+for (const name of SCENES) {
+  checks.set(`draws-${name}`, async page => {
+    for (const backend of ['webgpu', 'webgl2']) {
+      await openScene(page, name, backend)
+      pictures.set(`${name}-${backend}`, await photograph(page, `${name}-${backend}`))
+    }
+
+    const first = pictures.get(`${name}-webgpu`)
+    const second = pictures.get(`${name}-webgl2`)
+    let difference = 0
+
+    for (let i = 0; i < first.length; i++) difference += Math.abs(first[i] - second[i])
+
+    difference /= first.length
+    check(difference < LARGEST_DIFFERENCE, `${name}: WebGPU and WebGL2 differ by ${difference.toFixed(2)}`)
+    if (name !== 'heatmap') check(countColor(first, BLUE) > 100, `${name}: hardly any blue`)
+  })
+}
+
+checks.set('gestures', async page => {
+  await openScene(page, 'line', 'webgpu')
+  const box = await page.locator('.chart').boundingBox()
+  const middle = [box.x + box.width / 2, box.y + box.height / 2]
+
+  await page.mouse.move(...middle)
+  await page.mouse.wheel(0, -1000)
+  await page.waitForTimeout(100)
+  const zoomed = await readView(page)
+
+  check(zoomed[1] - zoomed[0] < 400, `the wheel did not zoom: ${zoomed}`)
+  await page.mouse.down()
+  await page.mouse.move(middle[0] + 60, middle[1], { steps: 3 })
+  await page.mouse.up()
+  const panned = await readView(page)
+
+  check(panned[0] < zoomed[0] && Math.abs(panned[1] - panned[0] - (zoomed[1] - zoomed[0])) < 1e-6, `a drag did not pan: ${zoomed} to ${panned}`)
+  await page.mouse.dblclick(...middle)
+  check((await readView(page)).join() === '0,1000', 'a double-click did not reset')
+})
+
+checks.set('idle', async page => {
+  await openScene(page, 'line', 'webgpu')
+  const frames = await page.evaluate(async () => {
+    const [canvas] = canvases.values()
+    const { render } = canvas
+    let count = 0
+
+    canvas.render = function () {
+      count++
+      render.call(this)
+    }
+    await new Promise(resolve => {
+      setTimeout(resolve, 500)
+    })
+    const idle = count
+
+    for (let i = 0; i < 50; i++) canvas.invalidate()
+
+    await new Promise(resolve => {
+      setTimeout(resolve, 200)
+    })
+
+    return [idle, count - idle]
+  })
+
+  check(frames.join() === '0,1', `expected no frame at rest and one for 50 changes, got ${frames}`)
+})
+
+checks.set('react-linked', async page => {
+  await page.goto('/?example=linked')
+  await page.waitForTimeout(1200)
+  const box = await page.locator('.chart').boundingBox()
+
+  await page.mouse.move(box.x + 200, box.y + 60)
+  await page.waitForTimeout(200)
+  check((await page.locator('.tooltip:visible').count()) === 1, 'one tooltip shows, on the chart under the pointer')
+  check(/kW/.test(await page.locator('.tooltip:visible').innerText()), 'the tooltip has no value')
+  const pixels = await photograph(page, 'react-linked')
+
+  check(countColor(pixels, BLUE) > 300 && countColor(pixels, ORANGE) > 300, 'a chart is missing')
+})
+
+checks.set('react-drag', async page => {
+  await page.goto('/?example=drag')
+  await page.waitForTimeout(1200)
+  const readRule = async () => {
+    const pixels = await photograph(page, 'react-drag')
+    const width = pixels.length / 4 / 280
+    const rows = Array.from({ length: 280 }, (_value, row) => countColor(pixels.subarray(row * width * 4, (row + 1) * width * 4), ORANGE))
+
+    return rows.indexOf(Math.max(...rows))
+  }
+  const box = await page.locator('.chart').boundingBox()
+  const before = await readRule()
+
+  await page.mouse.move(box.x + 300, box.y + before)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 300, box.y + before + 50, { steps: 4 })
+  await page.mouse.up()
+  await page.mouse.move(0, 0)
+  await page.waitForTimeout(200)
+  const after = await readRule()
+
+  check(Math.abs(after - before - 50) <= 2, `the limit moved ${after - before} pixels, not 50`)
+})
+
+for (const name of ['live', 'spectrogram', 'scene']) {
+  checks.set(`react-${name}`, async page => {
+    await page.goto(`/?example=${name}`)
+    await page.waitForTimeout(2000)
+    const pixels = await photograph(page, `react-${name}`)
+    const colors = new Set()
+
+    for (let i = 0; i < pixels.length; i += 4) colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2])
+
+    check(colors.size > 60, `only ${colors.size} colours: nothing was drawn`)
+  })
+}
+
+const wanted = process.argv.slice(2)
+const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { port: 5199 }, logLevel: 'error' })
+
+await mkdir(RESULTS, { recursive: true })
+await server.listen()
+const browser = await chromium.launch({ headless: false, args: process.env.BROWSER_CHECKS_GPU ? ['--enable-unsafe-webgpu'] : SWIFTSHADER })
+let failures = 0
+
+for (const [name, run] of checks) {
+  if (wanted.length > 0 && !wanted.some(part => name.includes(part))) continue
+
+  const page = await browser.newPage({ baseURL: 'http://localhost:5199', viewport: { width: 640, height: 420 }, colorScheme: 'light' })
+  const errors = []
+
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => {
+    if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
+  })
+  try {
+    await run(page)
+    check(errors.length === 0, `the page logged ${errors.join(' | ')}`)
+    console.log(`✓ ${name}`)
+  } catch (error) {
+    failures++
+    console.log(`✗ ${name}: ${error.message}`)
+  }
+
+  await page.close()
+}
+
+await browser.close()
+await server.close()
+process.exit(failures > 0 ? 1 : 0)

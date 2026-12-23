@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@plotkit/core": [
+        "../core/src/index.ts"
+      ],
+      "@plotkit/three": [
+        "../three/src/index.ts"
+      ],
+      "@plotkit/three/nodes": [
+        "../three/src/nodes/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "test"
+  ]
+}

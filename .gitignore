@@ -1,0 +1,10 @@
+node_modules
+dist
+/built
+.env
+.env.local
+*.log
+test-results
+playwright-report
+.examples
+.oxlint-probe.json
