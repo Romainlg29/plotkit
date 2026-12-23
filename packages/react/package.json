@@ -1,6 +1,6 @@
 {
   "name": "@plotkit/react",
-  "version": "0.0.0",
+  "version": "0.1.0-beta.0",
   "description": "React components for plotkit charts, on their own or inside a React Three Fiber scene",
   "keywords": [
     "plotkit",
