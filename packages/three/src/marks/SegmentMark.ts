@@ -4,6 +4,7 @@ import { applyFrame } from '../nodes/applyFrame.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
+import type { MarkSwatch } from './markColors.js'
 
 /** The two ends of each segment. An end left out is the same as the start: `{ x, y, toY }` is upright. */
 export interface SegmentData {
@@ -44,6 +45,10 @@ export class SegmentMark extends Mark<SegmentMarkOptions> {
     const { x, y, toX = x, toY = y } = this.options.data
 
     return { x: findRange(x, toX), y: findRange(y, toY) }
+  }
+
+  override get swatch(): MarkSwatch {
+    return { shape: 'line', color: this.options.stroke }
   }
 
   override update(frame: PlotFrame): void {

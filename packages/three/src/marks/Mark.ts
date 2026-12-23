@@ -2,6 +2,8 @@ import { AxisView, type Cursor, type Domain, type Interaction, type Scale } from
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
+import type { MarkColorScale, MarkSwatch } from './markColors.js'
+import { fadeMeshes } from './fadeMeshes.js'
 
 const NO_INTERACTIONS: readonly Interaction[] = []
 
@@ -48,6 +50,8 @@ export interface MarkScales {
 export interface MarkOptions {
   /** Higher layers paint over lower ones; marks of one layer paint in the order they were added. Default: 0. */
   layer?: number
+  /** What it is called in a `Legend`, which leaves out a mark without a name. */
+  name?: string
 }
 
 /** Options of marks placed by the plot's views, which can follow others: a second y axis is a view of its own. */
@@ -77,11 +81,14 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   readonly isPlotMark = true
   protected options: Options
   protected host: MarkHost | null = null
+  protected fading = 0
+  protected isFaded = false
   protected readonly watched = new Map<Subscribable, () => void>()
 
   constructor(options: Options) {
     super()
     this.options = options
+    this.name = options.name ?? ''
     // Marks stand where their plot does: nothing to compute per frame
     this.matrixAutoUpdate = false
   }
@@ -96,6 +103,37 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
 
   /** Raises the plot's automatic margin to what the mark needs outside its area. Only axes do. */
   measure(_frame: PlotFrame, _margin: PlotMargin): void {}
+
+  /** Adds to the margin what the mark needs beyond the axes, whose room is in it already. A `ColorBarMark` stands there. */
+  measureOutside(_frame: PlotFrame, _margin: PlotMargin): void {}
+
+  /** How a legend shows it. Default: a box in its `fill`, or its `stroke`. */
+  get swatch(): MarkSwatch {
+    const { fill, stroke } = this.options as { fill?: string; stroke?: string }
+
+    return { shape: 'box', color: fill ?? stroke }
+  }
+
+  /** What its colours stand for, where they are those of a ramp: a `ColorBarMark` shows it. Default: null. */
+  get colorScale(): MarkColorScale | null {
+    return null
+  }
+
+  /** Fades it, to let others stand out: from 0, as it is, to 1, out of sight. */
+  fadeTo(amount: number): void {
+    if (amount === this.fading) return
+
+    this.fading = amount
+    this.invalidate()
+  }
+
+  /** Called by the plot after `update`, which forgets how faded its meshes were. @internal */
+  applyFade(): void {
+    if (this.fading === 0 && !this.isFaded) return
+
+    this.isFaded = this.fading > 0
+    fadeMeshes(this, this.fading)
+  }
 
   /** What it draws, for axes without a domain of their own. Null for a mark that only follows them, as an axis or a grid. */
   readExtent(_scales?: MarkScales): MarkExtent | null {
@@ -127,6 +165,7 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   /** Changes some options and keeps the others. An option set to undefined goes back to its default. */
   setOptions(options: Partial<Options>): void {
     this.options = { ...this.options, ...options }
+    this.name = this.options.name ?? ''
     this.optionsChanged()
     if (this.host !== null) this.watchSources()
 

@@ -1,4 +1,5 @@
 import type { Plot } from '../Plot.js'
+import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
 
 /** Where HTML over a plot goes: a canvas' container, and where each plot stands on it. */
 export interface OverlayStage {
@@ -95,6 +96,9 @@ export abstract class Overlay<Options extends OverlayOptions = OverlayOptions> {
 
     style.transform = `translate(${left + place.x}px, ${top + place.y}px) translate(${place.shiftX}, ${place.shiftY})`
   }
+
+  /** Adds to the plot's automatic margin what it needs beyond the axes, whose room is in it already. A `Legend` stands there. */
+  measureOutside(_frame: PlotFrame, _margin: PlotMargin): void {}
 
   /** Takes it off the page. */
   dispose(): void {

@@ -66,6 +66,10 @@ cell of each sample, and takes it away when it is forgotten.
 the data, so a pan does not make them flicker. A group of bars reaches as far as its highest and lowest; a group of candles is the candle
 of a longer period. Up to 4096 are all kept instead: that is less work than choosing again.
 
+**Legends are HTML, colour bars are not.** A legend is buttons, for the keyboard and screen readers. A colour bar has nothing to press, so it is a
+mark, and is in saved images and scenes too. Both stand beyond the axes: the plot measures them after every axis. Fading a mark writes one
+number per mesh, which `writeColor` reads, so pointing at a legend uploads nothing.
+
 **Precision.** A date in milliseconds does not fit in 32 bits. Points are written as offsets from an origin near the view, and
 again once the view is far from it.
 

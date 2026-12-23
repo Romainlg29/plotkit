@@ -1,6 +1,7 @@
 import { createRampTable, type ColorRamp, type Domain, type NumberList, type PointSeries } from '@plotkit/core'
 
 import { type SampleColors, writeColors } from '../marks/pointColors.js'
+import type { MarkColorScale } from '../marks/markColors.js'
 import type { ColorReader } from '../PlotFrame.js'
 import type { PointRange } from './PointPositions.js'
 
@@ -41,6 +42,18 @@ const findRange = (values: NumberList): Domain => {
  */
 export const hasOwnColors = ({ fills, ramp }: SampleColorOptions): boolean => fills !== undefined || ramp !== undefined
 
+const readValueRange = ({ values, valueRange }: ValueColorOptions, series: PointSeries): Domain =>
+  valueRange ?? (values === undefined ? series.readRange('z') : findRange(values)) ?? [0, 1]
+
+/**
+ * What the colours of samples stand for, where a ramp gives them.
+ * @example
+ *
+ * @internal
+ */
+export const readColorScale = (options: SampleColorOptions, series: PointSeries): MarkColorScale | null =>
+  options.ramp === undefined || options.fills !== undefined ? null : { ramp: options.ramp, range: readValueRange(options, series), source: series }
+
 /**
  * Writes the colour of each sample and remembers from what, so that a stream writes only those of new ones.
  *
@@ -58,7 +71,7 @@ export class SampleColorWriter {
   ): PointRange | null {
     const { fills, ramp, values } = options
     const all = { from: series.firstIndex, to: series.endIndex }
-    const valueRange = ramp === undefined ? [0, 1] : (options.valueRange ?? (values === undefined ? series.readRange('z') : findRange(values)) ?? [0, 1])
+    const valueRange = ramp === undefined ? [0, 1] : readValueRange(options, series)
     const sources = [fills, ramp, values, valueRange[0], valueRange[1], fills === undefined ? null : readColor, target]
     const isRestyled = sources.some((source, i) => source !== this.written[i])
 

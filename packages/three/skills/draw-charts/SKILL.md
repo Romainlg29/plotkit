@@ -200,6 +200,30 @@ export const gauge = new Plot({ projection: { startDegrees: -120, sweepDegrees: 
 These marks set their own axes: give the plot no `x` or `y`. Only `WaterfallMark` and `ViolinMark` stand on yours. plotkit ships no
 map: pass any GeoJSON.
 
+### Legend and colour bar
+
+```ts
+import { viridis } from '@plotkit/core'
+import { Chart, ColorBarMark, Legend, LineMark, ScatterMark } from '@plotkit/three'
+
+declare const container: HTMLElement
+declare const data: { x: Float32Array; y: Float32Array; values: Float32Array }
+export const chart = new Chart({ container })
+chart.add(
+  new ScatterMark({ name: 'Measured', data, ramp: viridis }),
+  new LineMark({ name: 'Expected', data: [2, 4, 8], stroke: 'tomato' }),
+  new Legend({ place: 'topLeft' }),
+  new ColorBarMark({ title: 'Load (kW)' }),
+)
+```
+
+`Legend` lists the marks with a `name`; marks that share one share an entry. A click hides them, which refits automatic axes, and
+pointing at a name fades the others; `interactive: false` turns both off. It is HTML, so a saved image leaves it out. It has a plain look
+until you give it a `className`. For the slices of a pie, pass `entries: [{ name, color }]`. In a mark of your own, override `swatch`.
+
+`ColorBarMark` shows the first ramp in the plot, flat or 3D, and follows its range. For another, pass its `mark`, or a `ramp` and a
+`valueRange`. `edge` puts it on another side.
+
 ### What the pointer is on
 
 `plot.hit` is `{ mark, index }` for points, slices, tiles, nodes, shapes and stages, or null. It changes with `plot.cursor`, and

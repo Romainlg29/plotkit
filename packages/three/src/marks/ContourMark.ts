@@ -4,6 +4,7 @@ import { applyFrame } from '../nodes/applyFrame.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
+import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
 
 /** The options of a `ContourMark`. */
 export interface ContourMarkOptions extends ViewedMarkOptions, Omit<StrokeStyle, 'dash' | 'dashOffset'> {
@@ -38,6 +39,18 @@ export class ContourMark extends Mark<ContourMarkOptions> {
     const { data, xRange = [0, data.columns], yRange = [0, data.rows] } = this.options
 
     return { x: xRange, y: yRange, yPadding: 0 }
+  }
+
+  override get swatch(): MarkSwatch {
+    const { ramp, stroke } = this.options
+
+    return { shape: 'line', color: ramp === undefined ? stroke : createRampSwatch(ramp) }
+  }
+
+  override get colorScale(): MarkColorScale | null {
+    const { ramp, data } = this.options
+
+    return ramp === undefined ? null : { ramp, range: data.readRange() ?? [0, 1], source: data }
   }
 
   override update(frame: PlotFrame): void {

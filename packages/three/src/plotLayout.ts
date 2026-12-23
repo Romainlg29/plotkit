@@ -41,6 +41,20 @@ export const growMargin = (margin: PlotMargin, measured: Readonly<PlotMargin>): 
   return grew
 }
 
+/**
+ * The margin that the options of a plot ask for, with the automatic one where they leave it out.
+ * @example
+ *
+ * @internal
+ */
+export const resolveMargin = (margin: 'auto' | number | Partial<PlotMargin> = 'auto', automatic: Readonly<PlotMargin>): Readonly<PlotMargin> => {
+  if (margin === 'auto') return automatic
+
+  if (typeof margin === 'number') return { top: margin, right: margin, bottom: margin, left: margin }
+
+  return { ...automatic, ...margin }
+}
+
 /** How long the whole of a view is on its scale's straight line. */
 const readSpan = ({ domain, scale }: AxisView): number => Math.abs(scale.forward(domain[1]) - scale.forward(domain[0]))
 

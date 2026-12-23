@@ -5,6 +5,7 @@ import type { PlotFrame } from '../PlotFrame.js'
 import { type Curve, CurvePoints } from './CurvePoints.js'
 import { readDevicePixels } from './frameSize.js'
 import type { ViewedMarkOptions } from './Mark.js'
+import type { MarkSwatch } from './markColors.js'
 import { SeriesMark } from './SeriesMark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 
@@ -38,6 +39,10 @@ export class LineMark extends SeriesMark<LineMarkOptions> {
   constructor(options: LineMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  override get swatch(): MarkSwatch {
+    return { shape: 'line', color: this.options.stroke }
   }
 
   override update(frame: PlotFrame): void {

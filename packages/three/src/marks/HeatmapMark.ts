@@ -8,6 +8,7 @@ import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { GridTexture, RampTexture } from './GridTexture.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
 
 /** The options of a `HeatmapMark`. */
 export interface HeatmapMarkOptions extends ViewedMarkOptions {
@@ -63,6 +64,16 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
 
   protected get yRange(): Domain {
     return this.options.yRange ?? [0, this.options.data.rows]
+  }
+
+  override get swatch(): MarkSwatch {
+    return { shape: 'box', color: createRampSwatch(this.options.ramp ?? viridis) }
+  }
+
+  override get colorScale(): MarkColorScale {
+    const { data, ramp = viridis, valueRange } = this.options
+
+    return { ramp, range: valueRange ?? data.readRange() ?? [0, 1], source: data }
   }
 
   override readExtent(): MarkExtent {

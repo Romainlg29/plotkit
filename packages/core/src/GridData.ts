@@ -89,6 +89,12 @@ export class GridData {
     this.changed()
   }
 
+  /** Says that numbers of `values` were changed in place. */
+  touch(): void {
+    this.version++
+    this.changed()
+  }
+
   /** The value of a cell, counted from the bottom left of the plot; NaN when it is empty or outside. */
   getValue(column: number, row: number): number {
     if (column < 0 || column >= this.columns || row < 0 || row >= this.rows) return Number.NaN

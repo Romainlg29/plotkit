@@ -4,6 +4,7 @@ import type { PlotFrame } from '../PlotFrame.js'
 import { BarMark, findSmallestStep } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, ViewedMarkOptions } from './Mark.js'
+import type { MarkSwatch } from './markColors.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
 
 /** Prices over some periods, a list for each kind. */
@@ -66,6 +67,12 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
     // A period that closes where it opened still shows as a line
     this.bodies = new BarMark({ data: { x, y: close }, base: open, minimumLength: 1, mergeBelow: 0 })
     this.compose(...this.wicks, this.bodies)
+  }
+
+  override get swatch(): MarkSwatch {
+    const { rising = RISING, falling = FALLING } = this.options
+
+    return { shape: 'box', color: `linear-gradient(90deg, ${rising} 50%, ${falling} 50%)` }
   }
 
   override readExtent(): MarkExtent {

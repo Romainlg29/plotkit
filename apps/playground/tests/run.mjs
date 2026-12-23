@@ -134,6 +134,28 @@ checks.set('keys', async page => {
   check((await readSpan()) < 3, 'the box did not zoom')
 })
 
+checks.set('legend', async page => {
+  for (const name of ['legend', 'three-legend']) {
+    await page.goto(`/?example=${name}&view=chart`)
+    const button = page.locator('button', { hasText: /North|Expected/ })
+
+    await button.waitFor()
+    await page.waitForTimeout(400)
+    const shown = await page.screenshot({ path: `${RESULTS}${name}.png` })
+
+    await button.hover()
+    await page.waitForTimeout(300)
+    const faded = await page.screenshot({ path: `${RESULTS}${name}-faded.png` })
+
+    check(!shown.equals(faded), `${name}: pointing at a name changed nothing`)
+    await button.click()
+    await page.mouse.move(2, 2)
+    await page.waitForTimeout(300)
+    check((await button.getAttribute('aria-pressed')) === 'false', `${name}: the click did not hide it`)
+    await page.screenshot({ path: `${RESULTS}${name}-hidden.png` })
+  }
+})
+
 /** A picture at another size has more ticks, not larger text, and leaves the page as it was. */
 checks.set('image', async page => {
   for (const backend of ['webgpu', 'webgl2']) {

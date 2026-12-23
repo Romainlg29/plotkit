@@ -1,4 +1,4 @@
-export { Anchor, type AnchorProps, Tooltip, type TooltipProps } from './Anchor.js'
+export { Anchor, type AnchorProps, Legend, type LegendProps, Tooltip, type TooltipProps } from './Anchor.js'
 export { Chart, type ChartProps } from './Chart.js'
 export { usePlot, usePlotCanvas } from './contexts.js'
 export { useAnimationFrame, type AnimationFrameOptions } from './useAnimationFrame.js'
@@ -28,6 +28,7 @@ export {
   Bars,
   BoxPlot,
   Candlesticks,
+  ColorBar,
   Contours,
   Crosshair,
   Density,

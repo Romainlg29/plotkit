@@ -24,7 +24,7 @@ import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
 import type { PlotHit, PlotPoint } from './PlotPoint.js'
 import { isInteraction, isMark, isOverlay, type PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'
-import { growMargin, placeArea, placeCircle, type PolarProjection } from './plotLayout.js'
+import { growMargin, placeArea, placeCircle, type PolarProjection, resolveMargin } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
 
 /** Where a plot goes on its canvas, in fractions of it from the top left. */
@@ -267,9 +267,9 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       this.layOut()
       for (const [index, mark] of this.listMarks().entries()) {
         this.applyOrder(mark, index)
-        mark.update(this.frame)
+        this.updateMark(mark)
       }
-    } else for (const mark of staleMarks) mark.update(this.frame)
+    } else for (const mark of staleMarks) this.updateMark(mark)
 
     this.dispatchEvent(PREPARE_EVENT)
     this.overlays.follow()
@@ -507,6 +507,11 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return [this.xView, this.yView, readAtlas(this.size.pixelRatio)]
   }
 
+  protected updateMark(mark: Mark): void {
+    mark.update(this.frame)
+    mark.applyFade()
+  }
+
   /** Lets an automatic margin shrink again: between these moments it only grows, so that panning never shakes the plot. */
   protected resetMargin(): void {
     for (const edge of EDGES) this.automaticMargin[edge] = 0
@@ -522,6 +527,10 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       this.frame = this.createFrame()
       for (const mark of marks) mark.measure(this.frame, measured)
 
+      for (const mark of marks) if (mark.visible) mark.measureOutside(this.frame, measured)
+
+      this.overlays.measureOutside(this.frame, measured)
+
       if (!growMargin(this.automaticMargin, measured)) return
     }
 
@@ -531,7 +540,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   protected createFrame(): PlotFrame {
     const { options, size, theme, xView: x, yView: y, linearOutput } = this
     const { projection = 'cartesian', aspect, ink = theme.ink, font = theme.font } = options
-    const area = placeArea(size, this.readMargin(), { x, y, aspect })
+    const area = placeArea(size, resolveMargin(this.options.margin, this.automaticMargin), { x, y, aspect })
 
     return {
       ...size,
@@ -544,16 +553,6 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       readColor: theme.readColor,
       linearOutput,
     }
-  }
-
-  protected readMargin(): Readonly<PlotMargin> {
-    const { margin = 'auto' } = this.options
-
-    if (margin === 'auto') return this.automaticMargin
-
-    if (typeof margin === 'number') return { top: margin, right: margin, bottom: margin, left: margin }
-
-    return { ...this.automaticMargin, ...margin }
   }
 
   /** Marks paint by layer, then in the order they were added. */

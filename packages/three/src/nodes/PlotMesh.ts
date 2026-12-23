@@ -17,7 +17,7 @@ import type { NodeMaterial } from 'three/webgpu'
 export class PlotMesh extends Mesh<BufferGeometry, NodeMaterial> {
   /** Scale and offset of x, then of y: from positions to pixels, or to an angle and a radius in a polar plot. */
   readonly projection = new Vector4(1, 0, 1, 0)
-  /** The centre of a polar plot in pixels, and 1 in the third place when the plot is polar. */
+  /** The centre of a polar plot in pixels, 1 in the third place when the plot is polar, and how faded the mark is in the fourth. */
   readonly polar = new Vector4()
   /** The part of the plot that shows: left, top, right, bottom, in pixels from the top left. */
   readonly clip = new Vector4()

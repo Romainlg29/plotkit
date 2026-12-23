@@ -79,5 +79,21 @@ export const clipToArea = (pixels: Node<'vec2'>): Node<'float'> => {
  * material.fragmentNode = writeColor(meshUniforms.paint.rgb, meshUniforms.paint.a)
  * ```
  */
-export const writeColor = (color: Node<'vec3'>, alpha: Node<'float'>): Node<'vec4'> =>
+export const writeColor = (color: Node<'vec3'>, alpha: Node<'float'>): Node<'vec4'> => encodeColor(color, fadeAlpha(alpha))
+
+/**
+ * What is left of an alpha when the mark is faded behind others.
+ * @example
+ *
+ * @internal
+ */
+export const fadeAlpha = (alpha: Node<'float'>): Node<'float'> => alpha.mul(float(1).sub(polar.w))
+
+/**
+ * The same as `writeColor`, for an alpha that was faded already.
+ * @example
+ *
+ * @internal
+ */
+export const encodeColor = (color: Node<'vec3'>, alpha: Node<'float'>): Node<'vec4'> =>
   vec4(mix(color, sRGBTransferEOTF(color) as unknown as Node<'vec3'>, surface.y), alpha)

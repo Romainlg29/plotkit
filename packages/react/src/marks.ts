@@ -12,6 +12,8 @@ import {
   BoxPlotMark,
   type BoxPlotMarkOptions,
   CandlestickMark,
+  ColorBarMark,
+  type ColorBarMarkOptions,
   type CandlestickMarkOptions,
   ContourMark,
   type ContourMarkOptions,
@@ -424,6 +426,25 @@ export const BoxPlot = /* @__PURE__ */ createMarkComponent('BoxPlot', (options: 
  * ```
  */
 export const Candlesticks = /* @__PURE__ */ createMarkComponent('Candlesticks', (options: CandlestickMarkOptions) => new CandlestickMark(options))
+
+/**
+ * What the colours of a mark stand for: its ramp beside the plot, with values. It explains the first mark that has a ramp, in a
+ * flat plot or in space.
+ *
+ * @example
+ * ```tsx
+ * import { GridData } from '@plotkit/core'
+ * import { Chart, ColorBar, Heatmap } from '@plotkit/react'
+ * const grid = new GridData({ columns: 3, rows: 3, values: [0, 1, 0, 1, 4, 1, 0, 1, 0] })
+ * const chart = (
+ *   <Chart>
+ *     <Heatmap data={grid} />
+ *     <ColorBar title="Load (kW)" />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const ColorBar = /* @__PURE__ */ createMarkComponent('ColorBar', (options: ColorBarMarkOptions) => new ColorBarMark(options))
 
 /**
  * Lines through equal values of a grid, as the heights on a map.

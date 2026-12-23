@@ -1,4 +1,5 @@
 import type { Plot } from '../Plot.js'
+import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
 import type { Overlay, OverlayStage } from './Overlay.js'
 
 /**
@@ -34,6 +35,10 @@ export class PlotOverlays {
   /** After the plot's cursor became another. */
   reconnect(): void {
     for (const overlay of this.overlays) overlay.connect(this.plot, this.stage)
+  }
+
+  measureOutside(frame: PlotFrame, margin: PlotMargin): void {
+    for (const overlay of this.overlays) overlay.measureOutside(frame, margin)
   }
 
   /** Moves them with what the plot shows now. */
