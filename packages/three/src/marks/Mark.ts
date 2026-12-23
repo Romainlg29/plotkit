@@ -4,6 +4,7 @@ import { Object3D } from 'three'
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
 import type { MarkColorScale, MarkSwatch } from './markColors.js'
 import { fadeMeshes } from './fadeMeshes.js'
+import type { ReadableParts } from './readableParts.js'
 
 const NO_INTERACTIONS: readonly Interaction[] = []
 
@@ -50,7 +51,7 @@ export interface MarkScales {
 export interface MarkOptions {
   /** Higher layers paint over lower ones; marks of one layer paint in the order they were added. Default: 0. */
   layer?: number
-  /** What it is called in a `Legend`, which leaves out a mark without a name. */
+  /** What it shows, for a `Legend`, which lists the marks that have one, and for screen readers. Default: nothing. */
   name?: string
 }
 
@@ -145,6 +146,11 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
     return null
   }
 
+  /** What of it can be read value by value, with keys or by a screen reader. Default: nothing. */
+  readParts(): ReadableParts | null {
+    return null
+  }
+
   /** What the reader can do with it: the plot takes these interactions, and gives them back, with the mark. */
   get interactions(): readonly Interaction[] {
     return NO_INTERACTIONS
@@ -165,7 +171,8 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   /** Changes some options and keeps the others. An option set to undefined goes back to its default. */
   setOptions(options: Partial<Options>): void {
     this.options = { ...this.options, ...options }
-    this.name = this.options.name ?? ''
+    if ('name' in options) this.name = options.name ?? ''
+
     this.optionsChanged()
     if (this.host !== null) this.watchSources()
 

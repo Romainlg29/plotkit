@@ -4,7 +4,7 @@ import { act, type ReactNode, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { Axes, Chart, DefaultInteractions, KeyReset, Line, useAxisView, useNearestSample, WheelZoom } from '../src/index.js'
+import { Axes, Chart, DefaultInteractions, KeyRead, KeyReset, Line, useAxisView, useNearestSample, WheelZoom } from '../src/index.js'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -123,6 +123,19 @@ it('fits the axes to what every chart of a shared view draws', async () => {
 
   await show(<Linked hasSecond={false} />)
   expect(readEnd()).toBeLessThan(10)
+})
+
+it('names a mark, and reads it with keys', async () => {
+  await show(
+    <Chart ref={keepPlot} label="Load">
+      <Line data={DATA} name="Load" />
+      <DefaultInteractions />
+      <KeyRead next="j" />
+    </Chart>,
+  )
+  expect(readInteractions()).toContain('KeyRead')
+  expect(plot!.interactions.at(-1)!.readingHint).toMatch(/arrow keys/)
+  expect(plot!.children[0]!.name).toBe('Load')
 })
 
 it('names the sample closest to the pointer', async () => {

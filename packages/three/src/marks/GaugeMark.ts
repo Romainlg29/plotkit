@@ -5,11 +5,14 @@ import { TextMesh, type TextStyle } from '../text/TextMesh.js'
 import { BarMark } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
+import { readList, type ReadableParts } from './readableParts.js'
 
 /** The options of a `GaugeMark`. */
 export interface GaugeMarkOptions extends MarkOptions {
   /** One value, or one per ring, from the outside in. */
   data: number | NumberList
+  /** What each value is, for screen readers. Default: the number of its ring, where there are several. */
+  names?: readonly string[]
   /** The values at the start of a ring and at its end. Default: 0 and 100. */
   range?: Domain
   /** Any CSS colour. Default: the plot's ink. */
@@ -80,6 +83,22 @@ export class GaugeMark extends CompositeMark<GaugeMarkOptions> {
   override dispose(): void {
     super.dispose()
     this.texts.dispose()
+  }
+
+  override readParts(): ReadableParts {
+    const { range: [low, high] = [0, 100], names } = this.options
+    const values = this.readValues()
+
+    return readList(values.length, index => {
+      const value = values[index]!
+
+      return {
+        x: Math.min(high, Math.max(low, value)),
+        y: values.length - 1 - index,
+        values: [{ value }],
+        name: names?.[index] ?? (values.length > 1 ? String(index + 1) : ''),
+      }
+    })
   }
 
   protected readValues(): readonly number[] {

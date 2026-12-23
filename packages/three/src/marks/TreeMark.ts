@@ -6,6 +6,7 @@ import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { readNodeColors } from './nodeColors.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
+import { readList, type ReadableParts } from './readableParts.js'
 
 /** The options of a `TreeMark`. */
 export interface TreeMarkOptions extends MarkOptions {
@@ -89,6 +90,17 @@ export class TreeMark extends CompositeMark<TreeMarkOptions> {
     })
 
     return index === -1 ? null : index
+  }
+
+  /** The names alone: the boxes of a chart of people have no value. */
+  override readParts(): ReadableParts {
+    const { nodes, places } = this.readLayout()
+
+    return readList(nodes.length, index => {
+      const [x, y] = this.turn(places[index]!.across, places[index]!.depth)
+
+      return { x, y, name: nodes[index]!.node.name.replaceAll('\n', ', '), values: [] }
+    })
   }
 
   protected readLayout(): NonNullable<typeof this.listed> {

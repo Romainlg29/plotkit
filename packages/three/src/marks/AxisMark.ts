@@ -54,6 +54,11 @@ export class AxisMark extends Mark<AxisMarkOptions> {
     this.add(this.lines, this.text)
   }
 
+  /** How this axis writes the values of a view, and what it measures; null when it is another view's. @internal */
+  readWriting(view: AxisView, frame: PlotFrame): { title: string; format: ((value: number) => string) | undefined } | null {
+    return this.readView(frame) === view ? { title: this.options.title ?? '', format: this.options.format } : null
+  }
+
   override measure(frame: PlotFrame, margin: PlotMargin): void {
     if (frame.polar !== null) return
 

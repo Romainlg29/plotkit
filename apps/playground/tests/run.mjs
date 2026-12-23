@@ -13,6 +13,8 @@ import { createServer } from 'vite'
 import { addControlChecks } from './controls.mjs'
 import { countColor, readPixels } from './pixels.mjs'
 import { RAMP_SCENES, SCENES } from './scenes.mjs'
+import { checkLegend } from './legend.mjs'
+import { checkReading } from './reading.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
@@ -132,28 +134,6 @@ checks.set('keys', async page => {
   await page.mouse.up()
   await page.keyboard.up('Shift')
   check((await readSpan()) < 3, 'the box did not zoom')
-})
-
-checks.set('legend', async page => {
-  for (const name of ['legend', 'three-legend']) {
-    await page.goto(`/?example=${name}&view=chart`)
-    const button = page.locator('button', { hasText: /North|Expected/ })
-
-    await button.waitFor()
-    await page.waitForTimeout(400)
-    const shown = await page.screenshot({ path: `${RESULTS}${name}.png` })
-
-    await button.hover()
-    await page.waitForTimeout(300)
-    const faded = await page.screenshot({ path: `${RESULTS}${name}-faded.png` })
-
-    check(!shown.equals(faded), `${name}: pointing at a name changed nothing`)
-    await button.click()
-    await page.mouse.move(2, 2)
-    await page.waitForTimeout(300)
-    check((await button.getAttribute('aria-pressed')) === 'false', `${name}: the click did not hide it`)
-    await page.screenshot({ path: `${RESULTS}${name}-hidden.png` })
-  }
 })
 
 /** A picture at another size has more ticks, not larger text, and leaves the page as it was. */
@@ -417,6 +397,10 @@ for (const name of [
     check(colors.size > 60, `only ${colors.size} colours: nothing was drawn`)
   })
 }
+
+checks.set('legend', page => checkLegend(page, { check, results: RESULTS }))
+
+checks.set('reading', page => checkReading(page, { check, photograph }))
 
 checks.set('playground', async page => {
   await page.setViewportSize({ width: 1280, height: 800 })

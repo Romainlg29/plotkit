@@ -51,9 +51,10 @@ class Keyboard {
 
     // The chart under the pointer comes first, then the one with the focus
     const listeners = [...this.listeners]
-    const listener = listeners.find(candidate => candidate.isPointedAt()) ?? listeners.find(candidate => candidate.isFocused())
+    const pointed = listeners.find(candidate => candidate.isPointedAt())
+    const focused = listeners.find(candidate => candidate.isFocused())
 
-    if (listener?.onKeyDown(event) === true) event.preventDefault()
+    if (pointed?.onKeyDown(event) === true || (focused !== pointed && focused?.onKeyDown(event) === true)) event.preventDefault()
   }
 
   protected readonly onKeyUp = (event: KeyboardEvent): void => {

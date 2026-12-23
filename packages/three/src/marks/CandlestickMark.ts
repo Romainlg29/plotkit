@@ -6,6 +6,7 @@ import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, ViewedMarkOptions } from './Mark.js'
 import type { MarkSwatch } from './markColors.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
+import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** Prices over some periods, a list for each kind. */
 export interface CandlestickData {
@@ -73,6 +74,21 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
     const { rising = RISING, falling = FALLING } = this.options
 
     return { shape: 'box', color: `linear-gradient(90deg, ${rising} 50%, ${falling} 50%)` }
+  }
+
+  override readParts(): ReadableParts {
+    const { open, low, close } = this.options.data
+
+    return readSamples(this.highs, (i, x, high) => ({
+      x,
+      y: close[i]!,
+      values: [
+        { name: 'open', value: open[i]! },
+        { name: 'high', value: high },
+        { name: 'low', value: low[i]! },
+        { name: 'close', value: close[i]! },
+      ],
+    }))
   }
 
   override readExtent(): MarkExtent {

@@ -4,6 +4,7 @@ import { BoxLabelMark } from './BoxLabelMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { type Shape, ShapeMark } from './ShapeMark.js'
+import { readList, type ReadableParts } from './readableParts.js'
 
 /** The options of a `FunnelMark`. */
 export interface FunnelMarkOptions extends MarkOptions {
@@ -70,6 +71,17 @@ export class FunnelMark extends CompositeMark<FunnelMarkOptions> {
 
   override findPart(place: PlotPlace): number | null {
     return this.stages.findPart(place)
+  }
+
+  override readParts(): ReadableParts {
+    const { data, names, format = createPercentFormat(data) } = this.options
+
+    return readList(data.length, index => ({
+      x: 0,
+      y: data.length - 1 - index,
+      name: names?.[index] ?? String(index + 1),
+      values: [{ value: format(data[index]!, index) }],
+    }))
   }
 
   protected override optionsChanged(): void {

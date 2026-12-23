@@ -10,6 +10,7 @@ import { hasOwnColors, type SampleColorOptions, SampleColorWriter, readColorScal
 import { Mark3D, type MarkHit } from './Mark3D.js'
 import { PointPositions } from './PointPositions.js'
 import { clipRay } from './surfaceHit.js'
+import { type ReadableParts, readPoints } from '../marks/readableParts.js'
 
 /** The options of a `Bar3DMark`. */
 export interface Bar3DMarkOptions extends MarkOptions, SampleColorOptions {
@@ -189,6 +190,10 @@ export class Bar3DMark extends Mark3D<Bar3DMarkOptions> {
     const { barWidth = 0.8 } = this.options
 
     return typeof barWidth === 'number' ? [barWidth / 2, barWidth / 2] : [barWidth[0] / 2, barWidth[1] / 2]
+  }
+
+  override readParts(): ReadableParts {
+    return readPoints(this.series)
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {

@@ -5,6 +5,7 @@ import { LabelMark } from './LabelMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { ScatterMark } from './ScatterMark.js'
 import { SegmentMark } from './SegmentMark.js'
+import { readList, type ReadableParts } from './readableParts.js'
 
 /** A node of a network. */
 export interface NetworkNode extends LinkedNode {
@@ -89,6 +90,20 @@ export class NetworkMark extends CompositeMark<NetworkMarkOptions> {
 
   override findPart(place: PlotPlace): number | null {
     return this.discs.findPart(place)
+  }
+
+  /** Each node, and what it is linked to. */
+  override readParts(): ReadableParts {
+    const { nodes, links } = this.options
+    const { x, y } = this.places
+    const resolved = resolveLinks(nodes, links)
+
+    return readList(nodes.length, index => ({
+      x: x[index]!,
+      y: y[index]!,
+      name: nodes[index]!.name,
+      values: resolved.filter(({ from, to }) => from === index || to === index).map(({ from, to }) => ({ value: nodes[from === index ? to : from]!.name })),
+    }))
   }
 
   protected override optionsChanged(): void {

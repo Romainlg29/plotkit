@@ -8,6 +8,13 @@ const MINUS_SIGN = '\u2212'
 
 const withMinusSign = (text: string): string => (text.startsWith('-') ? `${MINUS_SIGN}${text.slice(1)}` : text)
 
+/**
+ * Writes a number with the digits it has.
+ *
+ * @internal
+ */
+export const describeNumber = (value: number): string => (Number.isFinite(value) ? withMinusSign(String(value)) : '')
+
 /** The round step (1, 2 or 5 times a power of ten) closest to `rawStep`. */
 const roundStep = (rawStep: number): number => {
   const power = 10 ** Math.floor(Math.log10(rawStep))

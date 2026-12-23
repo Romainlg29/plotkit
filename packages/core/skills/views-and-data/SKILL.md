@@ -142,6 +142,9 @@ day.reset()
 - `[360, 0]` as a domain draws the axis the other way round.
 - `subscribe` and `getVersion` fit `useSyncExternalStore`.
 
+`view.describe(value)` writes a value for a tooltip or a screen reader: a date in full, a name, or a number without the digits too small to
+see.
+
 ### Scales
 
 | Scale | For |

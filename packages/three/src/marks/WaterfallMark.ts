@@ -5,6 +5,7 @@ import { CompositeMark } from './CompositeMark.js'
 import { LabelMark } from './LabelMark.js'
 import type { ViewedMarkOptions } from './Mark.js'
 import { SegmentMark } from './SegmentMark.js'
+import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** The options of a `WaterfallMark`. */
 export interface WaterfallMarkOptions extends Omit<ViewedMarkOptions, 'x' | 'y'> {
@@ -46,6 +47,16 @@ export class WaterfallMark extends CompositeMark<WaterfallMarkOptions> {
   constructor(options: WaterfallMarkOptions) {
     super(options)
     this.compose(this.lines, this.bars, this.values)
+  }
+
+  override readParts(): ReadableParts {
+    const { data, totals = [], format } = this.options
+
+    return readSamples(this.bars.series, (i, x, end) => {
+      const value = totals.includes(i) ? end : data[i]!
+
+      return { x, y: end, values: [{ value: format?.(value, i) ?? value }] }
+    })
   }
 
   protected override optionsChanged(): void {

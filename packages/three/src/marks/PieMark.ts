@@ -4,11 +4,14 @@ import { BarMark } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkOptions, PlotPlace } from './Mark.js'
 import type { SampleColors } from './pointColors.js'
+import { readList, type ReadableParts } from './readableParts.js'
 
 /** The options of a `PieMark`. */
 export interface PieMarkOptions extends MarkOptions {
   /** One value per slice. Read once: pass another array after a change. */
   data: NumberList
+  /** What each slice is called, for screen readers. Default: its number. */
+  names?: readonly string[]
   /** A colour per slice. */
   fills?: SampleColors
   /** Room between two slices, in pixels. Default: 2. */
@@ -57,6 +60,22 @@ export class PieMark extends CompositeMark<PieMarkOptions> {
 
   override findPart({ x, y }: PlotPlace): number | null {
     return y >= 0 && y <= 1 ? this.findAt(x) : null
+  }
+
+  override readParts(): ReadableParts {
+    const { data, names } = this.options
+    const { slices } = this
+
+    return readList(slices.length, index => {
+      const { middle, fraction } = slices[index]!
+
+      return {
+        x: middle,
+        y: 0.5,
+        name: names?.[index] ?? String(index + 1),
+        values: [{ value: data[index]! }, { value: `${Math.round(fraction * 1000) / 10}%` }],
+      }
+    })
   }
 
   protected override optionsChanged(): void {

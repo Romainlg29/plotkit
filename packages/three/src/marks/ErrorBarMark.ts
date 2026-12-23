@@ -4,6 +4,7 @@ import { CompositeMark } from './CompositeMark.js'
 import type { ViewedMarkOptions } from './Mark.js'
 import { ScatterMark } from './ScatterMark.js'
 import { SegmentMark } from './SegmentMark.js'
+import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** The options of an `ErrorBarMark`. */
 export interface ErrorBarMarkOptions extends ViewedMarkOptions {
@@ -43,6 +44,19 @@ export class ErrorBarMark extends CompositeMark<ErrorBarMarkOptions> {
     this.lows = new ScatterMark({ data: { x, y: low }, symbol: 'dash' })
     this.highs = new ScatterMark({ data: { x, y: high }, symbol: 'dash' })
     this.compose(this.stems, this.lows, this.highs)
+  }
+
+  override readParts(): ReadableParts {
+    const { low } = this.options.data
+
+    return readSamples(this.highs.series, (i, x, high) => ({
+      x,
+      y: high,
+      values: [
+        { name: 'low', value: low[i]! },
+        { name: 'high', value: high },
+      ],
+    }))
   }
 
   protected override optionsChanged(): void {

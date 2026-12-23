@@ -1,6 +1,6 @@
 import type { Scale } from './scale.js'
 import type { Ticks } from './ticks.js'
-import { chooseInterval, createTimeFormat, listTimes } from './timeTicks.js'
+import { chooseInterval, createTimeDescription, createTimeFormat, listTimes } from './timeTicks.js'
 import { DAY, readClock, type TimeZoneName, type WallClock } from './WallClock.js'
 
 /** The options of a business time scale. */
@@ -251,6 +251,7 @@ export const createBusinessTimeScale = (options: BusinessTimeOptions = {}): Scal
     forward,
     inverse,
     ticks: listTicks,
+    describe: createTimeDescription(clock.timeZone),
     /** @hot */
     offset: (time, distance) => forward(time) + distance,
   }

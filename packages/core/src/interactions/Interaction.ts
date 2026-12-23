@@ -76,6 +76,11 @@ export abstract class Interaction<Options extends InteractionOptions = Interacti
     return 'none'
   }
 
+  /** What a screen reader says of how to read the chart with keys. Null for an interaction that reads nothing. */
+  get readingHint(): string | null {
+    return null
+  }
+
   wheel?(event: WheelEvent, point: InteractionPoint): boolean
   /** A button went down, or a finger. Return what follows the pointer, or null to leave it to another interaction. */
   drag?(event: PointerEvent, point: InteractionPoint): InteractionDrag | null

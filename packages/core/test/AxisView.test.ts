@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { AxisView, logarithmicScale } from '../src/index.js'
+import { AxisView, createCategoryScale, createTimeScale, logarithmicScale } from '../src/index.js'
 
 describe('AxisView', () => {
   it('keeps the value under the anchor in place while zooming', () => {
@@ -71,5 +71,28 @@ describe('AxisView', () => {
     stop()
     view.reset()
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('a value written by a view', () => {
+  it('has the digits that matter in what it shows', () => {
+    const view = new AxisView({ domain: [0, 1000] })
+
+    expect(view.describe(123.456789)).toBe('123.46')
+    expect(view.describe(-5)).toBe('\u22125')
+    expect(view.describe(0.1 + 0.2)).toBe('0.3')
+    view.setRange(123.4, 123.5)
+    expect(view.describe(123.456789)).toBe('123.456789')
+    expect(view.describe(Number.NaN)).toBe('')
+    expect(new AxisView({ domain: [0, 1e9] }).describe(123_456_789)).toBe('123460000')
+  })
+
+  it('is the name or the date of its scale', () => {
+    const teams = new AxisView({ scale: createCategoryScale(['Data', 'Web']) })
+    const time = new AxisView({ domain: [0, 1], scale: createTimeScale('utc') })
+
+    expect(teams.describe(1)).toBe('Web')
+    expect(time.describe(Date.UTC(2026, 2, 5))).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(Date.UTC(2026, 2, 5)))
+    expect(time.describe(Date.UTC(2026, 2, 5, 14, 30))).toContain('30')
   })
 })

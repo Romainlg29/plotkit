@@ -14,10 +14,12 @@ import {
   InteractionController,
   KeyOrbit,
   KeyPan,
+  KeyRead,
   KeyReset,
   KeyZoom,
   OrbitView,
   readTouchAction,
+  type ValueReader,
   WheelPan,
   WheelZoom,
 } from '../src/index.js'
@@ -189,6 +191,33 @@ describe('keys pressed', () => {
     send('pointermove', 100, 50, { pointerType: 'mouse' })
     expect(press('r', { ctrlKey: true }).defaultPrevented).toBe(false)
     expect(x.zoom).toBeCloseTo(5)
+  })
+})
+
+describe('keys that read', () => {
+  const createReader = () => ({ read: vi.fn(() => true), stop: vi.fn(() => true) })
+  const pressOn = (interaction: KeyRead, key: string, reader: ValueReader | null): boolean => {
+    const view = new AxisView({ domain: [0, 1] })
+    const area = new InteractionArea({ x: view, y: view, left: 0, top: 0, right: 1, bottom: 1, reader })
+
+    return interaction.keyDown(new KeyboardEvent('keydown', { key }), area)
+  }
+
+  it('ask for the move of the key, and leave the others', () => {
+    const reader = createReader()
+    const interaction = new KeyRead({ next: 'j', nextSeries: [] })
+
+    expect(pressOn(interaction, 'j', reader)).toBe(true)
+    expect(pressOn(interaction, 'End', reader)).toBe(true)
+    expect(reader.read.mock.calls.map(([move]: unknown[]) => move)).toEqual(['next', 'last'])
+    expect(pressOn(interaction, 'ArrowRight', reader)).toBe(false)
+    expect(pressOn(interaction, 'ArrowDown', reader)).toBe(false)
+    expect(pressOn(interaction, 'Escape', reader)).toBe(true)
+    expect(reader.stop).toHaveBeenCalledOnce()
+  })
+
+  it('do nothing where there is nothing to read', () => {
+    expect(pressOn(new KeyRead(), 'ArrowRight', null)).toBe(false)
   })
 })
 

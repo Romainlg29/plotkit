@@ -3,6 +3,7 @@ import { type PointData, type PointSeries, toPointSeries } from '@plotkit/core'
 import type { MarkExtent, MarkOptions, Subscribable } from '../marks/Mark.js'
 import { Mark3D } from './Mark3D.js'
 import { PointPositions } from './PointPositions.js'
+import { type ReadableParts, readPoints } from '../marks/readableParts.js'
 
 /**
  * What marks of points in space share: the series, what it reaches, and how it was written.
@@ -21,6 +22,10 @@ export abstract class PointMark3D<Options extends MarkOptions & { data: PointDat
     const { series } = this
 
     return { x: series.readRange('x'), y: series.readRange('y'), z: series.readRange('z'), xPadding: 0.05, yPadding: 0.05 }
+  }
+
+  override readParts(): ReadableParts {
+    return readPoints(this.series)
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
