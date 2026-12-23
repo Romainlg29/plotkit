@@ -14,18 +14,20 @@ import type { Renderer } from 'three/webgpu'
 
 import { fitViews, releaseViews } from './fitViews.js'
 import { hitRectangle } from './hitRectangle.js'
-import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
 import type { Mark, MarkHost, PlotPlace } from './marks/Mark.js'
+import { SelectionMark } from './marks/SelectionMark.js'
 import type { OverlayStage } from './overlays/Overlay.js'
 import { PlotOverlays } from './overlays/PlotOverlays.js'
 import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
-import type { PlotHit, PlotPoint } from './PlotPoint.js'
+import { findFlatHit, findPartsOf } from './plotHits.js'
+import { PlotPicker } from './PlotPicker.js'
+import type { PlotHit, PlotPoint, PlotSelection } from './PlotPoint.js'
 import { isInteraction, isMark, isOverlay, type PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'
-import { growMargin, placeArea, placeCircle, type PlotRegion, type PolarProjection, resolveMargin } from './plotLayout.js'
+import { growMargin, placeArea, placeCircle, type PlotRegion, type PolarProjection, readFractions, resolveMargin } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
 
 export type { PlotRegion }
@@ -107,7 +109,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   /** Who listens to each pointer event. */
   protected readonly eventListeners = new Map<string, Set<unknown>>()
   /** What is being selected by dragging, over the data. */
-  protected readonly selection = new BandMark({ layer: SELECTION_LAYER, opacity: 0.18 })
+  protected readonly selection = new SelectionMark({ layer: SELECTION_LAYER })
   /** Moving an automatic axis while it is fitted must not ask for another frame. */
   protected isFitting = false
 
@@ -298,33 +300,17 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return this.findHit({ x, y, xPixels, yPixels })
   }
 
-  /** The mark painted last of those at a point. */
+  /** What is drawn inside an outline, given as x and y of each corner in pixels from the plot's top left: an entry per mark that has any. */
+  findInside(outline: readonly number[]): readonly PlotSelection[] {
+    return findPartsOf(this.listMarks(), outline, this.frame)
+  }
+
   protected findHit(place: PlotPlace): PlotHit | null {
-    const marks = this.listMarks().toSorted((first, second) => first.layer - second.layer)
-
-    for (const mark of marks.toReversed()) {
-      const index = mark.visible ? mark.findPart(place) : null
-
-      if (index !== null) return { mark, index }
-    }
-
-    return null
+    return findFlatHit(this.listMarks(), place, this.frame)
   }
 
   protected readPoint(xPixels: number, yPixels: number): Omit<PlotPoint, 'hit'> {
-    const { left, right, top, bottom, polar } = this.frame
-    let across = (xPixels - left) / (right - left)
-    let up = (bottom - yPixels) / (bottom - top)
-
-    if (polar !== null) {
-      const turn = Math.PI * 2 * Math.sign(polar.sweepRadians)
-      const angle = Math.atan2(yPixels - polar.centerY, xPixels - polar.centerX) - polar.startRadians
-      const distance = Math.sqrt((xPixels - polar.centerX) ** 2 + (yPixels - polar.centerY) ** 2)
-
-      // From 0 to a full turn, in the direction of the sweep
-      across = (((angle % turn) + turn) % turn) / polar.sweepRadians
-      up = (distance - polar.innerRadius) / (polar.outerRadius - polar.innerRadius)
-    }
+    const [across, up] = readFractions(this.frame, xPixels, yPixels)
 
     return {
       x: this.xView.fromFraction(across),
@@ -352,7 +338,15 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     const { frame, showSelection } = this
     const edges = { left: left + frame.left, top: top + frame.top, right: left + frame.right, bottom: top + frame.bottom }
 
-    return new InteractionArea({ x: this.xView, y: this.yView, ...edges, polar: frame.polar !== null, showSelection, reader })
+    return new InteractionArea({
+      x: this.xView,
+      y: this.yView,
+      ...edges,
+      polar: frame.polar !== null,
+      showSelection,
+      reader,
+      picker: new PlotPicker(this, left, top),
+    })
   }
 
   /** The interactions of a plot that is given none, to add next to others. */
@@ -379,15 +373,23 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     if (axes !== 'x') this.yView.reset()
   }
 
-  /** Shows a range over the data, as an interaction does while one is dragged; null takes it away. */
+  /** Shows what is being selected by dragging, and takes it away with null. @internal */
   showSelection = (selection: AxisSelection | null, fill?: string): void => {
-    const { selection: band } = this
+    if (selection !== null) this.selection.showBox(selection, fill)
 
-    if (selection === null) super.remove(band)
-    else {
-      band.setOptions({ x: selection.x ?? undefined, y: selection.y ?? undefined, fill } as Partial<BandMarkOptions>)
-      if (band.parent !== this) super.add(band)
-    }
+    this.toggleSelection(selection !== null)
+  }
+
+  /** The same for an outline, in pixels from the plot's top left. @internal */
+  showOutline(outline: readonly number[] | null, stroke?: string): void {
+    if (outline !== null) this.selection.showOutline(outline, stroke)
+
+    this.toggleSelection(outline !== null)
+  }
+
+  protected toggleSelection(isShown: boolean): void {
+    if (!isShown) super.remove(this.selection)
+    else if (this.selection.parent !== this) super.add(this.selection)
 
     this.invalidate()
   }

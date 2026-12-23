@@ -3,7 +3,7 @@ import { accumulate, type NumberList } from '@plotkit/core'
 import { BarMark } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import { LabelMark } from './LabelMark.js'
-import type { ViewedMarkOptions } from './Mark.js'
+import type { ViewedMarkOptions, PlotPlace } from './Mark.js'
 import { SegmentMark } from './SegmentMark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
 
@@ -47,6 +47,10 @@ export class WaterfallMark extends CompositeMark<WaterfallMarkOptions> {
   constructor(options: WaterfallMarkOptions) {
     super(options)
     this.compose(this.lines, this.bars, this.values)
+  }
+
+  override findPart(place: PlotPlace): number | null {
+    return this.bars.findPart(place)
   }
 
   override readParts(): ReadableParts {

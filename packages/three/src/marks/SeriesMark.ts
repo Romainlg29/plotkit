@@ -1,5 +1,8 @@
 import { type SampleData, type SampleSeries, toSampleSeries } from '@plotkit/core'
 
+import type { PlotFrame } from '../PlotFrame.js'
+import { findSamplesInside } from './findInside.js'
+import type { PixelOutline } from './PixelOutline.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
 
@@ -25,6 +28,10 @@ export abstract class SeriesMark<Options extends SeriesMarkOptions> extends Mark
 
   override readParts(): ReadableParts {
     return readSamples(this.series)
+  }
+
+  override findInside(outline: PixelOutline, frame: PlotFrame): readonly number[] {
+    return findSamplesInside(this.series, outline, this.placeIn(frame))
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {

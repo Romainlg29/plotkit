@@ -81,6 +81,9 @@ of a longer period. Up to 4096 are all kept instead: that is less work than choo
 mark, and is in saved images and scenes too. Both stand beyond the axes: the plot measures them after every axis. Fading a mark writes one
 number per mesh, which `writeColor` reads, so pointing at a legend uploads nothing.
 
+**Pointing and selecting.** Both are worked out on the CPU from the data, when asked: nothing is drawn off screen to be read back. Sorted samples
+are cut to the pixels around the pointer first. What covers the pointer wins over a line near it, unless the line is within 4 pixels.
+
 **Precision.** A date in milliseconds does not fit in 32 bits. Points are written as offsets from an origin near the view, and
 again once the view is far from it.
 
@@ -173,6 +176,8 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | A live density of 1,000,000 points, 20,000 more each frame | 1.9 ms |
 | Pan 1,000,000 bars | about 7 µs, 1 ms when others are chosen |
 | Pan 1,000,000 candles | about 14 µs, 2.4 ms when others are chosen |
+| Find the nearest of 1,000,000 samples of a line, or the bar, under the pointer | about 1 ms |
+| Find what a lasso holds of 1,000,000 points (once, on release) | about 0.2 s |
 | First draw of 1,000,000 samples (once) | about 10 ms |
 | First draw of 10,000,000 samples (once) | about 100 ms |
 

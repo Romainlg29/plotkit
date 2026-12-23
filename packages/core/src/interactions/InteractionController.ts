@@ -24,6 +24,11 @@ interface HeldPointer {
   y: number
 }
 
+/** A press that moves further is a drag, not a click. */
+const CLICK_PIXELS = 4
+
+const isNear = ({ x, y }: HeldPointer, event: PointerEvent): boolean => Math.max(Math.abs(event.offsetX - x), Math.abs(event.offsetY - y)) <= CLICK_PIXELS
+
 /** The interactions whose keys are held, those that need the most keys first. */
 const listReady = (interactions: readonly Interaction[], event: MouseEvent): Interaction[] =>
   interactions
@@ -54,6 +59,8 @@ export class InteractionController implements KeyListener {
   /** The plot the first pointer went down on: it keeps the gesture until the last one is up. */
   protected target: InteractionTarget | null = null
   protected currentDrag: InteractionDrag | null = null
+  /** Where the only pointer went down, as long as it can still be a click. */
+  protected pressed: { target: InteractionTarget; at: HeldPointer } | null = null
   protected hovered: HeldPointer | null = null
   /** Whether the last press took the right button: its menu opens only once the button is up, on some systems. */
   protected tookRightButton = false
@@ -122,6 +129,7 @@ export class InteractionController implements KeyListener {
   protected cancel(): void {
     this.currentDrag?.cancel?.()
     this.currentDrag = null
+    this.pressed = null
     this.pointers.clear()
     this.target = null
   }
@@ -132,9 +140,12 @@ export class InteractionController implements KeyListener {
 
     this.hovered = { x, y }
     this.tookRightButton = false
+    this.pressed = null
     if (this.pointers.size === 0) {
       this.target = this.findTarget(x, y)
       if (this.target === null) return
+
+      if (event.button === 0) this.pressed = { target: this.target, at: { x, y } }
 
       this.currentDrag = this.startDrag(this.target, event, { x, y })
       this.tookRightButton = event.button === 2 && this.currentDrag !== null
@@ -213,6 +224,19 @@ export class InteractionController implements KeyListener {
   }
 
   protected readonly onPointerUp = (event: PointerEvent): void => {
+    const { pressed } = this
+
+    this.pressed = null
+    this.release(event)
+    // After the drag that started with it, which selects nothing when it is this short
+    if (pressed !== null && isNear(pressed.at, event)) this.click(pressed.target, event)
+  }
+
+  protected click({ area, interactions }: InteractionTarget, event: PointerEvent): void {
+    listReady(interactions, event).some(interaction => interaction.click?.(event, { area, x: event.offsetX, y: event.offsetY }) === true)
+  }
+
+  protected release(event: PointerEvent): void {
     if (!this.pointers.delete(event.pointerId)) return
 
     // Before the browser says that the capture is over, which cancels what is left

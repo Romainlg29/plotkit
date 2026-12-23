@@ -4,7 +4,8 @@ import { applyFrame } from '../nodes/applyFrame.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { type Curve, CurvePoints } from './CurvePoints.js'
 import { readDevicePixels } from './frameSize.js'
-import type { ViewedMarkOptions } from './Mark.js'
+import { findNearestOnLine } from './findNearestOnLine.js'
+import type { NearPart, PlotPlace, ViewedMarkOptions } from './Mark.js'
 import type { MarkSwatch } from './markColors.js'
 import { SeriesMark } from './SeriesMark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
@@ -43,6 +44,10 @@ export class LineMark extends SeriesMark<LineMarkOptions> {
 
   override get swatch(): MarkSwatch {
     return { shape: 'line', color: this.options.stroke }
+  }
+
+  override findNear(place: PlotPlace, reach: number, frame: PlotFrame): NearPart | null {
+    return findNearestOnLine(this.series, this.placeIn(frame), place, { reach, isStepped: this.options.curve === 'step' })
   }
 
   override update(frame: PlotFrame): void {

@@ -6,6 +6,7 @@ export { createMarkComponent, type MarkComponent, type MarkProps } from './creat
 export { createInteractionComponent, type InteractionComponent } from './createInteractionComponent.js'
 export { type CursorValue, type NearestSample, useAxisRange, useAxisView, useCursor, useCursorValue, useHit, useNearestSample, useOrbitView } from './hooks.js'
 export {
+  ClickSelect,
   DefaultInteractions,
   DoubleClickReset,
   DragOrbit,
@@ -17,6 +18,7 @@ export {
   KeyRead,
   KeyReset,
   KeyZoom,
+  LassoSelect,
   PinchZoom,
   WheelPan,
   WheelZoom,

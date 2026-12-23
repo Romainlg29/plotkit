@@ -7,8 +7,10 @@ import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { type Curve, CurvePoints, type DrawnPoints } from './CurvePoints.js'
 import { readDevicePixels } from './frameSize.js'
-import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions, type PlotPlace } from './Mark.js'
 import { type ReadableParts, readSamples, readSpan } from './readableParts.js'
+import { findSamplesInside } from './findInside.js'
+import type { PixelOutline } from './PixelOutline.js'
 
 /** The options of an `AreaMark`. */
 export interface AreaMarkOptions extends ViewedMarkOptions {
@@ -72,6 +74,29 @@ export class AreaMark extends Mark<AreaMarkOptions> {
     const { base, values } = this.options
 
     return readSamples(this.series, (index, x, y) => ({ x, y, ...readSpan({ index, end: y, base, values }) }))
+  }
+
+  override findInside(outline: PixelOutline, frame: PlotFrame): readonly number[] {
+    return findSamplesInside(this.series, outline, this.placeIn(frame))
+  }
+
+  override findPart({ x, y }: PlotPlace): number | null {
+    const { series } = this
+    const { base = 0 } = this.options
+    const after = series.sorted ? series.findIndexAt(x) : series.endIndex
+
+    if (after >= series.endIndex || (after === series.firstIndex && series.getX(after) !== x)) return null
+
+    const before = Math.max(series.firstIndex, after - 1)
+    const [start, end] = [series.getX(before), series.getX(after)]
+    const part = end === start ? 1 : (x - start) / (end - start)
+    const mix = (first: number, second: number): number => first + (second - first) * part
+    const top = mix(series.getY(before), series.getY(after))
+    const bottom = typeof base === 'number' ? base : mix(base[before - series.firstIndex]!, base[after - series.firstIndex]!)
+
+    if (!(y >= Math.min(top, bottom) && y <= Math.max(top, bottom))) return null
+
+    return part < 0.5 ? before : after
   }
 
   override update(frame: PlotFrame): void {

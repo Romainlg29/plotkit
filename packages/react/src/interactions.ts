@@ -1,4 +1,8 @@
 import {
+  ClickSelect as ClickSelectInteraction,
+  type ClickSelectOptions,
+  LassoSelect as LassoSelectInteraction,
+  type LassoSelectOptions,
   type DefaultInteractionOptions,
   DoubleClickReset as DoubleClickResetInteraction,
   type DoubleClickResetOptions,
@@ -233,6 +237,46 @@ export const KeyOrbit = /* @__PURE__ */ createInteractionComponent('KeyOrbit', (
  * ```
  */
 export const KeyRead = /* @__PURE__ */ createInteractionComponent('KeyRead', (options: KeyReadOptions) => new KeyReadInteraction(options))
+
+/**
+ * A click on a point, a bar, a slice or a line gives you which, and a drag stays free for panning. Show the result with the
+ * `selected` prop of the mark.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, ClickSelect, DefaultInteractions, Scatter } from '@plotkit/react'
+ * import { useState } from 'react'
+ * const Points = ({ data }: { data: { x: number[]; y: number[] } }) => {
+ *   const [selected, setSelected] = useState<number[] | null>(null)
+ *   return (
+ *     <Chart>
+ *       <Scatter data={data} radius={6} selected={selected} />
+ *       <DefaultInteractions />
+ *       <ClickSelect onSelect={part => setSelected(part && [part.index])} />
+ *     </Chart>
+ *   )
+ * }
+ * ```
+ */
+export const ClickSelect = /* @__PURE__ */ createInteractionComponent('ClickSelect', (options: ClickSelectOptions) => new ClickSelectInteraction(options))
+
+/**
+ * Dragging draws an outline, and gives you the points, bars or anything else inside, in a flat, polar or 3D plot. For a box, use the
+ * `onSelectParts` of `<DragSelect>`.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, DragPan, LassoSelect, Scatter } from '@plotkit/react'
+ * const chart = (
+ *   <Chart>
+ *     <Scatter data={{ x: [1, 2, 3], y: [3, 1, 2] }} radius={6} />
+ *     <LassoSelect keys="Shift" onSelect={parts => console.log(parts.flatMap(({ indices }) => indices))} />
+ *     <DragPan />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const LassoSelect = /* @__PURE__ */ createInteractionComponent('LassoSelect', (options: LassoSelectOptions) => new LassoSelectInteraction(options))
 
 /**
  * A key shows everything again.

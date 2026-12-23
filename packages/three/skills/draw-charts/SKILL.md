@@ -256,11 +256,31 @@ until you give it a `className`. For the slices of a pie, pass `entries: [{ name
 `ColorBarMark` shows the first ramp in the plot, flat or 3D, and follows its range. For another, pass its `mark`, or a `ramp` and a
 `valueRange`. `edge` puts it on another side.
 
+### Selecting points and bars
+
+```ts
+import { ClickSelect, LassoSelect } from '@plotkit/core'
+import { Plot, ScatterMark } from '@plotkit/three'
+
+declare const data: { x: Float32Array; y: Float32Array }
+const points = new ScatterMark({ data, fill: 'teal' })
+const select = (selected: readonly number[] | null): void => points.setOptions({ selected })
+export const plot = new Plot().add(points)
+plot.add(
+  new LassoSelect({ keys: 'Shift', onSelect: parts => select(parts.find(({ mark }) => mark === points)?.indices ?? null) }),
+  new ClickSelect({ onSelect: part => select(part && [part.index]) }),
+  ...plot.createInteractions(),
+)
+```
+
+`selected` of a scatter or of bars takes numbers in the order of the data, and fades the others. `DragSelect` gives the same for a box with
+`onSelectParts`. `plot.findInside(outline)` finds what is inside any outline in pixels. All of them work on every mark with values, also in 3D.
+
 ### What the pointer is on
 
 `plot.hit` is `{ mark, index }` for points, slices, tiles, nodes, shapes and stages, or null. It changes with `plot.cursor`, and
-pointer events carry it as `hit`. A tree numbers its nodes as `listNodes(data)` does, a Sankey its nodes and then its links. Lines and
-bars have no hit: read `plot.cursor.x`.
+pointer events carry it as `hit`. A tree numbers its nodes as `listNodes(data)` does, a Sankey its nodes and then its links. Of a
+line it is the sample nearest to the pointer, up to 12 pixels away. To read every line at one x, use `plot.cursor.x` instead.
 
 ```ts
 import { listNodes, type TreeNode } from '@plotkit/core'

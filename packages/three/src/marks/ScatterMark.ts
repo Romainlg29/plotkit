@@ -6,10 +6,12 @@ import { applyFrame } from '../nodes/applyFrame.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
+import { findSamplesInside } from './findInside.js'
 import { readDevicePixels } from './frameSize.js'
+import type { PixelOutline } from './PixelOutline.js'
 import { Mark, type MarkExtent, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
-import { type SampleColors, writeColors } from './pointColors.js'
+import { fadeOthers, type SampleColors, writeColors } from './pointColors.js'
 import { readSampleRange, SampleValues } from './SampleValues.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
 
@@ -38,6 +40,8 @@ export interface ScatterMarkOptions extends ViewedMarkOptions {
   valueRange?: Domain
   /** Shows only the samples whose value is from one number to another. Moving it costs nothing, whatever the size of the data. */
   filterRange?: Domain
+  /** The samples that stand out, by their numbers in the data as `plot.hit` gives them: the others fade. Default: null, none fades. */
+  selected?: NumberList | null
   /** Default: 1. */
   opacity?: number
   /** The outline's colour. Default: no outline. */
@@ -74,6 +78,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   protected xView: AxisView | null = null
   protected writtenSizes: NumberList | undefined
   protected writtenFills: SampleColors | undefined
+  protected writtenSelected: NumberList | null = null
   /** Another one when the page's theme changed, and with it what a CSS variable means. */
   protected writtenReader: ColorReader | null = null
 
@@ -111,6 +116,12 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     return readSamples(this.series, filterRange && ((index, x, y) => (this.values.isWithin(index, filterRange) ? { x, y } : null)))
   }
 
+  override findInside(outline: PixelOutline, frame: PlotFrame): readonly number[] {
+    const { filterRange } = this.options
+
+    return findSamplesInside(this.series, outline, this.placeIn(frame), filterRange && (index => !this.values.isWithin(index, filterRange)))
+  }
+
   override update(frame: PlotFrame): void {
     const { options, mesh, window, isRamped } = this
     const { x = frame.x, y = frame.y, radius = 3, symbol = 'circle', fills, fill = frame.ink, opacity = 1, stroke } = options
@@ -120,7 +131,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
       y,
       pixels: readDevicePixels(frame),
       keepsPlaces: true,
-      keepsAll: options.sizes !== undefined || fills !== undefined || options.values !== undefined,
+      keepsAll: this.hasOwnStyles || options.values !== undefined,
     })
 
     this.writeChanges(isRewritten, frame.readColor)
@@ -233,13 +244,20 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     buffers.commitPart(window.count, 0, to - from - untilEnd, fields)
   }
 
+  /** Whether sizes or colours are written sample by sample. */
+  protected get hasOwnStyles(): boolean {
+    const { sizes, fills, selected } = this.options
+
+    return sizes !== undefined || fills !== undefined || (selected !== undefined && selected !== null)
+  }
+
   protected writeChanges(isRewritten: boolean, readColor: ColorReader): void {
-    const { sizes, fills } = this.options
-    const isRestyled = sizes !== this.writtenSizes || fills !== this.writtenFills || (fills !== undefined && readColor !== this.writtenReader)
-    const hasOwnStyles = sizes !== undefined || fills !== undefined
+    const { sizes, fills, selected = null } = this.options
+    const isRecolored = selected !== this.writtenSelected || (fills !== undefined && readColor !== this.writtenReader)
+    const isRestyled = isRecolored || sizes !== this.writtenSizes || fills !== this.writtenFills
 
     // Sizes and colours follow the order of the samples, which moves on as a stream forgets the oldest
-    if (isRestyled || (isRewritten && hasOwnStyles)) this.writeSamples(readColor)
+    if (isRestyled || (isRewritten && this.hasOwnStyles)) this.writeSamples(readColor)
     else if (isRewritten) this.writePlaces()
   }
 
@@ -295,7 +313,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   protected writeSamples(readColor: ColorReader): void {
     const { series, buffers } = this
     const { count } = this.window
-    const { sizes, fills } = this.options
+    const { sizes, fills, selected = null } = this.options
 
     if (sizes !== undefined && sizes.length < count) throw new Error(`ScatterMark: give a size per sample: ${count}, not ${sizes.length}.`)
 
@@ -312,7 +330,10 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     }
 
     writeColors(buffers.colors('color'), fills, { count, first: series.getSlot(series.firstIndex) }, readColor)
+    if (selected !== null) fadeOthers(buffers.colors('color'), { selected, first: series.firstIndex, count, readSlot: index => series.getSlot(index) })
+
     buffers.commit(count)
+    this.writtenSelected = selected
     this.writtenSizes = sizes
     this.writtenFills = fills
     this.writtenReader = readColor

@@ -1,5 +1,6 @@
 import { Interaction, type InteractionDrag, type InteractionOptions, type InteractionPoint } from './Interaction.js'
-import { type AxisSelection, type InteractionAxes, moves } from './InteractionArea.js'
+import { type AxisSelection, type InteractionArea, type InteractionAxes, moves } from './InteractionArea.js'
+import type { PickedParts } from './select.js'
 
 /** A button of the mouse. A finger or a pen is the left one. */
 export type PointerButton = 'left' | 'middle' | 'right'
@@ -103,6 +104,8 @@ abstract class AreaDrag<Options extends DragZoomOptions> extends DragInteraction
 export interface DragSelectOptions extends DragOptions {
   /** Called when the pointer is up, with the values from the lowest pixel of each axis to the highest; null for an axis it leaves out. */
   onSelect?: (selection: AxisSelection) => void
+  /** Called with it, with the points, bars or anything else drawn in the box: an entry for each mark that has something there. */
+  onSelectParts?: (parts: readonly PickedParts[]) => void
   /** The colour of the selection while it is dragged. Default: the plot's ink. */
   fill?: string
 }
@@ -119,13 +122,24 @@ export interface DragSelectOptions extends DragOptions {
  * ```
  */
 export class DragSelect extends AreaDrag<DragSelectOptions> {
-  protected select(selection: AxisSelection): void {
-    this.options.onSelect?.(selection)
+  protected select(selection: AxisSelection, { area }: InteractionPoint): void {
+    const { onSelect, onSelectParts } = this.options
+
+    onSelect?.(selection)
+    if (onSelectParts !== undefined && area.picker !== null) onSelectParts(area.picker.findInside(outlineSelection(area, selection)))
   }
 }
 
+/** The corners of a selection on screen: the whole area along an axis it leaves out. */
+const outlineSelection = (area: InteractionArea, { x, y }: AxisSelection): number[] => {
+  const [left, right] = (x ?? [area.x.start, area.x.end]).map(value => area.left + area.x.toFraction(value) * (area.right - area.left)) as [number, number]
+  const [bottom, top] = (y ?? [area.y.start, area.y.end]).map(value => area.bottom - area.y.toFraction(value) * (area.bottom - area.top)) as [number, number]
+
+  return [left, top, right, top, right, bottom, left, bottom]
+}
+
 /** The options of a `DragZoom`. */
-export type DragZoomOptions = Omit<DragSelectOptions, 'onSelect'>
+export type DragZoomOptions = Omit<DragSelectOptions, 'onSelect' | 'onSelectParts'>
 
 /**
  * Zooms into the range or the box dragged.

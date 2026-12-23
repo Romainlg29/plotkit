@@ -120,7 +120,7 @@ export const useCursorValue = (cursor?: Cursor): CursorValue => {
 
 /**
  * What the reader points at in the plot around the component, for a tooltip: `index` finds the row it came from, and `mark` tells
- * which mark it is of. Flat lines and bars have none: use `useNearestSample`. It renders again when the pointer moves: keep it small.
+ * which mark it is of. For a line that is the nearest, a few pixels around it. It renders again when the pointer moves: keep it small.
  *
  * @example
  * ```tsx

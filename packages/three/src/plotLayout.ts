@@ -130,3 +130,27 @@ export const placeCircle = ({ left, top, right, bottom }: PlotArea, projection: 
     sweepRadians,
   }
 }
+
+/**
+ * The other way: how far along the views a point of the plot is, from 0 at their start to 1 at their end.
+ * @example
+ *
+ * @internal
+ */
+export const readFractions = (frame: PlotFrame, xPixels: number, yPixels: number): readonly [across: number, up: number] => {
+  const { left, right, top, bottom, polar } = frame
+  let across = (xPixels - left) / (right - left)
+  let up = (bottom - yPixels) / (bottom - top)
+
+  if (polar !== null) {
+    const turn = Math.PI * 2 * Math.sign(polar.sweepRadians)
+    const angle = Math.atan2(yPixels - polar.centerY, xPixels - polar.centerX) - polar.startRadians
+    const distance = Math.sqrt((xPixels - polar.centerX) ** 2 + (yPixels - polar.centerY) ** 2)
+
+    // From 0 to a full turn, in the direction of the sweep
+    across = (((angle % turn) + turn) % turn) / polar.sweepRadians
+    up = (distance - polar.innerRadius) / (polar.outerRadius - polar.innerRadius)
+  }
+
+  return [across, up]
+}
