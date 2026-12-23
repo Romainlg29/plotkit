@@ -31,7 +31,7 @@ const Sweeps = () => {
   const sweeps = useInstance(() => new GridData({ columns: BANDS, rows: SWEEPS }), [])
   const addSweep = useInstance(() => createSweeper(sweeps), [sweeps])
 
-  useAnimationFrame(addSweep, { framesPerSecond: 30 })
+  useAnimationFrame(addSweep, { fps: 30 })
 
   return <Heatmap data={sweeps} xRange={FREQUENCIES} valueRange={[0, 1.2]} ramp={inferno} />
 }

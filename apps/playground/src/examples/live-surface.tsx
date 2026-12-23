@@ -31,7 +31,7 @@ const Spectrum = () => {
   const levels = useInstance(() => new GridData({ columns: COLUMNS, rows: ROWS }), [])
   const sweep = useInstance(() => createSweep(levels), [levels])
 
-  useAnimationFrame(sweep, { framesPerSecond: 30 })
+  useAnimationFrame(sweep, { fps: 30 })
 
   return <Surface data={levels} xRange={[0, 24]} ramp={inferno} valueRange={[0, 1.1]} />
 }

@@ -34,7 +34,7 @@ An import goes one way: `react` → `three` → `core` (lint enforces it). A bin
 ## Rules
 
 - WebGPU first, with three's WebGL2 fallback: node materials and TSL only, no GLSL or `onBeforeCompile`.
-- Full names, no abbreviations. Units spelled out in public names: `startDegrees`, `xPixels`.
+- Full names, no abbreviations (but `fps`, which everyone reads). Units spelled out in public names: `startDegrees`, `xPixels`.
 - `protected`, not `#private`, so classes stay extensible.
 - Vanilla is first-class: every component wraps the class it is named after and only passes options on. A feature lands in
   `@plotkit/three` (or `core`) first.

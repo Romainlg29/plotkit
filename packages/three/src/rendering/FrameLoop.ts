@@ -9,7 +9,7 @@ export type FrameCallback = (seconds: number, deltaSeconds: number) => void
 /** The options of `PlotCanvas.onFrame`. */
 export interface FrameOptions {
   /** The most calls a second, for data that changes slower than the screen. Default: every frame. */
-  framesPerSecond?: number
+  fps?: number
 }
 
 interface FrameEntry {
@@ -39,10 +39,10 @@ export class FrameLoop implements FrameAnimation {
   protected previousMilliseconds: number | null = null
 
   /** Calls `callback` at each frame, or less often, until the function it returns is called. */
-  add(callback: FrameCallback, { framesPerSecond = Infinity }: FrameOptions = {}): () => void {
-    if (!(framesPerSecond > 0)) throw new RangeError(`framesPerSecond must be above 0, not ${framesPerSecond}. To pause, stop the callback instead.`)
+  add(callback: FrameCallback, { fps = Infinity }: FrameOptions = {}): () => void {
+    if (!(fps > 0)) throw new RangeError(`fps must be above 0, not ${fps}. To pause, stop the callback instead.`)
 
-    const entry: FrameEntry = { callback, intervalSeconds: 1 / framesPerSecond, deltaSeconds: 0, dueSeconds: 0, seconds: 0, hasStarted: false }
+    const entry: FrameEntry = { callback, intervalSeconds: 1 / fps, deltaSeconds: 0, dueSeconds: 0, seconds: 0, hasStarted: false }
 
     this.entries.add(entry)
     this.update()

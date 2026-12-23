@@ -272,7 +272,7 @@ export const stop = chart.canvas.onFrame((seconds, deltaSeconds) => {
 ```
 
 What it changes is drawn in the same frame. It is not called, and its clock stands still, while the canvas is off screen or the tab
-hidden. A frame counts for at most 0.1 seconds. `onFrame(callback, { framesPerSecond: 30 })` calls it less often. Call `stop()` to end it.
+hidden. A frame counts for at most 0.1 seconds. `onFrame(callback, { fps: 30 })` calls it less often. Call `stop()` to end it.
 
 ### In a scene of your own
 

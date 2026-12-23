@@ -178,7 +178,7 @@ export class PlotCanvas {
 
   /**
    * Calls `callback` before each frame, while the canvas is on screen, until the function it returns is called. Change views, series
-   * or options in it: the canvas draws them in the same frame. `framesPerSecond` makes the calls less frequent.
+   * or options in it: the canvas draws them in the same frame. `fps` makes the calls less frequent.
    *
    * @example
    * ```ts

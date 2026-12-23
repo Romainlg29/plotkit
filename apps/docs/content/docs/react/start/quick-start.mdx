@@ -114,7 +114,8 @@ export const Live = ({ listen }: { listen: (onSample: (seconds: number, value: n
 }
 ```
 
-To compute samples at each frame instead of receiving them, call `useAnimationFrame` in a component inside the chart.
+To compute samples at each frame instead of receiving them, call `useAnimationFrame` in a component inside the chart:
+`useAnimationFrame(callback, { fps: 30, enabled: isPlaying })`. Both options can be left out: it then runs at every frame.
 
 [Live signal](../examples/live-signal.mdx) does this with a million samples a second.
 

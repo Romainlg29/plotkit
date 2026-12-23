@@ -275,9 +275,10 @@ export const Animated = () => (
 
 - `seconds` counts from the first call, and the second argument is the time since the last one. A frame counts for at most 0.1 seconds.
 - It stops, and so does its clock, while the chart is off screen or the tab hidden. Receive a socket's samples in an effect instead.
-- `useAnimationFrame(callback, { framesPerSecond: 30 })` calls it at most 30 times a second, for data that comes at a pace of its own: a
+- `useAnimationFrame(callback, { fps: 30 })` calls it at most 30 times a second, for data that comes at a pace of its own: a
   row of a spectrogram, a reading. No `setInterval`, which goes on off screen.
-- `useAnimationFrame(callback, { enabled: false })` pauses it: for a button, or for readers who prefer reduced motion.
+- `useAnimationFrame(callback, { enabled: isPlaying })` pauses it while false, and goes on from the same time: for a button, or for
+  readers who prefer reduced motion. It goes with `fps`: `{ fps: 30, enabled: isPlaying }`.
 - Never set React state in it. Allocate nothing either: it runs 60 times a second or more.
 
 ### A threshold to drag
