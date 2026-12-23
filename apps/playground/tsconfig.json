@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "@plotkit/core": ["../../packages/core/src/index.ts"],
+      "@plotkit/three": ["../../packages/three/src/index.ts"],
+      "@plotkit/three/nodes": ["../../packages/three/src/nodes/index.ts"],
+      "@plotkit/react": ["../../packages/react/src/index.ts"],
+      "@plotkit/react/fiber": ["../../packages/react/src/fiber/index.ts"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

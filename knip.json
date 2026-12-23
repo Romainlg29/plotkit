@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "tools/oxlint-plotkit/{index.js,test/rules.test.mjs}"],
+      "ignore": ["tools/oxlint-plotkit/test/fixtures/**"],
+      "ignoreDependencies": ["jscpd", "@tanstack/intent"]
+    },
+    "apps/playground": {
+      "entry": ["src/main.tsx", "tests/*.mjs"]
+    },
+    "apps/docs": {}
+  }
+}

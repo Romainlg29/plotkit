@@ -1,0 +1,42 @@
+---
+title: How it works
+description: 'Plots, marks, shared views, and what happens in a frame.'
+---
+
+Read this before you write a mark or tune a page of charts. The reasons behind each choice are in
+[the design notes](https://github.com/Romainlg29/plotkit/blob/main/docs/DESIGN.md).
+
+## Four kinds of objects
+
+- A **canvas** (`PlotCanvas`) is a place on the page. It holds one plot or several.
+- A **plot** (`Plot`) is two axes and an area to draw in, cartesian or polar.
+- A **mark** (`LineMark`, `AxisMark`…) is anything a plot draws. The grid and the axes are marks like the others.
+- A **view** (`AxisView`) is the part of one axis on screen. Panning changes it.
+
+Each is a class. A React component makes one, passes its props on as options, and removes it at the end.
+
+## Sharing a view
+
+Two plots given the same `AxisView` move together, since both draw from it. A `Cursor` is the same for what the reader points
+at. There is nothing else to connect: no group, no event, no context.
+
+## A frame
+
+1. A view, a series or an option changes. Its plot asks for a frame. There is one frame callback for the page, and none while
+   nothing changes.
+2. The plot updates the marks concerned. Most of the time a mark writes 16 numbers: how to turn values into pixels, and where
+   to clip.
+3. The GPU places the points and paints them. Edges are smoothed in the shader, so they stay sharp at any zoom.
+
+## Few points for many samples
+
+A line with more samples than pixels draws two points per pixel, the lowest sample and the highest, so no spike is lost. Those
+come from levels made once, over 4, 8, 16… samples. The points around the view are kept as well: a pan has something to move
+into, and writes new ones only when it leaves them.
+
+A scatter draws every sample, because each one shows.
+
+## One GPU device
+
+Browsers allow about 16 WebGL contexts, and each device costs memory and time to start. Every canvas of the page shares one,
+so give each chart its own `PlotCanvas`.

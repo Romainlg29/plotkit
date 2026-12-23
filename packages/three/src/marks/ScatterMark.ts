@@ -1,0 +1,241 @@
+import { SeriesWindow, toSampleSeries, type AxisView, type NumberList, type SampleData, type SampleSeries } from '@plotkit/core'
+
+import { readPointMaterial } from '../materials/pointMaterial.js'
+import { applyFrame } from '../nodes/applyFrame.js'
+import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
+import { PlotMesh } from '../nodes/PlotMesh.js'
+import type { ColorReader, PlotFrame } from '../PlotFrame.js'
+import { readDevicePixels } from './frameSize.js'
+import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { type SampleColors, writeColors } from './pointColors.js'
+
+/** The shape drawn at each sample. */
+export type ScatterSymbol = 'circle' | 'square' | 'diamond'
+
+/** The options of a `ScatterMark`. */
+export interface ScatterMarkOptions extends ViewedMarkOptions {
+  /** The samples, in any order. Arrays are read in place; a NaN leaves its sample out. */
+  data: SampleData
+  /** In pixels, whatever the zoom. Default: 3. */
+  radius?: number
+  /** Multiplies each sample's radius, in the order of the data. Default: 1 each. */
+  sizes?: NumberList
+  /** Default: `'circle'`. */
+  symbol?: ScatterSymbol
+  /** Any CSS colour. Default: the plot's ink. */
+  fill?: string
+  /** A colour per sample, in place of `fill`. */
+  fills?: SampleColors
+  /** Default: 1. */
+  opacity?: number
+  /** The outline's colour. Default: no outline. */
+  stroke?: string
+  /** In pixels. Default: 1 with a `stroke`. */
+  strokeWidth?: number
+}
+
+const SYMBOLS = { circle: 0, square: 1, diamond: 2 } as const
+
+/**
+ * A symbol at each sample. Panning and zooming move them on the GPU, and a stream sends it only the samples appended, so a
+ * million stay smooth.
+ *
+ * @example
+ * ```ts
+ * import { Plot, ScatterMark } from '@plotkit/three'
+ * const plot = new Plot({ x: [0, 1], y: [0, 1] })
+ * const data = { x: [0.2, 0.5, 0.9], y: [0.4, 0.1, 0.7] }
+ * plot.add(new ScatterMark({ data, radius: 5, fills: ['tomato', 'gold', 'teal'] }))
+ * ```
+ */
+export class ScatterMark extends Mark<ScatterMarkOptions> {
+  protected readonly buffers = new InstanceBuffers([
+    { name: 'center', kind: 'vec2' },
+    { name: 'size', kind: 'float' },
+    { name: 'color', kind: 'color' },
+  ])
+
+  protected readonly mesh = new PlotMesh(this.buffers.geometry, readPointMaterial())
+  protected readonly window = new SeriesWindow()
+  protected xView: AxisView | null = null
+  protected writtenSizes: NumberList | undefined
+  protected writtenFills: SampleColors | undefined
+  /** Another one when the page's theme changed, and with it what a CSS variable means. */
+  protected writtenReader: ColorReader | null = null
+
+  constructor(options: ScatterMarkOptions) {
+    super(options)
+    this.add(this.mesh)
+  }
+
+  /** The samples drawn. */
+  get series(): SampleSeries {
+    return toSampleSeries(this.options.data)
+  }
+
+  override update(frame: PlotFrame): void {
+    const { options, mesh, window } = this
+    const { x = frame.x, y = frame.y, radius = 3, symbol = 'circle', fills, fill = frame.ink, opacity = 1, stroke } = options
+    const isRewritten = window.update({
+      series: this.series,
+      x,
+      y,
+      pixels: readDevicePixels(frame),
+      keepsPlaces: true,
+      keepsAll: options.sizes !== undefined || fills !== undefined,
+    })
+
+    this.writeChanges(isRewritten, frame.readColor)
+    this.xView = x
+    mesh.visible = window.count > 0
+
+    const [red, green, blue, alpha] = fills === undefined ? frame.readColor(fill) : WHITE
+
+    applyFrame(mesh, frame, { x, y, originX: window.originX, originY: window.originY })
+    mesh.paint.set(red, green, blue, alpha * opacity)
+    mesh.style.set(radius, SYMBOLS[symbol], stroke === undefined ? 0 : (options.strokeWidth ?? 1), 0)
+    if (stroke !== undefined) mesh.detail.set(...frame.readColor(stroke))
+  }
+
+  /** The number of the sample drawn closest to a point of the plot in pixels, within `reach` of it; null when there is none. */
+  findAt(xPixels: number, yPixels: number, reach = 12): number | null {
+    const { mesh, window } = this
+    const { projection, polar } = mesh
+    const [from, to] = this.findColumn(xPixels, reach)
+    let closest: number | null = null
+    let shortest = reach * reach
+
+    for (let index = from; index < to; index++) {
+      const place = window.getPlace(index)
+      let x = window.points[place * 2]! * projection.x + projection.y
+      let y = window.points[place * 2 + 1]! * projection.z + projection.w
+
+      if (polar.z > 0) [x, y] = [polar.x + Math.cos(x) * y, polar.y + Math.sin(x) * y]
+
+      const distance = (x - xPixels) ** 2 + (y - yPixels) ** 2
+
+      // A NaN is near nothing
+      if (!(distance <= shortest)) continue
+
+      shortest = distance
+      closest = index
+    }
+
+    return closest
+  }
+
+  override dispose(): void {
+    super.dispose()
+    this.buffers.dispose()
+  }
+
+  protected override listSources(): readonly (Subscribable | undefined)[] {
+    return [this.series, this.options.x, this.options.y]
+  }
+
+  /** The samples whose x may be within `reach` of a place: every one when they are in no order. */
+  protected findColumn(xPixels: number, reach: number): readonly [from: number, to: number] {
+    const { series, mesh, window, xView } = this
+    const { projection, polar } = mesh
+    const [start, end] = window.drawnRange
+
+    if (!series.sorted || polar.z > 0 || xView === null) return [start, end]
+
+    const readX = (pixels: number): number => xView.scale.inverse((pixels - projection.y) / projection.x + window.originX)
+    const edges = [readX(xPixels - reach), readX(xPixels + reach)] as const
+
+    // One more on each side for what the arithmetic rounds off
+    return [Math.max(start, series.findIndexAt(Math.min(...edges)) - 1), Math.min(end, series.findIndexAt(Math.max(...edges)) + 1)]
+  }
+
+  protected writeChanges(isRewritten: boolean, readColor: ColorReader): void {
+    const { sizes, fills } = this.options
+    const isRestyled = sizes !== this.writtenSizes || fills !== this.writtenFills || (fills !== undefined && readColor !== this.writtenReader)
+    const hasOwnStyles = sizes !== undefined || fills !== undefined
+
+    // Sizes and colours follow the order of the samples, which moves on as a stream forgets the oldest
+    if (isRestyled || (isRewritten && hasOwnStyles)) this.writeSamples(readColor)
+    else if (isRewritten) this.writePlaces()
+  }
+
+  /** Sends the samples just written, in one part, or two when a stream's room starts over between them. */
+  protected writePlaces(): void {
+    const { series, window, buffers } = this
+    const { count, writtenFrom, writtenTo } = window
+    const written = writtenTo - writtenFrom
+
+    if (this.reserve() || written === count) {
+      this.writePart(0, count)
+      buffers.commit(count, PLACE_FIELDS)
+
+      return
+    }
+
+    const first = window.getPlace(writtenFrom)
+    const untilEnd = Math.min(written, (series.capacity ?? count) - first)
+
+    this.writePart(first, untilEnd)
+    this.writePart(0, written - untilEnd)
+    buffers.commitPart(count, first, untilEnd, PLACE_FIELDS)
+    buffers.commitPart(count, 0, written - untilEnd, PLACE_FIELDS)
+  }
+
+  /** Makes room for what a stream will hold. Returns whether what was written is lost. */
+  protected reserve(): boolean {
+    const isReplaced = this.buffers.reserve(this.series.capacity ?? this.window.count)
+
+    this.mesh.geometry = this.buffers.geometry
+
+    return isReplaced
+  }
+
+  /** Copies the places of `length` samples from slot `start` on. @hot */
+  protected writePart(start: number, length: number): void {
+    const { points } = this.window
+    const centers = this.buffers.floats('center')
+    const sizes = this.buffers.floats('size')
+
+    for (let slot = start; slot < start + length; slot++) {
+      const x = points[slot * 2]!
+      const y = points[slot * 2 + 1]!
+      const isGap = Number.isNaN(x) || Number.isNaN(y)
+
+      // Shaders make no promise about NaN, so its symbol gets no area instead
+      centers[slot * 2] = isGap ? 0 : x
+      centers[slot * 2 + 1] = isGap ? 0 : y
+      sizes[slot] = isGap ? NO_SIZE : 1
+    }
+  }
+
+  /** Writes everything, with each sample's own size and colour. */
+  protected writeSamples(readColor: ColorReader): void {
+    const { series, buffers } = this
+    const { count } = this.window
+    const { sizes, fills } = this.options
+
+    if (sizes !== undefined && sizes.length < count) throw new Error(`ScatterMark: give a size per sample: ${count}, not ${sizes.length}.`)
+
+    this.reserve()
+    this.writePart(0, count)
+    if (sizes !== undefined) {
+      const target = buffers.floats('size')
+
+      for (let i = 0; i < count; i++) {
+        const slot = series.getSlot(series.firstIndex + i)
+
+        if (target[slot] !== NO_SIZE) target[slot] = sizes[i]!
+      }
+    }
+
+    writeColors(buffers.colors('color'), fills, { count, first: series.getSlot(series.firstIndex) }, readColor)
+    buffers.commit(count)
+    this.writtenSizes = sizes
+    this.writtenFills = fills
+    this.writtenReader = readColor
+  }
+}
+
+const WHITE = [1, 1, 1, 1] as const
+const PLACE_FIELDS = ['center', 'size'] as const
+/** A size below 0 draws nothing. */
+const NO_SIZE = -1

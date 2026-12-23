@@ -1,0 +1,47 @@
+{
+  "name": "@plotkit/core",
+  "version": "0.0.0",
+  "description": "Data, scales, views and gestures for plotkit charts, with no renderer: level of detail, ticks, colour ramps",
+  "keywords": [
+    "plotkit",
+    "three",
+    "webgpu",
+    "chart",
+    "plot",
+    "tanstack-intent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Romainlg29/plotkit.git",
+    "directory": "packages/core"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "node ../../node_modules/tsrs/bin/tsrs --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.7",
+    "vitest": "^5.1.1"
+  }
+}

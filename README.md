@@ -1,0 +1,80 @@
+# plotkit
+
+GPU charts for [three.js](https://threejs.org) and React, made of small parts you compose. WebGPU first, WebGL2 where there is none.
+
+![The playground: a line of a million samples, an area, a scatter, bars, a heatmap and a polar plot](docs/images/gallery.webp)
+
+**[Read the docs](https://romainlg29.github.io/plotkit/)**, with live examples, or
+[try the playground](https://romainlg29.github.io/plotkit/playground/).
+
+- **Fast.** A pan or a zoom writes a few numbers to the GPU, whatever the size of the data: panning a chart of a million samples
+  costs the CPU well under a tenth of a millisecond ([measured](docs/DESIGN.md#measured)). A chart at rest costs nothing.
+- **Live.** Append to a stream of a million samples at every frame: about half a millisecond of the CPU for 20,000 more.
+- **Composable.** A chart is marks inside a plot: lines, areas, scatters, bars, heatmaps, polygons, axes, or your own.
+  Two charts that share a view pan and zoom together. The same marks work in a polar plot and in a 3D scene.
+- **Made for a page of charts.** Every canvas shares one GPU device, and only the ones on screen draw.
+
+It is in **beta**: names can still change. `@plotkit/react` takes React 19.2 and up.
+
+## With React
+
+```sh
+npm i @plotkit/core@beta @plotkit/three@beta @plotkit/react@beta three@0.187
+```
+
+```tsx
+import { Axis, Crosshair, Grid, Line, Plot, PlotCanvas } from '@plotkit/react'
+
+export const Load = ({ values }: { values: Float32Array }) => (
+  <PlotCanvas label="Load over a day" style={{ height: 300 }}>
+    <Plot x={[0, values.length - 1]} y={[0, 100]}>
+      <Grid />
+      <Line data={values} stroke="var(--accent, #257de0)" />
+      <Axis edge="bottom" title="Time (s)" />
+      <Axis edge="left" />
+      <Crosshair lines="x" />
+    </Plot>
+  </PlotCanvas>
+)
+```
+
+In a [React Three Fiber](https://r3f.docs.pmnd.rs) scene, put the same marks in a `<ScenePlot>` from `@plotkit/react/fiber`.
+
+## With three.js
+
+```sh
+npm i @plotkit/core@beta @plotkit/three@beta three@0.187
+```
+
+```ts
+import { AxisMark, GridMark, LineMark, Plot, PlotCanvas } from '@plotkit/three'
+
+const values = Float32Array.from({ length: 1_000_000 }, (_, i) => Math.sin(i / 50_000))
+const plot = new Plot({ x: [0, values.length - 1], y: [-1, 1] })
+
+plot.add(new GridMark(), new LineMark({ data: values, stroke: '#257de0' }), new AxisMark({ edge: 'bottom' }), new AxisMark({ edge: 'left' }))
+new PlotCanvas({ container: document.querySelector<HTMLElement>('#chart')! }).add(plot)
+```
+
+`Plot` is an `Object3D`: add it to a scene of your own and call `plot.prepare(renderer)` before each render.
+
+## Packages
+
+| Package | What it is |
+| --- | --- |
+| [`@plotkit/core`](packages/core) | Scales, views, data and gestures, with no renderer and no framework |
+| [`@plotkit/three`](packages/three) | Plots, marks and canvases as three.js classes, and the shader parts for marks of your own |
+| [`@plotkit/react`](packages/react) | The same as components and hooks |
+
+Each ships [Agent Skills](https://agentskills.io) that teach a coding agent to use it:
+[views and data](packages/core/skills/views-and-data/SKILL.md), [charts with three.js](packages/three/skills/draw-charts/SKILL.md),
+[marks of your own](packages/three/skills/custom-marks/SKILL.md) and [charts with React](packages/react/skills/compose-charts/SKILL.md).
+
+## Working on it
+
+```sh
+pnpm install
+pnpm dev   # the galleries on http://localhost:5173 and /vanilla.html
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [docs/DESIGN.md](docs/DESIGN.md) for how it works. [MIT](LICENSE).

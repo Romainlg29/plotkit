@@ -1,0 +1,75 @@
+{
+  "name": "@plotkit/react",
+  "version": "0.0.0",
+  "description": "React components for plotkit charts, on their own or inside a React Three Fiber scene",
+  "keywords": [
+    "plotkit",
+    "three",
+    "webgpu",
+    "chart",
+    "plot",
+    "tanstack-intent",
+    "react",
+    "react-three-fiber"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Romainlg29/plotkit.git",
+    "directory": "packages/react"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./fiber": {
+      "types": "./dist/fiber.d.ts",
+      "default": "./dist/fiber.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "node ../../node_modules/tsrs/bin/tsrs --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@plotkit/core": ">=0.1.0-beta.0 <1.0.0",
+    "three": ">=0.187.0 <0.188.0",
+    "@plotkit/three": ">=0.1.0-beta.0 <1.0.0",
+    "@react-three/fiber": ">=10.0.0-alpha.6 <11",
+    "react": ">=19.2 <19.4"
+  },
+  "peerDependenciesMeta": {
+    "@react-three/fiber": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@plotkit/core": "workspace:*",
+    "@plotkit/three": "workspace:*",
+    "@react-three/fiber": "10.0.0-alpha.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
+    "happy-dom": "^21.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "tsdown": "^0.23.7",
+    "vitest": "^5.1.1"
+  }
+}

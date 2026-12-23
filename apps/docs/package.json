@@ -1,0 +1,39 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/guides.ts && node scripts/reference.ts && next dev --webpack",
+    "build": "node scripts/guides.ts && node scripts/reference.ts && node --max-semi-space-size=128 node_modules/next/dist/bin/next build --webpack",
+    "generate": "node scripts/guides.ts && node scripts/reference.ts",
+    "preview": "serve out",
+    "typecheck": "next typegen && node ../../node_modules/tsrs/bin/tsrs --noEmit"
+  },
+  "dependencies": {
+    "@plotkit/core": "workspace:*",
+    "@plotkit/react": "workspace:*",
+    "@plotkit/three": "workspace:*",
+    "@react-three/fiber": "10.0.0-alpha.6",
+    "fumadocs-core": "16.15.17",
+    "fumadocs-mdx": "15.4.5",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.17",
+    "lucide-react": "^1.47.0",
+    "next": "16.4.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
+    "postcss": "^8.5.28",
+    "serve": "^14.2.6",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.3"
+  }
+}

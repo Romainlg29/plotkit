@@ -1,0 +1,313 @@
+import { OrthographicCamera, Scene } from 'three'
+
+import type { Plot } from './Plot.js'
+import { createColorReader } from './plotColors.js'
+import { PlotPointer } from './PlotPointer.js'
+import { cancelFrame, scheduleFrame } from './rendering/frameScheduler.js'
+import { watchPageTheme } from './rendering/pageTheme.js'
+import { acquireRenderer, type PlotBackend, type PlotRenderer, releaseRenderer } from './rendering/PlotRenderer.js'
+
+/** The options of a `PlotCanvas`. */
+export interface PlotCanvasOptions {
+  /** The element to fill. It needs a size of its own; `attach` gives it later. */
+  container?: HTMLElement
+  /** What a screen reader says the canvas shows. */
+  label?: string
+  /** The most device pixels per CSS pixel. Default: 2, beyond which a chart looks the same and costs more. */
+  maximumPixelRatio?: number
+  /** Default: `'auto'`, WebGPU where the browser has it. */
+  backend?: 'auto' | 'webgl2'
+}
+
+/** Draws a little before a canvas scrolls into view. */
+const VISIBILITY_MARGIN = '200px'
+
+/**
+ * A canvas for plots. It follows its container's size, colour and font, draws only when something changed and while it is on
+ * screen, and shares one GPU device with every other on the page: use as many as the page has charts.
+ *
+ * @example
+ * ```ts
+ * import { LineMark, Plot, PlotCanvas } from '@plotkit/three'
+ * const canvas = new PlotCanvas({ container: document.querySelector<HTMLElement>('#chart')!, label: 'Load over a day' })
+ * canvas.add(new Plot({ x: [0, 3], y: [0, 10] }).add(new LineMark({ data: [2, 8, 3, 9] })))
+ * // When the chart goes away
+ * canvas.dispose()
+ * ```
+ */
+export class PlotCanvas {
+  protected readonly maximumPixelRatio: number
+  protected readonly backendPreference: 'auto' | 'webgl2'
+  protected readonly scene = new Scene()
+  protected readonly camera = new OrthographicCamera(0, 1, 1, 0, -1, 1)
+  protected canvas: HTMLCanvasElement | null = null
+  protected label: string | undefined
+  /** Each plot, and how to stop following it. */
+  protected readonly plots = new Map<Plot, () => void>()
+  protected container: HTMLElement | null = null
+  protected renderer: PlotRenderer | null = null
+  protected pointer: PlotPointer | null = null
+  protected detachContainer: (() => void) | null = null
+  protected width = 0
+  protected height = 0
+  protected pixelRatio = 1
+  protected isVisible = true
+  protected needsRender = true
+
+  constructor({ container, label, maximumPixelRatio = 2, backend = 'auto' }: PlotCanvasOptions = {}) {
+    this.maximumPixelRatio = maximumPixelRatio
+    this.backendPreference = backend
+    this.label = label
+    if (container !== undefined) this.attach(container)
+  }
+
+  /** The canvas on the page. Its container holds it once attached. */
+  get element(): HTMLCanvasElement {
+    // Made late, so that a server can render the page around it
+    if (this.canvas === null) {
+      this.canvas = document.createElement('canvas')
+      this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none'
+      this.canvas.setAttribute('role', 'img')
+      this.setLabel(this.label)
+    }
+
+    return this.canvas
+  }
+
+  /** What draws: null until the first frame, as the browser hands out a GPU asynchronously. */
+  get backend(): PlotBackend | null {
+    return this.renderer?.backend ?? null
+  }
+
+  /** What a screen reader says the canvas shows. */
+  setLabel(label: string | undefined): void {
+    this.label = label
+    if (label === undefined) this.canvas?.removeAttribute('aria-label')
+    else this.canvas?.setAttribute('aria-label', label)
+  }
+
+  /** Puts the canvas in an element, over its whole box, and starts drawing. */
+  attach(container: HTMLElement): void {
+    if (this.container === container) return
+
+    this.detach()
+    this.container = container
+    // The canvas is laid over its container, so it never holds it open
+    if (getComputedStyle(container).position === 'static') container.style.position = 'relative'
+
+    container.prepend(this.element)
+    const sizes = new ResizeObserver(this.onResize)
+    const visibility = new IntersectionObserver(this.onVisibility, { rootMargin: VISIBILITY_MARGIN })
+    const stopTheme = watchPageTheme(this.applyTheme)
+
+    sizes.observe(container)
+    // A window moved to a screen with other pixels keeps its size
+    globalThis.addEventListener('resize', this.onResize)
+    visibility.observe(container)
+    this.pointer = new PlotPointer({ element: this.element, findPlot: this.findPlot })
+    this.detachContainer = () => {
+      sizes.disconnect()
+      globalThis.removeEventListener('resize', this.onResize)
+      visibility.disconnect()
+      stopTheme()
+    }
+    this.applyTheme()
+    this.resize()
+    this.connect()
+  }
+
+  /** Takes the canvas off the page and lets go of the GPU. The plots stay, for another `attach`. */
+  detach(): void {
+    if (this.container === null) return
+
+    this.detachContainer?.()
+    this.detachContainer = null
+    this.pointer?.dispose()
+    this.pointer = null
+    cancelFrame(this)
+    this.renderer?.release(this.element)
+    this.renderer = null
+    releaseRenderer(this)
+    this.element.remove()
+    this.container = null
+  }
+
+  /** Adds plots. Give each a `region` to lay several out on one canvas. */
+  add(...plots: Plot[]): this {
+    for (const plot of plots) {
+      if (this.plots.has(plot)) continue
+
+      this.plots.set(plot, plot.subscribe(this.invalidate))
+      this.scene.add(plot)
+      this.placePlot(plot)
+    }
+
+    this.applyTheme()
+    this.invalidate()
+
+    return this
+  }
+
+  /** Takes plots off, without disposing them. */
+  remove(...plots: Plot[]): this {
+    for (const plot of plots) {
+      this.plots.get(plot)?.()
+      if (!this.plots.delete(plot)) continue
+
+      this.pointer?.forget(plot)
+      this.scene.remove(plot)
+    }
+
+    this.invalidate()
+
+    return this
+  }
+
+  /** Asks for a frame. Plots do it themselves when anything they show changes. */
+  invalidate = (): void => {
+    this.needsRender = true
+    if (this.renderer !== null && this.isVisible) scheduleFrame(this)
+  }
+
+  /** Draws now if something changed. The canvas calls it once per frame at most; call it to have the picture at once. */
+  render(): void {
+    const { renderer, width, height } = this
+
+    if (renderer === null || !this.isVisible || width === 0 || height === 0) return
+
+    this.renderWith(renderer)
+  }
+
+  /** The picture as an image file, drawn anew. */
+  toBlob(type = 'image/png'): Promise<Blob> {
+    if (this.renderer === null || this.width === 0) {
+      return Promise.reject(new Error('PlotCanvas: attach it to an element with a size, and wait for its first frame, before toBlob().'))
+    }
+
+    this.renderWith(this.renderer)
+
+    return new Promise((resolve, reject) => {
+      this.element.toBlob(blob => (blob === null ? reject(new Error(`PlotCanvas: the browser cannot write ${type}.`)) : resolve(blob)), type)
+    })
+  }
+
+  /** Detaches the canvas and disposes its plots with their marks. */
+  dispose(): void {
+    this.detach()
+    for (const plot of [...this.plots.keys()]) {
+      this.remove(plot)
+      plot.dispose()
+    }
+  }
+
+  protected renderWith(renderer: PlotRenderer): void {
+    const { width, height, pixelRatio } = this
+
+    // Before the marks update: this moves crosshairs
+    this.pointer?.refresh()
+    cancelFrame(this)
+    this.needsRender = false
+    for (const plot of this.plots.keys()) plot.prepare(renderer.renderer)
+
+    renderer.render(this.scene, this.camera, { canvas: this.element, width: Math.round(width * pixelRatio), height: Math.round(height * pixelRatio) })
+  }
+
+  /** Waits for the page's renderer, unless the canvas was detached meanwhile. */
+  protected connect(): void {
+    const { container } = this
+
+    acquireRenderer(this, this.backendPreference, this.onLost).then(
+      renderer => {
+        if (this.container !== container || container === null) {
+          if (this.container === null) releaseRenderer(this)
+
+          return
+        }
+
+        this.renderer = renderer
+        this.invalidate()
+      },
+      (error: unknown) => {
+        console.error('PlotCanvas: neither WebGPU nor WebGL2 could start, so nothing is drawn. Check that the browser allows hardware acceleration.', error)
+      },
+    )
+  }
+
+  protected readonly onLost = (): void => {
+    this.renderer = null
+    if (this.container !== null) this.connect()
+  }
+
+  protected readonly onVisibility = (entries: IntersectionObserverEntry[]): void => {
+    this.isVisible = entries.at(-1)?.isIntersecting ?? true
+    if (this.isVisible && this.needsRender) this.invalidate()
+  }
+
+  /** Draws in the same frame the size changed: a canvas is empty after it is resized. */
+  protected readonly onResize = (): void => {
+    if (this.resize()) this.render()
+  }
+
+  protected resize(): boolean {
+    const { container } = this
+
+    if (container === null) return false
+
+    const { clientWidth: width, clientHeight: height } = container
+    const pixelRatio = Math.min(globalThis.devicePixelRatio || 1, this.maximumPixelRatio)
+
+    if (width === this.width && height === this.height && pixelRatio === this.pixelRatio) return false
+
+    this.width = width
+    this.height = height
+    this.pixelRatio = pixelRatio
+    this.camera.right = Math.max(1, width)
+    this.camera.top = Math.max(1, height)
+    this.camera.updateProjectionMatrix()
+    for (const plot of this.plots.keys()) this.placePlot(plot)
+
+    this.invalidate()
+
+    return true
+  }
+
+  /** On whole device pixels, so that lines of one pixel stay one pixel. */
+  protected placePlot(plot: Plot): void {
+    const box = this.readBox(plot)
+
+    if (box.width <= 0 || box.height <= 0) return
+
+    plot.setSize(box.width, box.height, this.pixelRatio)
+    plot.position.set(box.left, this.height - box.top - box.height, 0)
+  }
+
+  /** Where a plot stands on the canvas, in CSS pixels from its top left: add `plot.toPixels` to place HTML over a value. */
+  readBox(plot: Plot): { left: number; top: number; width: number; height: number } {
+    const { left = 0, top = 0, width = 1 - left, height = 1 - top } = plot.region
+    const snap = (pixels: number): number => Math.round(pixels * this.pixelRatio) / this.pixelRatio
+    const startX = snap(left * this.width)
+    const startY = snap(top * this.height)
+
+    return { left: startX, top: startY, width: snap((left + width) * this.width) - startX, height: snap((top + height) * this.height) - startY }
+  }
+
+  protected readonly findPlot = (x: number, y: number): { plot: Plot; left: number; top: number } | null => {
+    for (const plot of [...this.plots.keys()].reverse()) {
+      const { left, top, width, height } = this.readBox(plot)
+
+      if (x >= left && x < left + width && y >= top && y < top + height) return { plot, left, top }
+    }
+
+    return null
+  }
+
+  protected readonly applyTheme = (): void => {
+    if (this.container === null) return
+
+    const { color, fontFamily } = getComputedStyle(this.container)
+
+    const theme = { ink: color || '#000000', font: fontFamily || 'sans-serif', readColor: createColorReader(this.container) }
+
+    for (const plot of this.plots.keys()) plot.setTheme(theme)
+  }
+}

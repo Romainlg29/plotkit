@@ -1,0 +1,10 @@
+---
+title: Live signal
+description: 'A million samples a second, with the frame rate your device reaches.'
+---
+
+<Example file="live-signal.tsx" />
+
+The series keeps the last million samples and forgets the older ones. Appending tells the marks that draw it, and the chart draws in the next frame: no component renders.
+
+Pass samples in batches with `appendMany`, as they come from a socket or a worker. See [Performance](../concepts/performance.mdx) for what each part of this costs.

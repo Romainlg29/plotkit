@@ -1,0 +1,18 @@
+{
+  "title": "React",
+  "description": "@plotkit/react: charts as components",
+  "icon": "Component",
+  "root": true,
+  "pages": [
+    "---[Rocket]Start here---",
+    "...start",
+    "---[Lightbulb]Concepts---",
+    "...concepts",
+    "---[BookOpen]Guides---",
+    "...guides",
+    "---[Play]Examples---",
+    "...examples",
+    "---[Braces]Reference---",
+    "...reference"
+  ]
+}

@@ -1,0 +1,8 @@
+---
+title: Waterfall
+description: 'A heatmap that scrolls, one row at a time.'
+---
+
+<Example file="waterfall.tsx" />
+
+`appendRow` adds the newest row on top and sends only that row to the GPU. The colours are looked up in the shader, so another `ramp` or `valueRange` costs nothing.

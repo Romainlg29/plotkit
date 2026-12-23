@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/Romainlg29/plotkit#readme
+    about: Quick start, packages and the design notes.

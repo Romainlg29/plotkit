@@ -1,0 +1,36 @@
+---
+title: Introduction
+description: 'What plotkit is, what it draws, and how the packages fit together.'
+---
+
+plotkit draws charts on the GPU, for React and for [three.js](https://threejs.org) alone. A chart is made of small parts:
+marks (a line, an area, an axis) inside a plot, on a canvas. It runs on WebGPU, and on WebGL2 where there is none.
+
+<Example file="first-chart.tsx" />
+
+## What makes it different
+
+- **Large data is the normal case.** Panning or zooming a line of ten million samples costs the CPU about a microsecond: the
+  points are on the GPU, and only their scale and offset change.
+- **Live data too.** Append tens of thousands of samples at every frame to a series that keeps a million, for about half a
+  millisecond of the CPU.
+- **You compose it.** There is no chart type to choose and no large options object. Put marks together, or write your own.
+- **Sharing is the synchronisation.** Give two plots the same view and they pan and zoom together.
+- **React and three.js are equal.** Every component wraps a class: `<Line>` and `new LineMark()`, `<Plot>` and `new Plot()`.
+- **Made for pages full of charts.** All of them share one GPU device, and one at rest costs nothing.
+- **Built for coding agents.** The packages ship Agent Skills, which are the Guides of this site.
+
+plotkit is in beta: names can still change.
+
+## The packages
+
+| Package | What it holds |
+| --- | --- |
+| `@plotkit/react` | Components and hooks, and `@plotkit/react/fiber` for a plot in a 3D scene. |
+| `@plotkit/three` | The same as three.js classes, and `@plotkit/three/nodes` for marks with their own shader. |
+| `@plotkit/core` | Data, scales, views and gestures, with no renderer and no framework. |
+
+<Cards>
+  <Card title="Installation" href="/docs/react/start/installation/" description="The packages, and the versions they need." />
+  <Card title="Quick start" href="/docs/react/start/quick-start/" description="A chart with axes, a tooltip and live data, piece by piece." />
+</Cards>

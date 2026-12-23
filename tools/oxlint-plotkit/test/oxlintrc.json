@@ -1,0 +1,16 @@
+{
+  "jsPlugins": [{ "name": "plotkit", "specifier": "../index.js" }],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "plotkit/comment-length": "error",
+    "plotkit/no-abbreviations": "error",
+    "plotkit/no-allocation-in-hot-code": "error",
+    "plotkit/no-dotted-compound-parts": "error",
+    "plotkit/no-filler-comments": "error",
+    "plotkit/no-glsl": "error",
+    "plotkit/no-hardcoded-urls": "error",
+    "plotkit/no-new-in-render": "error",
+    "plotkit/no-object-dictionaries": "error",
+    "plotkit/no-private-fields": "error"
+  }
+}

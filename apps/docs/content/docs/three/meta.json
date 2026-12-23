@@ -1,0 +1,7 @@
+{
+  "title": "three.js",
+  "description": "@plotkit/three: the same charts as classes",
+  "icon": "Box",
+  "root": true,
+  "pages": ["index", "---[BookOpen]Guides---", "...guides", "---[Play]Examples---", "...examples", "---[Braces]Reference---", "...reference"]
+}

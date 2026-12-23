@@ -1,0 +1,26 @@
+{
+  "minLines": 8,
+  "minTokens": 70,
+  "format": ["typescript", "tsx", "javascript"],
+  "path": ["packages", "apps"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.next/**",
+    "**/out/**",
+    "**/test-results/**",
+    "**/CHANGELOG.md",
+    "**/*.d.ts",
+    "**/test/**",
+    "**/tests/**",
+    "**/*.test.*",
+    "**/skills/**",
+    "apps/docs/content/**",
+    "apps/docs/examples/**",
+    "apps/docs/.source/**"
+  ],
+  "reporters": ["json"],
+  "output": "node_modules/.cache/jscpd",
+  "silent": true,
+  "gitignore": true
+}

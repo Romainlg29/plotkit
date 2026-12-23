@@ -1,0 +1,10 @@
+---
+title: Linked charts
+description: 'Two charts that pan, zoom and point together.'
+---
+
+<Example file="linked-charts.tsx" />
+
+Both plots are given the same `useAxisView` and the same `useCursor`. Sharing the instance is all there is to it: no group name, no event to forward.
+
+The readout is a small component inside `<Tooltip>`, so only it renders while the pointer moves.

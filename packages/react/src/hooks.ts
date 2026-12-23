@@ -1,0 +1,98 @@
+import { AxisView, Cursor, type AxisViewOptions } from '@plotkit/core'
+import { use, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+
+import { PlotContext } from './contexts.js'
+import { useInstance } from './useInstance.js'
+import { isSameOption } from './changedOptions.js'
+
+/**
+ * A view to share between plots, which then pan and zoom together. A new domain keeps the reader's zoom; the other options
+ * are read once.
+ *
+ * @example
+ * ```tsx
+ * import { useAxisView } from '@plotkit/react'
+ * const useTimeline = (seconds: number) => useAxisView({ domain: [0, seconds], maximumZoom: 1000 })
+ * ```
+ */
+export const useAxisView = (options: AxisViewOptions): AxisView => {
+  const view = useInstance(() => new AxisView(options), [])
+  const { domain } = options
+  const applied = useRef(domain)
+
+  useLayoutEffect(() => {
+    if (isSameOption(applied.current, domain)) return
+
+    applied.current = domain
+    view.setDomain(domain)
+  })
+
+  return view
+}
+
+/**
+ * The part of an axis on screen, as `[start, end]`. The component renders again each time it moves: keep it small.
+ *
+ * @example
+ * ```tsx
+ * import type { AxisView } from '@plotkit/core'
+ * import { useAxisRange } from '@plotkit/react'
+ * const Range = ({ view }: { view: AxisView }) => {
+ *   const [start, end] = useAxisRange(view)
+ *   return <output>{start.toFixed(1)} to {end.toFixed(1)}</output>
+ * }
+ * ```
+ */
+export const useAxisRange = (view: AxisView): readonly [start: number, end: number] => {
+  useSyncExternalStore(view.subscribe, view.getVersion, view.getVersion)
+
+  return [view.start, view.end]
+}
+
+/**
+ * A cursor to share between plots: pointing at one shows on all of them.
+ *
+ * @example
+ * ```tsx
+ * import { Crosshair, Plot, PlotCanvas, useCursor } from '@plotkit/react'
+ * const Linked = () => {
+ *   const cursor = useCursor()
+ *   return ['a', 'b'].map(name => (
+ *     <PlotCanvas key={name} style={{ height: 200 }}>
+ *       <Plot x={[0, 1]} y={[0, 1]} cursor={cursor}><Crosshair lines="x" /></Plot>
+ *     </PlotCanvas>
+ *   ))
+ * }
+ * ```
+ */
+export const useCursor = (): Cursor => useInstance(() => new Cursor(), [])
+
+/** Where the reader points, in the plot's values; null when they do not. */
+export type CursorValue = { readonly x: number; readonly y: number } | null
+
+const IDLE_CURSOR = /* @__PURE__ */ new Cursor()
+
+/**
+ * The values under the pointer, of a cursor or of the plot around the component. It renders again each time they change:
+ * keep it small.
+ *
+ * @example
+ * ```tsx
+ * import { Tooltip, useCursorValue } from '@plotkit/react'
+ * const Readout = () => {
+ *   const value = useCursorValue()
+ *   return value === null ? null : <span>{value.y.toFixed(2)} at {value.x.toFixed(1)} s</span>
+ * }
+ * const readout = <Tooltip><Readout /></Tooltip>
+ * ```
+ */
+export const useCursorValue = (cursor?: Cursor): CursorValue => {
+  const plot = use(PlotContext)
+  const source = cursor ?? plot?.cursor
+
+  if (source === undefined) throw new Error('useCursorValue() must sit inside <Plot>, or be given a cursor.')
+
+  useSyncExternalStore(source.subscribe, source.getVersion, IDLE_CURSOR.getVersion)
+
+  return source.active ? { x: source.x, y: source.y } : null
+}

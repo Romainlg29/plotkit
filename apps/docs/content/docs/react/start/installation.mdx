@@ -1,0 +1,44 @@
+---
+title: Installation
+description: 'The packages, and the three.js and React versions they need.'
+---
+
+<Tabs items={['React', 'three.js']}>
+  <Tab value="React">
+    ```sh
+    npm i @plotkit/core@beta @plotkit/three@beta @plotkit/react@beta three@0.187
+    ```
+
+    It takes React 19.2 and up.
+  </Tab>
+  <Tab value="three.js">
+    ```sh
+    npm i @plotkit/core@beta @plotkit/three@beta three@0.187
+    ```
+  </Tab>
+</Tabs>
+
+With TypeScript, add three's types:
+
+```sh
+npm i -D @types/three@0.187
+```
+
+<Callout type="warn" title="One three.js, pinned">
+  plotkit relies on parts of three's renderer that change between its releases, so it needs three r187. Two copies of three in
+  one bundle break node materials without an error: check with `npm ls three`.
+</Callout>
+
+## In a 3D scene
+
+`@plotkit/react/fiber` needs React Three Fiber 10, which is in alpha:
+
+```sh
+npm i @react-three/fiber@10.0.0-alpha.6
+```
+
+Nothing else in plotkit imports it.
+
+## Browsers
+
+It draws with WebGPU where the browser has it, and with WebGL2 otherwise. Both run the same shaders.

@@ -1,0 +1,29 @@
+---
+title: Overview
+description: 'Plots and marks as three.js classes, with no framework.'
+---
+
+`@plotkit/three` is where everything is drawn. `@plotkit/react` wraps it, and a binding for another framework would too.
+
+<Example file="without-react.ts" />
+
+## Installation
+
+```sh
+npm i @plotkit/core@beta @plotkit/three@beta three@0.187
+```
+
+See [Installation](../react/start/installation.mdx) for the versions.
+
+## Entry points
+
+| Import | What it holds |
+| --- | --- |
+| `@plotkit/three` | `PlotCanvas`, `Plot` and the marks. |
+| `@plotkit/three/nodes` | The shader parts for marks of your own. |
+
+## Next
+
+- [Draw charts with three.js](./guides/draw-charts.md): every mark, and the patterns.
+- [Marks of your own](./guides/custom-marks.md): made of others, or with a shader.
+- [How it works](../react/concepts/how-it-works.mdx): plots, views and what a frame does.

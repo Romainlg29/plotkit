@@ -1,0 +1,127 @@
+import type { AxisView, Cursor } from '@plotkit/core'
+import { Object3D } from 'three'
+
+import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
+
+/** Something a mark reads and follows: a series, a grid, a view, a cursor. */
+export interface Subscribable {
+  subscribe(listener: () => void): () => void
+}
+
+/** What a mark knows of the plot it is in. */
+export interface MarkHost {
+  /** What the reader points at. */
+  readonly cursor: Cursor
+  /** Asks for the plot to be drawn again, with this mark updated, or every one of them when none is given. */
+  invalidate(mark?: Mark): void
+}
+
+/** Options every mark takes. */
+export interface MarkOptions {
+  /** Higher layers paint over lower ones; marks of one layer paint in the order they were added. Default: 0. */
+  layer?: number
+}
+
+/** Options of marks placed by the plot's views, which can follow others: a second y axis is a view of its own. */
+export interface ViewedMarkOptions extends MarkOptions {
+  /** Default: the plot's x view. */
+  x?: AxisView
+  /** Default: the plot's y view. */
+  y?: AxisView
+}
+
+/**
+ * Anything a plot draws. Extend it for a mark of your own: build meshes in the constructor, and place them in `update`,
+ * which runs before a frame in which the view, the size or the options changed. `@plotkit/three/nodes` has the parts.
+ *
+ * @example
+ * ```ts
+ * import { Mark, type MarkOptions, type PlotFrame } from '@plotkit/three'
+ * class Watermark extends Mark<MarkOptions & { text: string }> {
+ *   override update(frame: PlotFrame): void {
+ *     console.log(this.options.text, frame.width)
+ *   }
+ * }
+ * const mark = new Watermark({ text: 'Draft', layer: 10 })
+ * ```
+ */
+export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Object3D {
+  readonly isPlotMark = true
+  protected options: Options
+  protected host: MarkHost | null = null
+  protected readonly watched = new Map<Subscribable, () => void>()
+
+  constructor(options: Options) {
+    super()
+    this.options = options
+    // Marks stand where their plot does: nothing to compute per frame
+    this.matrixAutoUpdate = false
+  }
+
+  /** Higher layers paint over lower ones. */
+  get layer(): number {
+    return this.options.layer ?? 0
+  }
+
+  /** Places what the mark draws for this frame. */
+  abstract update(frame: PlotFrame): void
+
+  /** Raises the plot's automatic margin to what the mark needs outside its area. Only axes do. */
+  measure(_frame: PlotFrame, _margin: PlotMargin): void {}
+
+  /** What this mark follows: it is drawn again when any of them changes. */
+  protected listSources(): readonly (Subscribable | undefined)[] {
+    return []
+  }
+
+  /** Changes some options and keeps the others. An option set to undefined goes back to its default. */
+  setOptions(options: Partial<Options>): void {
+    this.options = { ...this.options, ...options }
+    this.optionsChanged()
+    if (this.host !== null) this.watchSources()
+
+    this.host?.invalidate()
+  }
+
+  /** Called by the plot the mark is added to. @internal */
+  connect(host: MarkHost): void {
+    this.host = host
+    this.watchSources()
+  }
+
+  /** Called by the plot the mark is removed from. @internal */
+  disconnect(): void {
+    this.host = null
+    for (const stop of this.watched.values()) stop()
+
+    this.watched.clear()
+  }
+
+  /** Frees what the mark holds on the GPU. Remove it from its plot first. */
+  override dispose(): void {
+    this.disconnect()
+  }
+
+  /** Runs after `setOptions`, before the next `update`: drop what was made from the old options. */
+  protected optionsChanged(): void {}
+
+  /** Asks for this mark to be updated and the plot drawn again. */
+  protected invalidate = (): void => {
+    this.host?.invalidate(this)
+  }
+
+  protected watchSources(): void {
+    const sources = new Set(this.listSources())
+
+    for (const [source, stop] of this.watched) {
+      if (sources.has(source)) continue
+
+      stop()
+      this.watched.delete(source)
+    }
+
+    for (const source of sources) {
+      if (source !== undefined && !this.watched.has(source)) this.watched.set(source, source.subscribe(this.invalidate))
+    }
+  }
+}
