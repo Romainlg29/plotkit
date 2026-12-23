@@ -10,7 +10,8 @@ import {
 } from '@plotkit/core'
 
 import { isMark3D, type Mark3D, type MarkHit } from './marks3d/Mark3D.js'
-import { Plot, type PlotHit, type PlotOptions, type PlotPoint } from './Plot.js'
+import { Plot, type PlotOptions } from './Plot.js'
+import type { PlotHit, PlotPoint } from './PlotPoint.js'
 import type { PlotFrame3D } from './PlotFrame.js'
 import type { PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'

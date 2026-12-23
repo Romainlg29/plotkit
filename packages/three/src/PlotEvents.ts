@@ -1,6 +1,7 @@
 import type { Object3DEventMap } from 'three'
 
-import type { Plot, PlotHit } from './Plot.js'
+import type { Plot } from './Plot.js'
+import type { PlotHit } from './PlotPoint.js'
 
 /** What a plot canvas tells a plot about the pointer: where it is in the plot's values and pixels. */
 export interface PlotPointerEvent {
