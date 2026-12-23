@@ -1,17 +1,15 @@
 import type { Ticks } from './ticks.js'
 import { linearTicks } from './ticks.js'
-
-/** Which clock a time axis shows: the reader's, or UTC. */
-export type TimeZoneName = 'local' | 'utc'
+import { DAY, readClock, type TimeZoneName, type WallClock } from './WallClock.js'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
-const DAY = 24 * HOUR
 
 type Unit = 'millisecond' | 'second' | 'minute' | 'hour' | 'day' | 'month' | 'year'
 
-interface Interval {
+/** The step between two ticks. @internal */
+export interface Interval {
   readonly unit: Unit
   readonly step: number
   readonly milliseconds: number
@@ -30,10 +28,10 @@ const INTERVALS: readonly Interval[] = [
 ]
 
 const FORMATS = new Map<Unit, Intl.DateTimeFormatOptions>([
-  ['millisecond', { hour12: false, minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }],
-  ['second', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }],
-  ['minute', { hour12: false, hour: '2-digit', minute: '2-digit' }],
-  ['hour', { hour12: false, hour: '2-digit', minute: '2-digit' }],
+  ['millisecond', { hourCycle: 'h23', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }],
+  ['second', { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' }],
+  ['minute', { hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }],
+  ['hour', { hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }],
   ['day', { month: 'short', day: 'numeric' }],
   ['month', { month: 'short', year: 'numeric' }],
   ['year', { year: 'numeric' }],
@@ -47,14 +45,22 @@ const readFormatter = (unit: Unit, timeZone: TimeZoneName): Intl.DateTimeFormat 
   let formatter = formatters.get(key)
 
   if (formatter === undefined) {
-    formatter = new Intl.DateTimeFormat(undefined, { ...FORMATS.get(unit), ...(timeZone === 'utc' ? { timeZone: 'UTC' } : {}) })
+    formatter = new Intl.DateTimeFormat(undefined, {
+      ...FORMATS.get(unit),
+      ...(timeZone === 'local' ? {} : { timeZone: timeZone === 'utc' ? 'UTC' : timeZone }),
+    })
     formatters.set(key, formatter)
   }
 
   return formatter
 }
 
-const chooseInterval = (step: number): Interval => {
+/**
+ * The round interval closest to a step in milliseconds.
+ *
+ * @internal
+ */
+export const chooseInterval = (step: number): Interval => {
   // The first one longer than the step asked for, or the one before when that is closer as a ratio
   const index = INTERVALS.findIndex(interval => interval.milliseconds >= step)
 
@@ -68,18 +74,6 @@ const chooseInterval = (step: number): Interval => {
   const shorter = INTERVALS[index - 1] ?? longer
 
   return step / shorter.milliseconds < longer.milliseconds / step ? shorter : longer
-}
-
-/** Local wall-clock time as if it were UTC, so that both zones share the same calendar arithmetic. */
-const toWallClock = (time: number, timeZone: TimeZoneName): number => (timeZone === 'utc' ? time : time - new Date(time).getTimezoneOffset() * MINUTE)
-
-const fromWallClock = (wallClock: number, timeZone: TimeZoneName): number => {
-  if (timeZone === 'utc') return wallClock
-
-  // The offset at the time itself, not at the wall clock read as UTC: they differ for a few hours around a clock change
-  const guess = wallClock + new Date(wallClock).getTimezoneOffset() * MINUTE
-
-  return wallClock + new Date(guess).getTimezoneOffset() * MINUTE
 }
 
 const listCalendarTimes = (low: number, high: number, interval: Interval): number[] => {
@@ -100,7 +94,58 @@ const listCalendarTimes = (low: number, high: number, interval: Interval): numbe
 }
 
 /**
- * Round clock and calendar times (15 minutes, 6 hours, 1 month) between two times in milliseconds since 1970.
+ * The times of an interval between two times, on a clock.
+ *
+ * @internal
+ */
+export const listTimes = (low: number, high: number, interval: Interval, clock: WallClock): number[] => {
+  const { unit, milliseconds } = interval
+  const offset = clock.offsetAt(low)
+  const times: number[] = []
+
+  // Up to an hour, steps go on through a clock change: it moves the clock by whole steps
+  if (milliseconds <= HOUR) {
+    for (let wall = Math.ceil((low + offset) / milliseconds) * milliseconds; wall - offset <= high; wall += milliseconds) times.push(wall - offset)
+
+    return times
+  }
+
+  const wallLow = low + Math.min(offset, clock.offsetAt(high))
+  const wallHigh = high + Math.max(offset, clock.offsetAt(high))
+  let walls: number[] = []
+
+  if (unit === 'month' || unit === 'year') walls = listCalendarTimes(wallLow, wallHigh, interval)
+  else for (let wall = Math.ceil(wallLow / milliseconds) * milliseconds; wall <= wallHigh; wall += milliseconds) walls.push(wall)
+
+  for (const wall of walls) {
+    const time = clock.fromWall(wall)
+
+    if (time >= low && time <= high && time !== times.at(-1)) times.push(time)
+  }
+
+  return times
+}
+
+/**
+ * Writes the times of an interval, and midnight as its day among hours.
+ *
+ * @internal
+ */
+export const createTimeFormat = ({ unit }: Interval, timeZone: TimeZoneName, isDayStart?: (time: number) => boolean): ((time: number) => string) => {
+  const formatter = readFormatter(unit, timeZone)
+
+  if (unit !== 'minute' && unit !== 'hour') return time => formatter.format(time)
+
+  const dayFormatter = readFormatter('day', timeZone)
+  const clock = readClock(timeZone)
+  const startsDay = isDayStart ?? ((time: number) => clock.toWall(time) % DAY === 0)
+
+  return time => (startsDay(time) ? dayFormatter : formatter).format(time)
+}
+
+/**
+ * Round clock and calendar times (15 minutes, 6 hours, 1 month) between two times in milliseconds since 1970, on the clock of a
+ * time zone.
  *
  * @example
  * ```ts
@@ -117,21 +162,6 @@ export const timeTicks = (start: number, end: number, count: number, timeZone: T
   if (!(step > 0) || !Number.isFinite(step)) return { values: [], format: String }
 
   const interval = chooseInterval(step)
-  const wallLow = toWallClock(low, timeZone)
-  const wallHigh = toWallClock(high, timeZone)
-  let wallTimes: number[] = []
 
-  if (interval.unit === 'month' || interval.unit === 'year') wallTimes = listCalendarTimes(wallLow, wallHigh, interval)
-  else {
-    for (let time = Math.ceil(wallLow / interval.milliseconds) * interval.milliseconds; time <= wallHigh; time += interval.milliseconds) wallTimes.push(time)
-  }
-
-  const formatter = readFormatter(interval.unit, timeZone)
-  const dayFormatter = readFormatter('day', timeZone)
-  const showsMidnightAsDay = interval.unit === 'minute' || interval.unit === 'hour'
-
-  return {
-    values: wallTimes.map(time => fromWallClock(time, timeZone)),
-    format: value => (showsMidnightAsDay && toWallClock(value, timeZone) % DAY === 0 ? dayFormatter : formatter).format(value),
-  }
+  return { values: listTimes(low, high, interval, readClock(timeZone)), format: createTimeFormat(interval, timeZone) }
 }

@@ -38,6 +38,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('streamgraph', 'Streamgraph', 'Layers around the middle.'),
       entry('sparklines', 'Sparklines', 'Small charts in the rows of a table.'),
       entry('time', 'Dates', 'Rows from an API on a time axis.'),
+      entry('through-zero', 'Through zero', 'A logarithmic axis for gains and losses.'),
       entry('second-axis', 'Two axes', 'Bars and a line, each with its own scale.'),
     ],
   },
@@ -98,6 +99,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('heatmap', 'Heatmap and contours', 'A grid as colours, with lines of equal height.'),
       entry('spectrogram', 'Spectrogram', 'A new row 30 times a second.'),
       entry('candlesticks', 'Candlesticks', 'Prices over volume, moving together.'),
+      entry('business-time', 'Without weekends', 'Daily prices on an axis that skips weekends and holidays.'),
     ],
   },
   {
