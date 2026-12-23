@@ -12,7 +12,7 @@ export interface AnimationFrameOptions extends FrameOptions {
 /**
  * Calls `callback` at each frame while the chart around the component is on screen: `useFrame` for charts outside React Three Fiber.
  * `seconds` counts from the first call, `deltaSeconds` from the last one. Change series, views or marks in it, never React state:
- * the chart draws them in the same frame. `framesPerSecond` makes the calls less frequent. The callback needs no `useCallback`.
+ * the chart draws them in the same frame. `fps` makes the calls less frequent, `enabled` pauses them. The callback needs no `useCallback`.
  *
  * @example
  * ```tsx
@@ -26,7 +26,7 @@ export interface AnimationFrameOptions extends FrameOptions {
  * const chart = <Chart y={[-1, 1]}><Signal /></Chart>
  * ```
  */
-export const useAnimationFrame = (callback: FrameCallback, { enabled = true, framesPerSecond }: AnimationFrameOptions = {}): void => {
+export const useAnimationFrame = (callback: FrameCallback, { enabled = true, fps }: AnimationFrameOptions = {}): void => {
   const canvas = use(PlotCanvasContext)
 
   if (canvas === null) {
@@ -42,6 +42,6 @@ export const useAnimationFrame = (callback: FrameCallback, { enabled = true, fra
   useLayoutEffect(() => {
     if (!enabled) return
 
-    return canvas.onFrame((_seconds, deltaSeconds) => advance(deltaSeconds), framesPerSecond === undefined ? {} : { framesPerSecond })
-  }, [canvas, enabled, framesPerSecond])
+    return canvas.onFrame((_seconds, deltaSeconds) => advance(deltaSeconds), fps === undefined ? {} : { fps })
+  }, [canvas, enabled, fps])
 }

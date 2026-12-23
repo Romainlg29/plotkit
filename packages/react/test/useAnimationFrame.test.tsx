@@ -80,11 +80,22 @@ it('says where it belongs when there is no canvas around it', async () => {
   await expect(show(<Animated callback={vi.fn()} />)).rejects.toThrow('must sit inside <Chart> or <PlotCanvas>')
 })
 
-it('passes the rate on', async () => {
-  await show(
+it('keeps its rate and its time through a pause', async () => {
+  const callback = vi.fn()
+  const chart = (enabled: boolean) => (
     <PlotCanvas>
-      <Animated callback={vi.fn()} framesPerSecond={30} />
-    </PlotCanvas>,
+      <Animated callback={callback} fps={30} enabled={enabled} />
+    </PlotCanvas>
   )
-  expect(PlotCanvasInstance.prototype.onFrame).toHaveBeenCalledWith(expect.any(Function), { framesPerSecond: 30 })
+
+  await show(chart(false))
+  expect(PlotCanvasInstance.prototype.onFrame).not.toHaveBeenCalled()
+  await show(chart(true))
+  showFrame(0.5)
+  await show(chart(false))
+  expect(callbacks.size).toBe(0)
+  await show(chart(true))
+  expect(PlotCanvasInstance.prototype.onFrame).toHaveBeenLastCalledWith(expect.any(Function), { fps: 30 })
+  showFrame(0)
+  expect(callback).toHaveBeenLastCalledWith(0.5, 0)
 })

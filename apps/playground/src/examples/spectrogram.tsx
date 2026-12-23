@@ -33,7 +33,7 @@ const Spectrum = () => {
   const grid = useInstance(() => new GridData({ columns: COLUMNS, rows: ROWS }), [])
   const sweep = useInstance(() => createSweep(grid), [grid])
 
-  useAnimationFrame(sweep, { framesPerSecond: 30 })
+  useAnimationFrame(sweep, { fps: 30 })
 
   return <Heatmap data={grid} xRange={[0, 24]} valueRange={[0, 1.1]} ramp={inferno} />
 }
