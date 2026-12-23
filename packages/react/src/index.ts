@@ -45,6 +45,7 @@ export {
   Pie,
   PolarAxis,
   Polygon,
+  RangeSlider,
   Rule,
   Sankey,
   Scatter,

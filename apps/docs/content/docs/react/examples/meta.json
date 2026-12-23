@@ -3,6 +3,7 @@
   "pages": [
     "live-signal",
     "key-bindings",
+    "range-slider",
     "select-range",
     "linked-charts",
     "drag-a-limit",

@@ -73,6 +73,10 @@ known at once, and a tooltip can read a cell. The grid is two views wide and its
 only move a texture. It counts again when the view leaves the grid or cells are 1.4 times too large or small, which takes about 15 ms for a million samples in no order. A stream remembers the
 cell of each sample, and takes it away when it is forgotten.
 
+**Too many bars.** Bars and candles are chosen for the view as the points of a line are, by groups of a power of two samples that stand still in
+the data, so a pan does not make them flicker. A group of bars reaches as far as its highest and lowest; a group of candles is the candle
+of a longer period. Up to 4096 are all kept instead: that is less work than choosing again.
+
 **Precision.** A date in milliseconds does not fit in 32 bits. Points are written as offsets from an origin near the view, and
 again once the view is far from it.
 
@@ -163,6 +167,8 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | Filter a scatter of 1,000,000 points by a number | about 8 µs |
 | Pan or zoom the density of 1,000,000 points, without counting again | about 8 µs |
 | A live density of 1,000,000 points, 20,000 more each frame | 1.9 ms |
+| Pan 1,000,000 bars | about 7 µs, 1 ms when others are chosen |
+| Pan 1,000,000 candles | about 14 µs, 2.4 ms when others are chosen |
 | First draw of 1,000,000 samples (once) | about 10 ms |
 | First draw of 10,000,000 samples (once) | about 100 ms |
 

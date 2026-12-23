@@ -30,6 +30,7 @@ const EXAMPLES = {
   'linked-charts.tsx': load(() => import('@/examples/linked-charts')),
   'live-signal.tsx': load(() => import('@/examples/live-signal')),
   'key-bindings.tsx': load(() => import('@/examples/key-bindings')),
+  'range-slider.tsx': load(() => import('@/examples/range-slider')),
   'select-range.tsx': load(() => import('@/examples/select-range')),
   'stacked-area.tsx': load(() => import('@/examples/stacked-area')),
   'candlesticks.tsx': load(() => import('@/examples/candlesticks')),

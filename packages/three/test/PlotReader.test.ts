@@ -318,3 +318,12 @@ it('names a mark for the scene and for legends', () => {
   mark.setOptions({ name: 'Memory' })
   expect(mark.name).toBe('Memory')
 })
+
+it('reads each candle, also where they are drawn together', () => {
+  const list = Float64Array.from({ length: 2000 }, (_value, i) => i)
+  const { press } = readMark(
+    new CandlestickMark({ data: { x: list, open: list, high: list.map(value => value + 2), low: list, close: list.map(value => value + 1) } }),
+  )
+
+  expect(press('End', 'ArrowLeft')).toBe('1998: open 1998, high 2000, low 1998, close 1999')
+})

@@ -1,8 +1,10 @@
-import { AxisView, type Cursor, type Domain, type Scale } from '@plotkit/core'
+import { AxisView, type Cursor, type Domain, type Interaction, type Scale } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
 import type { ReadableParts } from './readableParts.js'
+
+const NO_INTERACTIONS: readonly Interaction[] = []
 
 /** Something a mark reads and follows: a series, a grid, a view, a cursor. */
 export interface Subscribable {
@@ -112,6 +114,11 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   /** What of it can be read value by value, with keys or by a screen reader. Default: nothing. */
   readParts(): ReadableParts | null {
     return null
+  }
+
+  /** What the reader can do with it: the plot takes these interactions, and gives them back, with the mark. */
+  get interactions(): readonly Interaction[] {
+    return NO_INTERACTIONS
   }
 
   /** The views it is placed by, where they are not the plot's. */

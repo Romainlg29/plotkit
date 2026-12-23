@@ -45,3 +45,23 @@ export const writeColors = (
     target[offset + 3] = alpha * 255
   }
 }
+
+/**
+ * Writes the colours of some samples, by their numbers in the list, one after the other.
+ *
+ * @internal
+ */
+export const pickColors = (target: Uint8Array, colors: SampleColors, chosen: Uint32Array, readColor: ColorReader): void => {
+  const isBytes = colors instanceof Uint8Array || colors instanceof Uint8ClampedArray
+
+  for (let i = 0; i < chosen.length; i++) {
+    const sample = chosen[i]!
+
+    if (isBytes) for (let channel = 0; channel < 4; channel++) target[i * 4 + channel] = colors[sample * 4 + channel]!
+    else {
+      const color = readColor(colors[sample] ?? 'transparent')
+
+      for (let channel = 0; channel < 4; channel++) target[i * 4 + channel] = Math.round(color[channel]! * 255)
+    }
+  }
+}

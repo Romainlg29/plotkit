@@ -17,12 +17,13 @@ import { hitRectangle } from './hitRectangle.js'
 import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
 import type { Mark, MarkHost, PlotPlace } from './marks/Mark.js'
-import type { Overlay, OverlayStage } from './overlays/Overlay.js'
+import type { OverlayStage } from './overlays/Overlay.js'
 import { PlotOverlays } from './overlays/PlotOverlays.js'
 import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
-import { isInteraction, isMark, isOverlay } from './plotParts.js'
+import type { PlotHit, PlotPoint } from './PlotPoint.js'
+import { isInteraction, isMark, isOverlay, type PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'
 import { growMargin, placeArea, placeCircle, type PlotRegion, type PolarProjection } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
@@ -53,9 +54,6 @@ export interface PlotOptions {
   font?: string
 }
 
-/** What a plot holds: marks and other three.js objects, interactions, and HTML that follows it. */
-export type PlotPart = Object3D | Interaction | Overlay
-
 /** What a plot takes from the page around it. */
 export interface PlotTheme {
   /** The colour of axes, grids and text where the options give none. */
@@ -63,24 +61,6 @@ export interface PlotTheme {
   readonly font: string
   /** Reads the colours of marks. */
   readonly readColor: ColorReader
-}
-
-/** What the pointer is on: a mark, and which of its parts. */
-export interface PlotHit {
-  readonly mark: Mark
-  /** The number of the sample, the cell or the part, in the order of the data. */
-  readonly index: number
-}
-
-/** A point of a plot: its values, and whether it is in the area data is drawn in, or on a mark of a 3D plot. */
-export interface PlotPoint {
-  readonly x: number
-  readonly y: number
-  /** The height in a 3D plot; NaN in a flat one. */
-  readonly z: number
-  readonly isInside: boolean
-  /** The mark there, for those whose parts can be told apart: points, slices, tiles, shapes. Lines and bars follow x instead. */
-  readonly hit: PlotHit | null
 }
 
 const EDGES = ['top', 'right', 'bottom', 'left'] as const
@@ -426,7 +406,10 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       }
 
       super.add(object)
-      if (isMark(object)) object.connect(this)
+      if (isMark(object)) {
+        object.connect(this)
+        this.added.push(...object.interactions)
+      }
     }
 
     this.resetMargin()
@@ -451,6 +434,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       if (isMark(object) && object.parent === this) {
         object.disconnect()
         this.staleMarks.delete(object)
+        this.remove(...object.interactions)
       }
 
       super.remove(object)
