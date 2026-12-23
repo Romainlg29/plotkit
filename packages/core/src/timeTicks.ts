@@ -37,6 +37,11 @@ const FORMATS = new Map<Unit, Intl.DateTimeFormatOptions>([
   ['year', { year: 'numeric' }],
 ])
 
+/** For one time on its own: a date, and what of the clock is not zero. */
+const DATE: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }
+const DATE_AND_MINUTE: Intl.DateTimeFormatOptions = { ...DATE, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }
+const DATE_AND_SECOND: Intl.DateTimeFormatOptions = { ...DATE_AND_MINUTE, second: '2-digit' }
+
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
 /** Making a formatter takes far longer than using it. */
@@ -141,6 +146,33 @@ export const createTimeFormat = ({ unit }: Interval, timeZone: TimeZoneName, isD
   const startsDay = isDayStart ?? ((time: number) => clock.toWall(time) % DAY === 0)
 
   return time => (startsDay(time) ? dayFormatter : formatter).format(time)
+}
+
+/**
+ * Writes one time in full.
+ *
+ * @internal
+ */
+export const createTimeDescription = (timeZone: TimeZoneName): ((time: number) => string) => {
+  const zone = timeZone === 'local' ? {} : { timeZone: timeZone === 'utc' ? 'UTC' : timeZone }
+  const described = new Map<Intl.DateTimeFormatOptions, Intl.DateTimeFormat>()
+  const write = (time: number, options: Intl.DateTimeFormatOptions): string => {
+    const formatter = described.get(options) ?? new Intl.DateTimeFormat(undefined, { ...options, ...zone })
+
+    described.set(options, formatter)
+
+    return formatter.format(time)
+  }
+
+  return time => {
+    if (!Number.isFinite(time)) return ''
+
+    const wall = readClock(timeZone).toWall(time)
+
+    if (wall % DAY === 0) return write(time, DATE)
+
+    return write(time, wall % MINUTE === 0 ? DATE_AND_MINUTE : DATE_AND_SECOND)
+  }
 }
 
 /**

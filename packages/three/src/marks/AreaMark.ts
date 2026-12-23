@@ -8,6 +8,7 @@ import type { PlotFrame } from '../PlotFrame.js'
 import { type Curve, CurvePoints, type DrawnPoints } from './CurvePoints.js'
 import { readDevicePixels } from './frameSize.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { type ReadableParts, readSamples, readSpan } from './readableParts.js'
 
 /** The options of an `AreaMark`. */
 export interface AreaMarkOptions extends ViewedMarkOptions {
@@ -15,6 +16,8 @@ export interface AreaMarkOptions extends ViewedMarkOptions {
   data: SampleData
   /** The y the area reaches down (or up) to; a list has one per sample, for a band or a stack. Default: 0, or the start of the y view where 0 has no place. */
   base?: number | NumberList
+  /** What is read out for each, where its end is not its value, as in a stack. Default: its end, or both ends when it has a base of its own. */
+  values?: NumberList
   /** `'step'` holds each value until the next, `'smooth'` rounds the corners without passing the samples. Default: `'linear'`. */
   curve?: Curve
   /** Any CSS colour. Default: the plot's ink. */
@@ -63,6 +66,12 @@ export class AreaMark extends Mark<AreaMarkOptions> {
     const { base = 0 } = this.options
 
     return { x: series.readXRange(), y: widenRange(series.readYRange(), typeof base === 'number' ? [base, base] : toSampleSeries(base).readYRange()) }
+  }
+
+  override readParts(): ReadableParts {
+    const { base, values } = this.options
+
+    return readSamples(this.series, (index, x, y) => ({ x, y, ...readSpan({ index, end: y, base, values }) }))
   }
 
   override update(frame: PlotFrame): void {

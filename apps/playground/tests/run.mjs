@@ -13,6 +13,7 @@ import { createServer } from 'vite'
 import { addControlChecks } from './controls.mjs'
 import { countColor, readPixels } from './pixels.mjs'
 import { RAMP_SCENES, SCENES } from './scenes.mjs'
+import { checkReading } from './reading.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
@@ -395,6 +396,8 @@ for (const name of [
     check(colors.size > 60, `only ${colors.size} colours: nothing was drawn`)
   })
 }
+
+checks.set('reading', page => checkReading(page, { check, photograph }))
 
 checks.set('playground', async page => {
   await page.setViewportSize({ width: 1280, height: 800 })

@@ -14,6 +14,8 @@ import {
   type KeyOrbitOptions,
   KeyPan as KeyPanInteraction,
   type KeyPanOptions,
+  KeyRead as KeyReadInteraction,
+  type KeyReadOptions,
   KeyReset as KeyResetInteraction,
   type KeyResetOptions,
   KeyZoom as KeyZoomInteraction,
@@ -211,6 +213,26 @@ export const DragOrbit = /* @__PURE__ */ createInteractionComponent('DragOrbit',
  * ```
  */
 export const KeyOrbit = /* @__PURE__ */ createInteractionComponent('KeyOrbit', (options: KeyOrbitOptions) => new KeyOrbitInteraction(options))
+
+/**
+ * Reads the chart value by value with the arrow keys, once it has the focus: crosshairs and tooltips show each, and a screen reader says
+ * it. Give marks a `name`, and the chart a `label`.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Crosshair, DefaultInteractions, KeyRead, Line } from '@plotkit/react'
+ * const chart = (
+ *   <Chart label="Load over a day">
+ *     <Axes />
+ *     <Line data={[2, 8, 3, 9]} name="Load" />
+ *     <Crosshair lines="x" />
+ *     <DefaultInteractions />
+ *     <KeyRead />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const KeyRead = /* @__PURE__ */ createInteractionComponent('KeyRead', (options: KeyReadOptions) => new KeyReadInteraction(options))
 
 /**
  * A key shows everything again.

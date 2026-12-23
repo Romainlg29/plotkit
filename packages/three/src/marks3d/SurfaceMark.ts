@@ -9,6 +9,7 @@ import { applyFrame3D, PlotMesh3D } from '../nodes/PlotMesh3D.js'
 import type { PlotFrame3D } from '../PlotFrame.js'
 import { Mark3D, type MarkHit } from './Mark3D.js'
 import { findSurfaceHit } from './surfaceHit.js'
+import { readCells, type ReadableParts } from '../marks/readableParts.js'
 
 /** The options of a `SurfaceMark`. */
 export interface SurfaceMarkOptions extends MarkOptions {
@@ -120,6 +121,18 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
     const { flatAt, data } = this.options
 
     return { x: this.xRange, y: this.yRange, z: flatAt === undefined ? data.readRange() : null, yPadding: 0 }
+  }
+
+  override readParts(): ReadableParts {
+    const { data } = this.options
+    const { xRange, yRange } = this
+    const place = ([start, end]: Domain, fraction: number): number => start + fraction * (end - start)
+
+    return readCells(
+      data,
+      column => place(xRange, column / Math.max(1, data.columns - 1)),
+      row => place(yRange, row / Math.max(1, data.rows - 1)),
+    )
   }
 
   override findHit(xPixels: number, yPixels: number, frame: PlotFrame3D): MarkHit | null {

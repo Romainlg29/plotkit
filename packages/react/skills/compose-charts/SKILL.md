@@ -3,7 +3,7 @@ name: compose-charts
 description: >
   Use when building charts in a React app with plotkit: line, area, scatter, bar, stacked, pie, candlestick, box plot,
   violin, waterfall, histogram, heatmap, polar, gauge, treemap, sunburst, Sankey, network, org chart, funnel, map or real-time charts, zoom and pan bound to keys, linked charts, tooltips and crosshairs, HTML
-  over a chart, dragging a threshold, saving a chart as an image, dark mode, server rendering, or a chart in a React Three Fiber scene.
+  over a chart, dragging a threshold, saving a chart as an image, keyboard and screen reader access, dark mode, server rendering, or a chart in a React Three Fiber scene.
 metadata:
   purpose: 'Documents @plotkit/react: Chart, PlotCanvas, Plot, the mark and interaction components, hooks, Tooltip, Anchor and ScenePlot.'
   type: framework
@@ -111,6 +111,28 @@ Keys are names of `KeyboardEvent.key`, `'Space'`, or `'Mod'` for Control or Comm
 `<DragSelect axes="x" onSelect={({ x }) => …} />` hands the app the values dragged over. `interactive={false}` turns everything
 off. For a button, call `plot.zoomBy(2)` and `plot.resetView()` on the chart's `ref`. For a gesture of your own, extend
 `Interaction` and pass it to `createInteractionComponent`.
+
+### Read values with the keyboard and a screen reader
+
+```tsx
+import { Axes, Chart, Crosshair, DefaultInteractions, KeyRead, Line } from '@plotkit/react'
+
+export const Visits = ({ shop, blog }: { shop: Float32Array; blog: Float32Array }) => (
+  <Chart label="Visits per day" style={{ height: 300 }}>
+    <Axes x="Day" y="Visits" />
+    <Line data={shop} name="Shop" stroke="teal" />
+    <Line data={blog} name="Blog" stroke="tomato" />
+    <Crosshair />
+    <DefaultInteractions />
+    <KeyRead />
+  </Chart>
+)
+```
+
+It is off until you add it, as it makes the chart a stop for Tab. With the focus, the arrows go from value to value and from series to
+series, Page Up and Page Down further, Home and End to the ends; Escape stops. Crosshairs and tooltips follow, and a screen reader says
+`Shop. 12: 340`, as the axes' `format` writes it. Give every mark a `name`. In another language, pass `hint` and `format`. `<KeyPan>` uses
+the arrows too, and the first of the two gets a key: give it others.
 
 ### Rows, stacks and histograms
 

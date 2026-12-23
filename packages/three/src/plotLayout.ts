@@ -2,6 +2,14 @@ import type { AxisView } from '@plotkit/core'
 
 import type { PlotFrame, PlotMargin, PolarFrame } from './PlotFrame.js'
 
+/** Where a plot goes on its canvas, in fractions of it from the top left. */
+export interface PlotRegion {
+  left?: number
+  top?: number
+  width?: number
+  height?: number
+}
+
 /** Turns x around a centre, and y out from it. */
 export interface PolarProjection {
   /** Where the x view starts, clockwise from the top. Default: 0. */

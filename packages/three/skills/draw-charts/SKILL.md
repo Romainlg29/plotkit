@@ -4,7 +4,7 @@ description: >
   Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, stacked, pie,
   candlestick, box plot, violin, waterfall, histogram, heatmap, contour, polar, gauge, treemap, sunburst, Sankey, network,
   org chart, funnel or map charts, zoom and pan bound to keys, several plots on one
-  canvas, crosshairs, tooltips and HTML at a value, dragging a handle, saving a chart as an image, a chart inside a 3D scene, or a page with many fast charts.
+  canvas, crosshairs, tooltips and HTML at a value, dragging a handle, saving a chart as an image, keyboard and screen reader access, a chart inside a 3D scene, or a page with many fast charts.
 metadata:
   purpose: 'Documents @plotkit/three: Chart, Plot, PlotCanvas, the marks, interactions, pointer events and drawing in a scene.'
   type: framework
@@ -25,6 +25,8 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/overlays/Tooltip.ts'
   - 'Romainlg29/plotkit:packages/three/src/overlays/Anchor.ts'
   - 'Romainlg29/plotkit:packages/core/src/interactions/defaults.ts'
+  - 'Romainlg29/plotkit:packages/core/src/interactions/read.ts'
+  - 'Romainlg29/plotkit:packages/three/src/PlotReader.ts'
   - 'Romainlg29/plotkit:apps/playground/src/scenes/charts.ts'
 requires:
   - '@plotkit/core#views-and-data'
@@ -114,6 +116,36 @@ other.add(...createDefaultInteractions({ axes: 'x', wheelKeys: 'Mod' }), new Key
 Keys are names of `KeyboardEvent.key`, `'Space'`, or `'Mod'` for Control or Command. An interaction whose keys are held goes before
 one that needs none. `interactive: false` turns everything off. For a button on the page, call `plot.zoomBy(2)` and
 `plot.resetView()`. For another gesture, extend `Interaction`.
+
+### Read values with the keyboard and a screen reader
+
+```ts
+import { createDefaultInteractions, KeyRead } from '@plotkit/core'
+import { AxesMark, Chart, CrosshairMark, LineMark } from '@plotkit/three'
+
+declare const [shop, blog]: [Float32Array, Float32Array]
+const chart = new Chart({ container: document.querySelector<HTMLElement>('#chart')!, label: 'Visits per day' })
+
+chart.add(
+  new AxesMark({ x: 'Day', y: 'Visits' }),
+  new LineMark({ data: shop, name: 'Shop' }),
+  new LineMark({ data: blog, name: 'Blog' }),
+  new CrosshairMark(),
+  ...createDefaultInteractions(),
+  new KeyRead(),
+)
+```
+
+It is off until you add it, as it makes the chart a stop for Tab. With the focus, the left and right arrows go from value to value, Page Up
+and Page Down a tenth of the view, Home and End to the ends, up and down to another series or plot, and Escape stops. The view follows,
+the plot's cursor shows each value, and a screen reader says `Shop. 12: 340`. Values are written as the `format` of their axis does, dates
+in full.
+
+- Give each mark a `name`; without one the title of its y axis is said. A `PieMark` and a `GaugeMark` take `names`.
+- In another language, pass the `hint` that follows the chart's label, and `format: ({ series, place, value }) => …` for the rest.
+- `KeyPan` uses the arrows too, and the one added first gets a key: give it others, such as `right: 'Shift+ArrowRight'`.
+- Bars and areas of `stackLayers` say their own value, not where the stack ends. For a `base` of your own, pass `values`.
+- Axes, rules, labels, contours and shapes are not read. For a map, put a table beside it.
 
 ### Bars
 

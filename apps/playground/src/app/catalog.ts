@@ -129,6 +129,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Interactions',
     entries: [
       entry('key-bindings', 'Your own keys', 'Zoom, pan and reset are components: bind each to any key.'),
+      entry('read-with-keys', 'Read with the keyboard', 'Arrow keys go from value to value, and a screen reader says each.'),
       entry('select-range', 'Select a range', 'Drag over one chart to set what the other shows.'),
       entry('linked', 'Linked charts', 'One view and one cursor for two charts.'),
       entry('drag-limit', 'A limit to drag', 'Take the pointer for a drag of your own.'),

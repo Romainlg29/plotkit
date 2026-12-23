@@ -64,6 +64,36 @@ Made of 3D marks, it draws in a `Plot3D`: see `draw-3d-charts`. In React, `creat
 A plot without `x` or `y` fits what its marks draw. A composite asks its parts. Another mark says it itself: override `readExtent()`
 to return `{ x: [low, high], y: [low, high] }`, or leave it out for a mark that should not count, such as a limit.
 
+## Reading it with keys
+
+`KeyRead` reads a composite as the first of its parts that can be read. Another mark says what it has in `readParts()`:
+
+```ts
+import { Mark, type MarkOptions, type ReadableParts } from '@plotkit/three'
+
+export class Stations extends Mark<MarkOptions & { data: { x: number; y: number; city: string; people: number }[] }> {
+  override readParts(): ReadableParts {
+    const { data } = this.options
+
+    return {
+      first: 0,
+      end: data.length,
+      // Where the cursor goes, and what is said there. Null for one with nothing to say
+      readPart: index => {
+        const { x, y, city, people } = data[index]!
+
+        return { x, y, name: city, values: [{ value: people }] }
+      },
+    }
+  }
+
+  override update(): void {}
+}
+```
+
+Without `name` and `values`, it says `x` and `y` as the axes write them. Add `findNearest(x)` when the parts are in order along x: reading
+then starts at what is on screen.
+
 ## A mark with its own shader
 
 A `PlotMesh` draws instances that `InstanceBuffers` hold. `applyFrame` points it at the view, so that a pan writes no data.

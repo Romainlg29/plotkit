@@ -6,6 +6,7 @@ import { BoxLabelMark, type LabelBox } from './BoxLabelMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { readNodeColors } from './nodeColors.js'
+import { readNodes, type ReadableParts } from './readableParts.js'
 
 /** The options of a `TreemapMark`. */
 export interface TreemapMarkOptions extends MarkOptions {
@@ -83,6 +84,19 @@ export class TreemapMark extends CompositeMark<TreemapMarkOptions> {
     const index = this.tiles.findLastIndex(({ left, right, top, bottom }) => x >= left && x < right && y >= bottom && y < top)
 
     return index > 0 ? index : null
+  }
+
+  override readParts(): ReadableParts {
+    const place = (index: number): readonly [number, number] | null => {
+      const tile = this.tiles[index]
+
+      // In the title of a group, whose middle is a tile of its own
+      return index === 0 || tile === undefined || !(tile.right > tile.left)
+        ? null
+        : [(tile.left + tile.right) / 2, this.nodes[index]!.children.length > 0 ? tile.top - 1e-3 : (tile.top + tile.bottom) / 2]
+    }
+
+    return readNodes(this.nodes, place, this.options.format)
   }
 
   override update(frame: PlotFrame): void {

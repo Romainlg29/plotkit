@@ -5,6 +5,7 @@ import { CompositeMark } from './CompositeMark.js'
 import { LabelMark } from './LabelMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { type Shape, ShapeMark } from './ShapeMark.js'
+import { readList, type ReadableParts } from './readableParts.js'
 
 /** The options of a `SankeyMark`. */
 export interface SankeyMarkOptions extends MarkOptions {
@@ -107,6 +108,27 @@ export class SankeyMark extends CompositeMark<SankeyMarkOptions> {
     const band = this.bands.findPart(place)
 
     return band === null ? null : nodes.length + band
+  }
+
+  /** The nodes, then the flows between them. */
+  override readParts(): ReadableParts {
+    const { nodes, format } = this.options
+    const { nodes: boxes, bands } = this.layout
+
+    return readList(boxes.length + bands.length, index => {
+      const box = boxes[index]
+      const band = bands[index - boxes.length]
+
+      if (box !== undefined) {
+        const { left, right, bottom, top, value } = box
+
+        return { x: (left + right) / 2, y: (bottom + top) / 2, name: nodes[index]!.name, values: [{ value: format?.(value) ?? value }] }
+      }
+
+      const { from, to, left, right, start, end, value } = band!
+
+      return { x: (left + right) / 2, y: (start + end) / 2, name: `${nodes[from]!.name} – ${nodes[to]!.name}`, values: [{ value: format?.(value) ?? value }] }
+    })
   }
 
   protected override optionsChanged(): void {

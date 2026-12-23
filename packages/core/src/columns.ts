@@ -57,6 +57,8 @@ export interface StackLayer {
   readonly data: { readonly x: NumberList; readonly y: Float64Array }
   /** Where each value starts. */
   readonly base: Float64Array
+  /** The values themselves, for screen readers. */
+  readonly values: NumberList
 }
 
 /**
@@ -96,7 +98,7 @@ export const stackLayers = (lists: readonly NumberList[], x?: NumberList): Stack
       ends[i] = side[i]!
     }
 
-    return { data: { x: places, y: ends }, base }
+    return { data: { x: places, y: ends }, base, values }
   })
 }
 

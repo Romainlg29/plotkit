@@ -91,7 +91,8 @@ export class PlotCanvas {
     // Made late, so that a server can render the page around it
     if (this.canvas === null) {
       this.canvas = document.createElement('canvas')
-      this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
+      // The ring of the focus goes inside: a container that hides what overflows would cut it
+      this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;outline-offset:-2px'
       this.canvas.setAttribute('role', 'img')
       this.setLabel(this.label)
     }

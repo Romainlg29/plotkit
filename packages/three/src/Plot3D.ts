@@ -7,6 +7,7 @@ import {
   InteractionArea,
   OrbitView,
   type OrbitViewOptions,
+  type ValueReader,
 } from '@plotkit/core'
 
 import { isMark3D, type Mark3D, type MarkHit } from './marks3d/Mark3D.js'
@@ -144,11 +145,17 @@ export class Plot3D extends Plot {
   }
 
   /** @internal */
-  override createInteractionArea(left: number, top: number): InteractionArea {
+  override pointAtPart(hit: PlotHit, { x, y, z = Number.NaN }: { readonly x: number; readonly y: number; readonly z?: number }): void {
+    this.pointed = hit
+    this.cursor.moveTo(x, y, this, z)
+  }
+
+  /** @internal */
+  override createInteractionArea(left: number, top: number, reader: ValueReader | null = null): InteractionArea {
     const { frame, orbit, showSelection } = this
     const edges = { left: left + frame.left, top: top + frame.top, right: left + frame.right, bottom: top + frame.bottom }
 
-    return new InteractionArea({ x: this.x, y: this.y, ...edges, orbit, showSelection })
+    return new InteractionArea({ x: this.x, y: this.y, ...edges, orbit, showSelection, reader })
   }
 
   override createInteractions({ wheelKeys }: DefaultInteractionOptions = {}): Interaction[] {

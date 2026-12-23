@@ -1,6 +1,7 @@
 import type { AxisView } from '../AxisView.js'
 import type { OrbitView } from '../OrbitView.js'
 import type { Domain } from '../scale.js'
+import type { ValueReader } from './read.js'
 
 /** Which axes an interaction moves. */
 export type InteractionAxes = 'both' | 'x' | 'y'
@@ -26,6 +27,8 @@ export interface InteractionAreaOptions {
   orbit?: OrbitView | null
   /** Shows a selection while it is dragged, and takes it away with null. */
   showSelection?: (selection: AxisSelection | null, fill?: string) => void
+  /** What reads values one by one, for keys. Default: none. */
+  reader?: ValueReader | null
 }
 
 /**
@@ -58,8 +61,9 @@ export class InteractionArea {
   /** Null for a flat plot. */
   readonly orbit: OrbitView | null
   readonly showSelection: (selection: AxisSelection | null, fill?: string) => void
+  readonly reader: ValueReader | null
 
-  constructor({ x, y, left, top, right, bottom, polar = false, orbit = null, showSelection = () => {} }: InteractionAreaOptions) {
+  constructor({ x, y, left, top, right, bottom, polar = false, orbit = null, showSelection = () => {}, reader = null }: InteractionAreaOptions) {
     this.x = x
     this.y = y
     this.left = left
@@ -69,6 +73,7 @@ export class InteractionArea {
     this.polar = polar
     this.orbit = orbit
     this.showSelection = showSelection
+    this.reader = reader
   }
 
   /** The axes that a point is about: both inside the area, one over the labels of an axis, none in a corner. */

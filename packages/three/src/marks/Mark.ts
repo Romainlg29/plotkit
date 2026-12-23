@@ -2,6 +2,7 @@ import { AxisView, type Cursor, type Domain, type Scale } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
+import type { ReadableParts } from './readableParts.js'
 
 /** Something a mark reads and follows: a series, a grid, a view, a cursor. */
 export interface Subscribable {
@@ -46,6 +47,8 @@ export interface MarkScales {
 export interface MarkOptions {
   /** Higher layers paint over lower ones; marks of one layer paint in the order they were added. Default: 0. */
   layer?: number
+  /** What it shows, for a legend and for screen readers. Default: nothing. */
+  name?: string
 }
 
 /** Options of marks placed by the plot's views, which can follow others: a second y axis is a view of its own. */
@@ -80,6 +83,7 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   constructor(options: Options) {
     super()
     this.options = options
+    this.name = options.name ?? ''
     // Marks stand where their plot does: nothing to compute per frame
     this.matrixAutoUpdate = false
   }
@@ -105,6 +109,11 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
     return null
   }
 
+  /** What of it can be read value by value, with keys or by a screen reader. Default: nothing. */
+  readParts(): ReadableParts | null {
+    return null
+  }
+
   /** The views it is placed by, where they are not the plot's. */
   get views(): { readonly x: AxisView | undefined; readonly y: AxisView | undefined } {
     const { x, y } = this.options as { x?: unknown; y?: unknown }
@@ -120,6 +129,8 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   /** Changes some options and keeps the others. An option set to undefined goes back to its default. */
   setOptions(options: Partial<Options>): void {
     this.options = { ...this.options, ...options }
+    if ('name' in options) this.name = options.name ?? ''
+
     this.optionsChanged()
     if (this.host !== null) this.watchSources()
 
