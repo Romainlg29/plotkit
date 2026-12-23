@@ -25,6 +25,7 @@ const SCENES = [
   'values',
   'density',
   'bars',
+  'many-bars',
   'heatmap',
   'polar',
   'shapes',

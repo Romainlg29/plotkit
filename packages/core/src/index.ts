@@ -37,6 +37,7 @@ export {
 export { PinchZoom, type PinchZoomOptions, WheelPan, type WheelPanOptions, WheelZoom, type WheelZoomOptions } from './interactions/wheel.js'
 export { OrbitView, type Direction, type OrbitViewOptions } from './OrbitView.js'
 export { PointSeries, type PointData, type PointSeriesOptions, toPointSeries } from './PointSeries.js'
+export { SampleGroups, type SampleGroupsRequest } from './SampleGroups.js'
 export { SampleSeries, type NumberList, type SampleSeriesOptions } from './SampleSeries.js'
 export {
   createCategoryScale,

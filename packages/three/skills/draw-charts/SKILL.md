@@ -140,6 +140,9 @@ const histogram = createHistogram(values)
 export const counts = new Plot().add(new BarMark({ data: histogram, barWidth: histogram.binWidth, gap: 1 }))
 ```
 
+A million bars or candles are fine: those narrower than a pixel (`mergeBelow`; 2 for candles) are drawn as one, which reaches as far as
+the furthest of them, or runs from the first open to the last close. `mergeBelow: 0` draws each.
+
 In a polar plot a bar is a piece of a ring: the same options draw a wind rose.
 
 ### Points coloured or filtered by a number

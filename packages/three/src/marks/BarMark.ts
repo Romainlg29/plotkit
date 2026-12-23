@@ -1,4 +1,14 @@
-import { type AxisView, type Domain, type NumberList, offsetPosition, type SampleData, type SampleSeries, type Scale, toSampleSeries } from '@plotkit/core'
+import {
+  type AxisView,
+  type Domain,
+  type NumberList,
+  offsetPosition,
+  type SampleData,
+  SampleGroups,
+  type SampleSeries,
+  type Scale,
+  toSampleSeries,
+} from '@plotkit/core'
 
 import { readBoxMaterial } from '../materials/boxMaterial.js'
 import { applyFrame } from '../nodes/applyFrame.js'
@@ -7,7 +17,7 @@ import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readBasePosition, widenRange } from './AreaMark.js'
 import { Mark, type MarkExtent, type MarkScales, type Subscribable, type ViewedMarkOptions } from './Mark.js'
-import { type SampleColors, writeColors } from './pointColors.js'
+import { pickColors, type SampleColors, writeColors } from './pointColors.js'
 
 /** The options of a `BarMark`. */
 export interface BarMarkOptions extends ViewedMarkOptions {
@@ -35,9 +45,20 @@ export interface BarMarkOptions extends ViewedMarkOptions {
   gap?: number
   /** The shortest a bar gets, in pixels, for one that would not show. Default: 0. */
   minimumLength?: number
+  /**
+   * Bars nearer to each other than this many pixels are drawn as one, as far as the furthest of them reaches and in its colour. 0 draws each.
+   * Bars out of order or with a list of widths are always drawn one by one. Default: 1.
+   */
+  mergeBelow?: number
 }
 
-const findSmallestStep = (series: SampleSeries): number => {
+/**
+ * The smallest step between two samples: 1 without any.
+ * @example
+ *
+ * @internal
+ */
+export const findSmallestStep = (series: SampleSeries): number => {
   let smallest = Infinity
 
   for (let index = series.firstIndex + 1; index < series.endIndex; index++) {
@@ -53,6 +74,13 @@ const findSmallestStep = (series: SampleSeries): number => {
 const moveValue = (scale: Scale | undefined, value: number, distance: number): number =>
   scale?.offset === undefined ? value + distance : scale.inverse(scale.offset(value, distance))
 
+/** How long the axis is that the bars stand on, in pixels. Around a circle none are merged. */
+const measureLength = ({ polar, left, right, top, bottom }: PlotFrame, isAcross: boolean): number => {
+  if (polar !== null) return Infinity
+
+  return isAcross ? bottom - top : right - left
+}
+
 /** What bars were written for: other data, options or scales write them again. */
 interface WrittenBars {
   readonly series: SampleSeries
@@ -65,7 +93,8 @@ interface WrittenBars {
 }
 
 /**
- * A bar from a base value to each sample. In a polar plot it is a piece of a ring.
+ * A bar from a base value to each sample. In a polar plot it is a piece of a ring. Of more bars than pixels, those that share
+ * a pixel are drawn as one, so a million stay smooth.
  *
  * @example
  * ```ts
@@ -81,6 +110,10 @@ export class BarMark extends Mark<BarMarkOptions> {
   ])
 
   protected readonly mesh = new PlotMesh(this.buffers.geometry, readBoxMaterial())
+  protected readonly groups = new SampleGroups()
+  /** Which sample gives each bar its colour, counted from the first, when bars are not simply all of them. */
+  protected chosen = new Uint32Array(0)
+  protected readonly reach = { start: 0, end: 0, furthest: 0 }
   protected written: WrittenBars | null = null
   protected usualWidth: { series: SampleSeries | null; version: number; width: number } = { series: null, version: -1, width: 1 }
   /** Taken off the values bars stand on. */
@@ -107,14 +140,14 @@ export class BarMark extends Mark<BarMarkOptions> {
 
   override update(frame: PlotFrame): void {
     const { mesh, options } = this
-    const { x = frame.x, y = frame.y, fill = frame.ink, fills, opacity = 1, cornerRadius = 0, roundedCorners = 'end', gap = 0 } = options
+    const { x = frame.x, y = frame.y, fill = frame.ink, fills, opacity = 1, cornerRadius = 0, roundedCorners = 'end' } = options
     const isAcross = options.direction === 'across'
     const [red, green, blue, alpha] = fills === undefined ? frame.readColor(fill) : ([1, 1, 1, 1] as const)
 
-    this.writeBars(isAcross ? y : x, isAcross ? x : y, frame.readColor)
+    this.writeBars({ place: isAcross ? y : x, value: isAcross ? x : y, length: measureLength(frame, isAcross) }, frame.readColor)
     applyFrame(mesh, frame, { x, y, ...(isAcross ? { originY: this.origin } : { originX: this.origin }) })
     mesh.paint.set(red, green, blue, alpha * opacity)
-    mesh.style.set(cornerRadius, roundedCorners === 'end' ? 1 : 0, gap, isAcross ? 1 : 0)
+    mesh.style.set(cornerRadius, roundedCorners === 'end' ? 1 : 0, this.readGap(alpha * opacity), isAcross ? 1 : 0)
     mesh.detail.x = options.minimumLength ?? 0
   }
 
@@ -164,21 +197,16 @@ export class BarMark extends Mark<BarMarkOptions> {
     return this.usualWidth.width
   }
 
-  protected writeBars(place: AxisView, value: AxisView, readColor: ColorReader): void {
-    const { series, written } = this
-    const { base = 0 } = this.options
-    const basePosition = typeof base === 'number' ? readBasePosition(value, base) : null
-    const isCurrent =
-      written?.series === series &&
-      written.version === series.version &&
-      written.placeScale === place.scale &&
-      written.valueScale === value.scale &&
-      written.basePosition === basePosition &&
-      written.readColor === readColor
+  /** Room between two bars. Merged ones touch, and each ends within a pixel: half a pixel more on each side leaves no seam. */
+  protected readGap(alpha: number): number {
+    if (this.groups.size > 1) return alpha < 1 ? 0 : -1
 
-    if (isCurrent) return
+    return this.options.gap ?? 0
+  }
 
-    const { fills, barWidth } = this.options
+  protected checkLengths(): void {
+    const { series } = this
+    const { base, barWidth } = this.options
 
     for (const [name, list] of [
       ['base', base],
@@ -188,38 +216,87 @@ export class BarMark extends Mark<BarMarkOptions> {
         throw new Error(`BarMark: ${name} needs a value per bar: ${series.length}, not ${list.length}.`)
       }
     }
+  }
 
-    this.written = { series, version: series.version, placeScale: place.scale, valueScale: value.scale, basePosition, readColor }
+  protected isWrittenFor(wanted: WrittenBars): boolean {
+    const { written } = this
+
+    return written !== null && (Object.keys(wanted) as (keyof WrittenBars)[]).every(key => written[key] === wanted[key])
+  }
+
+  protected writeBars({ place, value, length }: { place: AxisView; value: AxisView; length: number }, readColor: ColorReader): void {
+    const { series, groups, options } = this
+    const { base = 0, fills, barWidth, mergeBelow = 1 } = options
+    const areOther = groups.update({ series, view: place, length, mergeBelow: typeof barWidth === 'object' ? 0 : mergeBelow })
+    const basePosition = typeof base === 'number' ? readBasePosition(value, base) : null
+    const wanted = { series, version: series.version, placeScale: place.scale, valueScale: value.scale, basePosition, readColor }
+
+    if (this.isWrittenFor(wanted) && !areOther) return
+
+    this.checkLengths()
+    this.written = wanted
     this.origin = series.length === 0 ? 0 : place.scale.forward(series.getX(series.firstIndex))
     if (!Number.isFinite(this.origin)) this.origin = 0
 
-    this.buffers.reserve(series.length)
+    const { count } = groups
+
+    this.buffers.reserve(count)
     this.mesh.geometry = this.buffers.geometry
     this.writeCorners(place, value, basePosition)
-    writeColors(this.buffers.colors('color'), fills, { count: series.length, first: 0 }, readColor)
-    this.buffers.commit(series.length)
-    this.mesh.visible = series.length > 0
+    if (fills === undefined || count === series.length) writeColors(this.buffers.colors('color'), fills, { count, first: 0 }, readColor)
+    else pickColors(this.buffers.colors('color'), fills, this.chosen.subarray(0, count), readColor)
+
+    this.buffers.commit(count)
+    this.mesh.visible = count > 0
   }
 
   /** @hot */
   protected writeCorners(place: AxisView, value: AxisView, sharedBase: number | null): void {
-    const { series, origin } = this
-    const { barWidth, base, offset = 0, direction } = this.options
+    const { series, origin, groups } = this
+    const { barWidth, offset = 0, direction } = this.options
     const corners = this.buffers.floats('corners')
     const usualWidth = barWidth === undefined ? this.readUsualWidth() : 0
     const alongPlace = direction === 'across' ? 1 : 0
 
-    for (let i = 0; i < series.length; i++) {
-      const index = series.firstIndex + i
-      const middle = series.getX(index)
-      const half = (typeof barWidth === 'object' ? barWidth[i]! : (barWidth ?? usualWidth)) / 2
-      const start = sharedBase ?? readBasePosition(value, (base as NumberList)[i])
-      const end = value.scale.forward(series.getY(index))
+    if (this.chosen.length < groups.count) this.chosen = new Uint32Array(2 ** Math.ceil(Math.log2(groups.count)))
 
-      corners[i * 4 + alongPlace] = offsetPosition(place.scale, middle, offset - half) - origin
-      corners[i * 4 + 1 - alongPlace] = start
-      corners[i * 4 + 2 + alongPlace] = offsetPosition(place.scale, middle, offset + half) - origin
-      corners[i * 4 + 3 - alongPlace] = Number.isNaN(end) ? start : end
+    for (let i = 0; i < groups.count; i++) {
+      groups.select(i)
+      this.measureReach(value.scale, sharedBase ?? this.findLowestBase(value))
+      const { first, last } = groups
+      const half = (typeof barWidth === 'object' ? barWidth[first - series.firstIndex]! : (barWidth ?? usualWidth)) / 2
+
+      this.chosen[i] = this.reach.furthest - series.firstIndex
+      corners[i * 4 + alongPlace] = offsetPosition(place.scale, series.getX(first), offset - half) - origin
+      corners[i * 4 + 1 - alongPlace] = this.reach.start
+      corners[i * 4 + 2 + alongPlace] = offsetPosition(place.scale, series.getX(last), offset + half) - origin
+      corners[i * 4 + 3 - alongPlace] = this.reach.end
     }
+  }
+
+  /** How far the bars of the group selected go from their base: past it on both sides when some are below. @hot */
+  protected measureReach(scale: Scale, base: number): void {
+    const { reach, groups, series } = this
+    const low = groups.lowest < 0 ? Number.NaN : scale.forward(series.getY(groups.lowest))
+    const high = groups.highest < 0 ? Number.NaN : scale.forward(series.getY(groups.highest))
+    const isAbove = high >= base
+
+    reach.start = isAbove && low < base ? low : base
+    reach.end = isAbove ? high : low
+    if (Number.isNaN(reach.end)) reach.end = base
+
+    reach.furthest = Math.abs(low - base) > Math.abs(high - base) ? groups.lowest : groups.highest
+  }
+
+  /** Where the lowest bar of the group selected starts, with a base for each. @hot */
+  protected findLowestBase(value: AxisView): number {
+    const { first, last } = this.groups
+    const { firstIndex } = this.series
+    const base = this.options.base as NumberList
+    let lowest = readBasePosition(value, base[first - firstIndex])
+
+    for (let index = first + 1; index <= last; index++) lowest = Math.min(lowest, readBasePosition(value, base[index - firstIndex]))
+
+    return lowest
   }
 }

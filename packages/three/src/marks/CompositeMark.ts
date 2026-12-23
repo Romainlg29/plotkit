@@ -27,6 +27,8 @@ import { Mark, type MarkExtent, type MarkHost, type MarkOptions, type MarkScales
  */
 export abstract class CompositeMark<Options extends MarkOptions = MarkOptions> extends Mark<Options> {
   protected readonly parts: Mark[] = []
+  /** While a part is given new options by `update` itself, which must not ask for another frame. */
+  protected isUpdating = false
 
   /** Whether it belongs in a 3D plot, as its parts then do. @internal */
   get isPlotMark3D(): boolean {
@@ -81,7 +83,9 @@ export abstract class CompositeMark<Options extends MarkOptions = MarkOptions> e
         return host.cursor
       },
       // A change of one part draws all of them; one that names no mark can move the whole plot
-      invalidate: part => (part === undefined ? host.invalidate() : host.invalidate(this)),
+      invalidate: part => {
+        if (!this.isUpdating) host.invalidate(part === undefined ? undefined : this)
+      },
     }
 
     for (const part of this.parts) part.connect(own)
