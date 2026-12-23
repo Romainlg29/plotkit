@@ -60,7 +60,7 @@ class, style or `data-theme` on the page's root, so dark mode needs nothing more
 | --- | --- |
 | `<Line>`, `<Area>` | With `curve="smooth"` or `"step"`. A list as the `base` of an area makes a band |
 | `<Bars>` | `offset` for groups, `base` for ranges, `direction="across"` for bars on their side |
-| `<Scatter>`, `<Segments>` | Symbols with `sizes` and `fills`; separate lines |
+| `<Scatter>`, `<Segments>` | Symbols with `sizes`, and coloured or filtered by `values`; separate lines |
 | `<Pie>` | Parts of a whole, in a chart with `projection="polar"` or `projection={{ innerRadius: 0.6 }}` |
 | `<Candlesticks>`, `<BoxPlot>`, `<ErrorBars>` | Prices, spreads of raw values, margins of error |
 | `<Violins>`, `<Waterfall>` | How raw values spread, as shapes; what makes a total change |
@@ -141,6 +141,25 @@ export const Stacked = () => (
 ```
 
 `createHistogram(values)` gives the `data` of `<Bars>` and its `binWidth`. `<BoxPlot data={groups}>` takes raw values.
+
+### Points coloured or filtered by a number
+
+```tsx
+import { viridis } from '@plotkit/core'
+import { Axes, Chart, Scatter } from '@plotkit/react'
+
+type Columns = { x: Float32Array; y: Float32Array; values: Float32Array }
+
+// Moving the filter or the colours costs the same for a hundred points and for a million
+export const Warm = ({ data, warmest }: { data: Columns; warmest: number }) => (
+  <Chart>
+    <Axes />
+    <Scatter data={data} radius={2} ramp={viridis} valueRange={[-10, 40]} filterRange={[20, warmest]} />
+  </Chart>
+)
+```
+
+`values` is a number per sample, in the data or as a prop. Keep `data` the same object between renders. Prefer this to `fills`.
 
 ### Trees, flows and maps
 

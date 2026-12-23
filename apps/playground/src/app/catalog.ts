@@ -56,6 +56,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Points and statistics',
     entries: [
       entry('scatter', 'Scatter', 'A hundred thousand points in two draws.'),
+      entry('filter', 'Filter', 'Half a million points coloured and filtered by a number, on the GPU.', { isHeavy: true }),
       entry('bubbles', 'Bubbles', 'A size and a colour for each point.'),
       entry('error-bars', 'Error bars', 'How far each value may be off.'),
       entry('histogram', 'Histogram', 'Twenty thousand values counted in ranges.'),

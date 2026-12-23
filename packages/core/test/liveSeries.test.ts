@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { AxisView, SampleSeries, SeriesWindow } from '../src/index.js'
+import { AxisView, SampleSeries, SeriesWindow, toSampleSeries } from '../src/index.js'
 
 const CAPACITY = 4096
 const y = new AxisView({ domain: [-1, 2] })
@@ -103,5 +103,38 @@ describe('a SeriesWindow that keeps places', () => {
     series.touch()
     expect(window.update(request)).toBe(true)
     expect(window.writtenFrom).toBe(0)
+  })
+})
+
+describe('the values of samples', () => {
+  it('come with the samples appended, and leave with them', () => {
+    const series = new SampleSeries({ capacity: 4096 })
+
+    expect(series.hasValues).toBe(false)
+    series.append(0, 1)
+    series.append(1, 1, 900)
+    expect(series.getValue(0)).toBeNaN()
+    expect(series.readValueRange()).toEqual([900, 900])
+
+    const count = 5000
+
+    series.appendMany(
+      Float64Array.from({ length: count }, (_value, i) => i + 2),
+      new Float32Array(count),
+      Float64Array.from({ length: count }, (_value, i) => (i === 4000 ? -7 : i % 50)),
+    )
+    expect(series.readValueRange()).toEqual([-7, 49])
+    expect(series.getValue(4002)).toBe(-7)
+    series.appendMany(
+      Float64Array.from({ length: 4096 }, (_value, i) => i + 9000),
+      new Float32Array(4096),
+      new Float32Array(4096).fill(3),
+    )
+    expect(series.readValueRange()).toEqual([3, 3])
+  })
+
+  it('has one for each sample', () => {
+    expect(() => new SampleSeries({ y: [1, 2], values: [1] })).toThrow(/values has 1 values and y has 2/)
+    expect(toSampleSeries({ x: [1], y: [2], values: [8] }).getValue(0)).toBe(8)
   })
 })

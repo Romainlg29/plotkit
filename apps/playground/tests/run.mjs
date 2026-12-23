@@ -21,6 +21,7 @@ const SCENES = [
   'line',
   'area',
   'scatter',
+  'values',
   'bars',
   'heatmap',
   'polar',

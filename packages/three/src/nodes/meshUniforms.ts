@@ -4,7 +4,7 @@ import type { Node, UniformNode } from 'three/webgpu'
 
 import type { PlotMesh } from './PlotMesh.js'
 
-type VectorName = 'projection' | 'polar' | 'clip' | 'surface' | 'paint' | 'style' | 'detail'
+type VectorName = 'projection' | 'polar' | 'clip' | 'surface' | 'paint' | 'style' | 'detail' | 'valueRange'
 
 /** A uniform that takes each mesh's own vector before that mesh is drawn. */
 const readFromMesh = (name: VectorName): UniformNode<'vec4', Vector4> =>
@@ -27,4 +27,5 @@ export const meshUniforms: Readonly<Record<VectorName, Node<'vec4'>>> = {
   paint: /* @__PURE__ */ readFromMesh('paint'),
   style: /* @__PURE__ */ readFromMesh('style'),
   detail: /* @__PURE__ */ readFromMesh('detail'),
+  valueRange: /* @__PURE__ */ readFromMesh('valueRange'),
 }
