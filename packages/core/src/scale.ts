@@ -1,5 +1,5 @@
 import { linearTicks, logarithmicTicks, symmetricLogarithmicTicks, type Ticks } from './ticks.js'
-import { timeTicks } from './timeTicks.js'
+import { createTimeDescription, timeTicks } from './timeTicks.js'
 import { readClock, type TimeZoneName } from './WallClock.js'
 
 /** A range of data values, from the left (or bottom) of the plot to the right (or top). The first can be the larger one. */
@@ -28,6 +28,8 @@ export interface Scale {
   ticks(start: number, end: number, count: number): Ticks
   /** The domain of a view that is given none. Default: what its marks draw. */
   readonly domain?: Domain
+  /** Writes one value in full, such as a date with its time, where `ticks` only says what tells two apart. Default: a number. */
+  describe?(value: number): string
   /**
    * The position some way from a value, for the edges of a bar. Default: that of `value + distance`. A scale that leaves values out says
    * otherwise, or a bar next to a gap would lose its half in it.
@@ -127,6 +129,7 @@ export const createTimeScale = (timeZone: TimeZoneName = 'local'): Scale => {
     forward: identity,
     inverse: identity,
     ticks: (start, end, count) => timeTicks(start, end, count, timeZone),
+    describe: createTimeDescription(timeZone),
   }
 }
 
@@ -158,4 +161,5 @@ export const createCategoryScale = (names: readonly string[]): Scale => ({
 
     return { values, format: value => names[value] ?? '' }
   },
+  describe: value => names[Math.round(value)] ?? '',
 })

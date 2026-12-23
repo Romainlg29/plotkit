@@ -8,6 +8,7 @@ import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { GridTexture, RampTexture } from './GridTexture.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { readCells, type ReadableParts } from './readableParts.js'
 
 /** The options of a `HeatmapMark`. */
 export interface HeatmapMarkOptions extends ViewedMarkOptions {
@@ -67,6 +68,17 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
 
   override readExtent(): MarkExtent {
     return { x: this.xRange, y: this.yRange, yPadding: 0 }
+  }
+
+  override readParts(): ReadableParts {
+    const { data } = this.options
+    const { xRange, yRange } = this
+
+    return readCells(
+      data,
+      column => xRange[0] + ((column + 0.5) / data.columns) * (xRange[1] - xRange[0]),
+      row => yRange[0] + ((row + 0.5) / data.rows) * (yRange[1] - yRange[0]),
+    )
   }
 
   override update(frame: PlotFrame): void {

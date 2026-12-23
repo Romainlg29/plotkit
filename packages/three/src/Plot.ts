@@ -7,6 +7,7 @@ import {
   type Interaction,
   InteractionArea,
   type InteractionAxes,
+  type ValueReader,
 } from '@plotkit/core'
 import { type EventListener, type Intersection, LinearSRGBColorSpace, Object3D, type Raycaster } from 'three'
 import type { Renderer } from 'three/webgpu'
@@ -24,16 +25,10 @@ import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
 import type { PlotHit, PlotPoint } from './PlotPoint.js'
 import { isInteraction, isMark, isOverlay, type PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'
-import { growMargin, placeArea, placeCircle, type PolarProjection } from './plotLayout.js'
+import { growMargin, placeArea, placeCircle, type PlotRegion, type PolarProjection } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
 
-/** Where a plot goes on its canvas, in fractions of it from the top left. */
-export interface PlotRegion {
-  left?: number
-  top?: number
-  width?: number
-  height?: number
-}
+export type { PlotRegion }
 
 /** The options of a `Plot`. */
 export interface PlotOptions {
@@ -347,12 +342,17 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     else this.cursor.leave()
   }
 
+  /** Points the cursor at a part of a mark, for keys. @internal */
+  pointAtPart(_hit: PlotHit, { x, y }: { readonly x: number; readonly y: number; readonly z?: number }): void {
+    this.cursor.moveTo(x, y, this)
+  }
+
   /** What interactions move, for a plot that stands at a point of its canvas. @internal */
-  createInteractionArea(left: number, top: number): InteractionArea {
+  createInteractionArea(left: number, top: number, reader: ValueReader | null = null): InteractionArea {
     const { frame, showSelection } = this
     const edges = { left: left + frame.left, top: top + frame.top, right: left + frame.right, bottom: top + frame.bottom }
 
-    return new InteractionArea({ x: this.xView, y: this.yView, ...edges, polar: frame.polar !== null, showSelection })
+    return new InteractionArea({ x: this.xView, y: this.yView, ...edges, polar: frame.polar !== null, showSelection, reader })
   }
 
   /** The interactions of a plot that is given none, to add next to others. */

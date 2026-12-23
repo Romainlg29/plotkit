@@ -35,6 +35,7 @@ export {
   KeyZoom,
   type KeyZoomOptions,
 } from './interactions/press.js'
+export { KeyRead, type KeyReadOptions, type ReadMove, type ReadValue, type ValueReader } from './interactions/read.js'
 export { PinchZoom, type PinchZoomOptions, WheelPan, type WheelPanOptions, WheelZoom, type WheelZoomOptions } from './interactions/wheel.js'
 export { OrbitView, type Direction, type OrbitViewOptions } from './OrbitView.js'
 export { PointSeries, type PointData, type PointSeriesOptions, toPointSeries } from './PointSeries.js'

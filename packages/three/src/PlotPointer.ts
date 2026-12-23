@@ -1,6 +1,7 @@
 import { InteractionController, type InteractionTarget, readTouchAction } from '@plotkit/core'
 
 import type { Plot } from './Plot.js'
+import { isReadable, PlotReader } from './PlotReader.js'
 
 type PointerEventName = 'plotpointerdown' | 'plotpointermove' | 'plotpointerup' | 'plotclick'
 
@@ -17,11 +18,6 @@ const CLICK_PIXELS = 4
 
 const hasKeys = (plot: Plot): boolean => plot.interactions.some(interaction => interaction.keyDown !== undefined)
 
-const readTarget = ({ plot, left, top }: { plot: Plot; left: number; top: number }): InteractionTarget => ({
-  area: plot.createInteractionArea(left, top),
-  interactions: plot.interactions,
-})
-
 /**
  * Turns the pointer over a canvas, and the keys pressed there, into its plots' cursors, events and interactions.
  *
@@ -30,6 +26,7 @@ const readTarget = ({ plot, left, top }: { plot: Plot; left: number; top: number
 export class PlotPointer {
   protected readonly plots: PlacedPlots
   protected readonly controller: InteractionController
+  protected readonly reader: PlotReader
   /** The plot whose listener captured the pointer, until it is released. */
   protected captured: { plot: Plot; left: number; top: number } | null = null
   protected pressed: { plot: Plot; x: number; y: number } | null = null
@@ -41,6 +38,9 @@ export class PlotPointer {
     const { element } = plots
 
     this.plots = plots
+    this.reader = new PlotReader(plots, plot => {
+      this.giveUpCursor(plot)
+    })
     element.addEventListener('pointerdown', this.onDown)
     element.addEventListener('pointermove', this.onMove)
     element.addEventListener('pointerup', this.onUp)
@@ -54,6 +54,7 @@ export class PlotPointer {
     const { element } = this.plots
 
     this.controller.dispose()
+    this.reader.dispose()
     element.removeEventListener('pointerdown', this.onDown)
     element.removeEventListener('pointermove', this.onMove)
     element.removeEventListener('pointerup', this.onUp)
@@ -69,6 +70,7 @@ export class PlotPointer {
 
   /** Forgets a plot that was taken off the canvas. */
   forget(plot: Plot): void {
+    this.reader.forget(plot)
     if (this.hovered === plot) this.leavePlot()
 
     if (this.captured?.plot === plot) this.captured = null
@@ -90,18 +92,34 @@ export class PlotPointer {
     if (takesFocus !== element.hasAttribute('tabindex')) element.toggleAttribute('tabindex', takesFocus)
 
     if (takesFocus && element.tabIndex !== 0) element.tabIndex = 0
+
+    this.reader.adaptElement()
+  }
+
+  protected readTarget({ plot, left, top }: { plot: Plot; left: number; top: number }): InteractionTarget {
+    return { area: plot.createInteractionArea(left, top, this.reader), interactions: plot.interactions }
+  }
+
+  /** Leaves the cursor to the keys until the pointer moves again. */
+  protected giveUpCursor(plot: Plot): void {
+    this.last = null
+    if (this.hovered !== plot) this.leavePlot()
+
+    this.hovered = null
   }
 
   protected readonly findTarget = (x: number, y: number): InteractionTarget | null => {
     const placed = this.captured === null ? this.plots.findPlot(x, y) : null
 
-    return placed === null ? null : readTarget(placed)
+    return placed === null ? null : this.readTarget(placed)
   }
 
   protected readonly findFocused = (): InteractionTarget | null => {
-    const placed = this.plots.listPlots().find(({ plot }) => hasKeys(plot))
+    const placed = this.plots.listPlots().filter(({ plot }) => hasKeys(plot))
+    // Keys that zoom then zoom the plot being read
+    const focused = placed.find(({ plot }) => plot === this.reader.plot) ?? placed.find(({ plot }) => isReadable(plot)) ?? placed[0]
 
-    return placed === undefined ? null : readTarget(placed)
+    return focused === undefined ? null : this.readTarget(focused)
   }
 
   protected readonly onDown = (event: PointerEvent): void => {

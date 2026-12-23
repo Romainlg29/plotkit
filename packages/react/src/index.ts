@@ -14,6 +14,7 @@ export {
   DragZoom,
   KeyOrbit,
   KeyPan,
+  KeyRead,
   KeyReset,
   KeyZoom,
   PinchZoom,

@@ -10,6 +10,7 @@ import { readDevicePixels } from './frameSize.js'
 import { Mark, type MarkExtent, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { type SampleColors, writeColors } from './pointColors.js'
 import { SampleValues } from './SampleValues.js'
+import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** The shape drawn at each sample. */
 export type ScatterSymbol = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'dash'
@@ -88,6 +89,12 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   override readExtent(): MarkExtent {
     // Room for the symbols at the edges
     return { x: this.series.readXRange(), y: this.series.readYRange(), xPadding: 0.03 }
+  }
+
+  override readParts(): ReadableParts {
+    const { filterRange } = this.options
+
+    return readSamples(this.series, filterRange && ((index, x, y) => (this.values.isWithin(index, filterRange) ? { x, y } : null)))
   }
 
   override update(frame: PlotFrame): void {

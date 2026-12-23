@@ -36,6 +36,7 @@ export { PolarAxisMark, type PolarAxisMarkOptions } from './marks/PolarAxisMark.
 export { PolygonMark, type PolygonMarkOptions } from './marks/PolygonMark.js'
 export { RangeSliderMark, type RangeSliderMarkOptions } from './marks/RangeSliderMark.js'
 export { RuleMark, type RuleMarkOptions } from './marks/RuleMark.js'
+export type { ReadablePart, ReadableParts } from './marks/readableParts.js'
 export { SankeyMark, type SankeyMarkOptions } from './marks/SankeyMark.js'
 export { ScatterMark, type ScatterMarkOptions, type ScatterSymbol } from './marks/ScatterMark.js'
 export { type SegmentData, SegmentMark, type SegmentMarkOptions } from './marks/SegmentMark.js'

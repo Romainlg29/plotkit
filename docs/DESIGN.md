@@ -35,6 +35,17 @@ of the code guessing what else a plot does.
 Keys go to the plot under the pointer, then to the one with the focus, and never while a field has it. `touch-action` is worked out
 from the interactions, so a finger still scrolls the page in the directions that no chart uses.
 
+## A chart is read through its cursor
+
+`KeyRead` goes from value to value with keys. It moves the plot's `Cursor`, so crosshairs, tooltips and linked charts need nothing more,
+and writes one line of text in a live region that screen readers say. The usual answer, a hidden table of the data, costs an element per
+value, which a line of a million samples cannot pay. Marks say what they hold through `readParts()`, one value at a time and only when
+asked: a mark that is never read costs nothing.
+
+It is an interaction to add and not a default. It makes the canvas a stop for Tab and takes the arrow keys, which a page of thirty small
+charts must be able to refuse. The canvas is then `role="application"`, or a screen reader would keep the arrows for itself; without it,
+the canvas stays an image with a label.
+
 ## What a frame does
 
 1. A view, a series or an option changes. Its plot marks itself, or only the mark concerned, as stale and asks for a frame.

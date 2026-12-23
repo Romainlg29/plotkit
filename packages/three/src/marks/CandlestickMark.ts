@@ -5,6 +5,7 @@ import { BarMark, findSmallestStep } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, ViewedMarkOptions } from './Mark.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
+import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** Prices over some periods, a list for each kind. */
 export interface CandlestickData {
@@ -66,6 +67,21 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
     // A period that closes where it opened still shows as a line
     this.bodies = new BarMark({ data: { x, y: close }, base: open, minimumLength: 1, mergeBelow: 0 })
     this.compose(...this.wicks, this.bodies)
+  }
+
+  override readParts(): ReadableParts {
+    const { open, low, close } = this.options.data
+
+    return readSamples(this.highs, (i, x, high) => ({
+      x,
+      y: close[i]!,
+      values: [
+        { name: 'open', value: open[i]! },
+        { name: 'high', value: high },
+        { name: 'low', value: low[i]! },
+        { name: 'close', value: close[i]! },
+      ],
+    }))
   }
 
   override readExtent(): MarkExtent {

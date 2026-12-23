@@ -8,6 +8,7 @@ import { CompositeMark } from './CompositeMark.js'
 import { placeValue } from './framePosition.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { readNodeColors } from './nodeColors.js'
+import { readNodes, type ReadableParts } from './readableParts.js'
 
 /** The options of a `SunburstMark`. */
 export interface SunburstMarkOptions extends MarkOptions {
@@ -84,6 +85,12 @@ export class SunburstMark extends CompositeMark<SunburstMarkOptions> {
     const index = this.readLayout().spans.findIndex(({ start, end, depth }) => depth > 0 && x >= start && x < end && y >= depth - 1 && y < depth)
 
     return index === -1 ? null : index
+  }
+
+  override readParts(): ReadableParts {
+    const { nodes, spans } = this.readLayout()
+
+    return readNodes(nodes, index => (index === 0 ? null : [(spans[index]!.start + spans[index]!.end) / 2, spans[index]!.depth - 0.5]))
   }
 
   override update(frame: PlotFrame): void {

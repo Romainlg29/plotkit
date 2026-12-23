@@ -5,6 +5,7 @@ import { CompositeMark } from './CompositeMark.js'
 import type { ViewedMarkOptions } from './Mark.js'
 import { ScatterMark } from './ScatterMark.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
+import { readBoxes, type ReadableParts } from './readableParts.js'
 
 /** The options of a `BoxPlotMark`. */
 export interface BoxPlotMarkOptions extends ViewedMarkOptions {
@@ -91,6 +92,12 @@ export class BoxPlotMark extends CompositeMark<BoxPlotMarkOptions> {
   constructor(options: BoxPlotMarkOptions) {
     super(options)
     this.compose(this.boxes, this.lines, this.outliers)
+  }
+
+  override readParts(): ReadableParts {
+    const { data, places } = this.options
+
+    return readBoxes(data, places)
   }
 
   protected override optionsChanged(): void {

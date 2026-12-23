@@ -5,6 +5,7 @@ import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, PlotPlace, ViewedMarkOptions } from './Mark.js'
 import { ScatterMark } from './ScatterMark.js'
 import { type Shape, ShapeMark } from './ShapeMark.js'
+import { readBoxes, type ReadableParts } from './readableParts.js'
 
 /** The options of a `ViolinMark`. */
 export interface ViolinMarkOptions extends ViewedMarkOptions {
@@ -59,6 +60,12 @@ export class ViolinMark extends CompositeMark<ViolinMarkOptions> {
 
   override findPart(place: PlotPlace): number | null {
     return this.shapes.findPart(place)
+  }
+
+  override readParts(): ReadableParts {
+    const { data, places } = this.options
+
+    return readBoxes(data, places)
   }
 
   protected override optionsChanged(): void {

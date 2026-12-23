@@ -1,6 +1,7 @@
 import { isMark3D, type MarkHit } from '../marks3d/Mark3D.js'
 import type { PlotFrame, PlotFrame3D, PlotMargin } from '../PlotFrame.js'
 import { Mark, type MarkExtent, type MarkHost, type MarkOptions, type MarkScales } from './Mark.js'
+import { type ReadableParts } from './readableParts.js'
 
 /**
  * A mark made of others, which paint as one: extend it for a chart type of your own. Make the parts in the constructor, give
@@ -60,6 +61,17 @@ export abstract class CompositeMark<Options extends MarkOptions = MarkOptions> e
     }
 
     return extent
+  }
+
+  /** Those of the first of its parts that has any. */
+  override readParts(): ReadableParts | null {
+    for (const part of this.parts) {
+      const readable = part.visible ? part.readParts() : null
+
+      if (readable !== null) return readable
+    }
+
+    return null
   }
 
   /** What its parts have at a point of a 3D plot: the nearest. */

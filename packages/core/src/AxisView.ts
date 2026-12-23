@@ -1,4 +1,5 @@
 import { linearScale, type Domain, type Scale } from './scale.js'
+import { describeNumber } from './ticks.js'
 
 /**
  * The options of an `AxisView`.
@@ -191,6 +192,27 @@ export class AxisView {
   /** The value at a fraction of the view, from 0 (its start) to 1 (its end). */
   fromFraction(fraction: number): number {
     return this.scale.inverse(this.startPosition + (this.endPosition - this.startPosition) * fraction)
+  }
+
+  /**
+   * Writes one value for a tooltip or a screen reader: a date in full, a name, or a number with the digits that matter in what the view
+   * shows.
+   */
+  describe(value: number): string {
+    return this.scale.describe?.(value) ?? describeNumber(this.round(value))
+  }
+
+  /** A value without the digits too small to see: a ten-thousandth of what the view shows, or of the value itself. */
+  round(value: number): number {
+    const size = Math.min(Math.abs(this.end - this.start), Math.abs(value))
+
+    if (!Number.isFinite(size) || size === 0) return value
+
+    // Divided, as 0.001 has no exact double and 1000 has
+    const digits = 4 - Math.floor(Math.log10(size))
+    const factor = 10 ** Math.abs(digits)
+
+    return Number.isFinite(factor) ? (digits > 0 ? Math.round(value * factor) / factor : Math.round(value / factor) * factor) : value
   }
 
   protected applyDomain(domain: Domain): void {

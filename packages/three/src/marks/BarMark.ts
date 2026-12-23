@@ -18,6 +18,7 @@ import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readBasePosition, widenRange } from './AreaMark.js'
 import { Mark, type MarkExtent, type MarkScales, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { pickColors, type SampleColors, writeColors } from './pointColors.js'
+import { type ReadableParts, readSamples, readSpan } from './readableParts.js'
 
 /** The options of a `BarMark`. */
 export interface BarMarkOptions extends ViewedMarkOptions {
@@ -31,6 +32,8 @@ export interface BarMarkOptions extends ViewedMarkOptions {
   offset?: number
   /** The value bars start from; a list has one per bar, for stacks and ranges. Default: 0, or the start of the view where 0 has no place. */
   base?: number | NumberList
+  /** What is read out for each, where its end is not its value, as in a stack. Default: its end, or both ends when it has a base of its own. */
+  values?: NumberList
   /** Any CSS colour. Default: the plot's ink. */
   fill?: string
   /** A colour per bar, in place of `fill`. */
@@ -136,6 +139,18 @@ export class BarMark extends Mark<BarMarkOptions> {
     const values = widenRange(series.readYRange(), typeof base === 'number' ? [base, base] : toSampleSeries(base).readYRange())
 
     return direction === 'up' ? { x: places, y: values } : { x: values, y: places, xPadding: 0.05, yPadding: 0 }
+  }
+
+  override readParts(): ReadableParts {
+    const { direction, offset = 0, base, values } = this.options
+    const parts = readSamples(this.series, (index, place, end) => {
+      const span = readSpan({ index, end, base, values })
+
+      return direction === 'across' ? { x: end, y: place + offset, place, isAcross: true, ...span } : { x: place + offset, y: end, place, ...span }
+    })
+
+    // Bars on their side are in no order along x
+    return direction === 'across' ? { ...parts, findNearest: () => null } : parts
   }
 
   override update(frame: PlotFrame): void {
