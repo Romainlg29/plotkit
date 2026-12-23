@@ -1,12 +1,13 @@
 import type { NumberList, PointData } from '@plotkit/core'
 
+import { createRampSwatch, type MarkColorScale, type MarkSwatch } from '../marks/markColors.js'
 import type { MarkOptions } from '../marks/Mark.js'
 import type { ScatterSymbol } from '../marks/ScatterMark.js'
 import { readPoint3DMaterial } from '../materials/point3DMaterial.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { applyFrame3D, PlotMesh3D } from '../nodes/PlotMesh3D.js'
 import type { PlotFrame3D } from '../PlotFrame.js'
-import { hasOwnColors, type SampleColorOptions, SampleColorWriter } from './heightColors.js'
+import { hasOwnColors, type SampleColorOptions, SampleColorWriter, readColorScale } from './heightColors.js'
 import type { MarkHit } from './Mark3D.js'
 import { PointMark3D } from './PointMark3D.js'
 import { findPoint, type PointRange } from './PointPositions.js'
@@ -73,6 +74,16 @@ export class Scatter3DMark extends PointMark3D<Scatter3DMarkOptions> {
   override dispose(): void {
     super.dispose()
     this.buffers.dispose()
+  }
+
+  override get swatch(): MarkSwatch {
+    const { ramp, fill } = this.options
+
+    return { shape: 'dot', color: ramp === undefined ? fill : createRampSwatch(ramp) }
+  }
+
+  override get colorScale(): MarkColorScale | null {
+    return readColorScale(this.options, this.series)
   }
 
   protected override draw(frame: PlotFrame3D): void {

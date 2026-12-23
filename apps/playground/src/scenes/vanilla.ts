@@ -5,6 +5,7 @@ import {
   BandMark,
   BarMark,
   CandlestickMark,
+  ColorBarMark,
   CrosshairMark,
   DensityMark,
   GridMark,
@@ -152,6 +153,33 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
           new Plot({ x: [0, 200_000], y: [-2, 7], region: { top: 0.6, height: 0.4 } }).add(
             new CandlestickMark({ data, rising: first, falling: second, mergeBelow: 6 }),
           ),
+        )
+      },
+    },
+  ],
+  [
+    'color-bars',
+    {
+      title: 'What colours stand for',
+      build(canvas) {
+        const data = createClusters(100_000)
+        const grid = new GridData({ columns: 60, rows: 40, values: createField(60, 40) })
+        const faded = new LineMark({ data: createSignal(200), width: 3 })
+
+        faded.fadeTo(0.8)
+        canvas.add(
+          new Plot({ region: { width: 0.5 } }).add(
+            new HeatmapMark({ data: grid, ramp: inferno }),
+            new AxisMark({ edge: 'left' }),
+            new ColorBarMark({ title: 'Load (kW)' }),
+          ),
+          new Plot({ region: { left: 0.5, width: 0.5, height: 0.6 } }).add(
+            new DensityMark({ data }),
+            new AxisMark({ edge: 'bottom' }),
+            new ColorBarMark({ edge: 'bottom', title: 'Points' }),
+            new ColorBarMark({ edge: 'left', ramp: ['#257de0', '#f47230'], valueRange: [-1, 1] }),
+          ),
+          new Plot({ region: { left: 0.5, width: 0.5, top: 0.6, height: 0.4 } }).add(faded, new LineMark({ data: createSignal(200, 5) })),
         )
       },
     },

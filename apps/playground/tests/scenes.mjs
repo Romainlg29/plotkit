@@ -8,6 +8,7 @@ export const SCENES = [
   'bars',
   'many-bars',
   'heatmap',
+  'color-bars',
   'polar',
   'shapes',
   'custom',
@@ -33,4 +34,4 @@ export const SCENES = [
 ]
 
 /** Scenes whose colours are a ramp's, or mixed with what is behind. */
-export const RAMP_SCENES = new Set(['density', 'heatmap', 'contours', 'surface', 'space-clear', 'space-stream'])
+export const RAMP_SCENES = new Set(['density', 'heatmap', 'color-bars', 'contours', 'surface', 'space-clear', 'space-stream'])

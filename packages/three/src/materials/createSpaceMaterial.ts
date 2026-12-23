@@ -2,7 +2,7 @@ import { AddEquation, CustomBlending, DoubleSide, OneFactor, OneMinusSrcAlphaFac
 import { sqrt } from 'three/tsl'
 import { type Node, NodeMaterial } from 'three/webgpu'
 
-import { writeColor } from '../nodes/plotNodes.js'
+import { encodeColor, fadeAlpha } from '../nodes/plotNodes.js'
 import { toClipSpace } from '../nodes/spaceNodes.js'
 
 /** What a mark of a 3D plot draws: where its corners show, as `projectBox` gives it, and the colour of its fragments. */
@@ -24,7 +24,7 @@ export const createSpaceMaterial = (name: string, { projected, color, alpha }: S
 
   material.name = `plotkit-${name}-${isSolid ? 'solid' : 'clear'}`
   material.vertexNode = toClipSpace(projected)
-  material.fragmentNode = writeColor(color, isSolid ? sqrt(alpha) : alpha)
+  material.fragmentNode = encodeColor(color, isSolid ? sqrt(fadeAlpha(alpha)) : fadeAlpha(alpha))
   material.side = DoubleSide
   material.depthWrite = isSolid
   material.transparent = !isSolid

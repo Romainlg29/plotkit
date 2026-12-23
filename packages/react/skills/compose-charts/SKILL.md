@@ -167,6 +167,32 @@ export const Stacked = () => (
 `createHistogram(values)` gives the `data` of `<Bars>` and its `binWidth`. `<BoxPlot data={groups}>` takes raw values.
 Bars and candles too narrow to see are drawn as one (`mergeBelow`), so a million of them pan at 60 fps.
 
+### Legend and colour bar
+
+```tsx
+import { GridData } from '@plotkit/core'
+import { Axes, Chart, ColorBar, Heatmap, Legend, Line } from '@plotkit/react'
+
+export const Loads = ({ north, south }: { north: number[]; south: number[] }) => (
+  <Chart>
+    <Axes />
+    <Line name="North" data={north} stroke="teal" />
+    <Line name="South" data={south} stroke="tomato" />
+    <Legend />
+  </Chart>
+)
+
+export const LoadMap = ({ grid }: { grid: GridData }) => (
+  <Chart>
+    <Heatmap data={grid} />
+    <ColorBar title="Load (kW)" />
+  </Chart>
+)
+```
+
+`<Legend>` lists the marks with a `name`: a click hides one, pointing at it fades the others. Pass `entries={[{ name, color }]}` for the
+slices of a pie. `<ColorBar>` explains the first ramp in the plot.
+
 ### Points coloured or filtered by a number
 
 ```tsx

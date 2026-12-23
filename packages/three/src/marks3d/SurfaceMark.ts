@@ -4,6 +4,7 @@ import type { Renderer } from 'three/webgpu'
 
 import { GridTexture, RampTexture } from '../marks/GridTexture.js'
 import type { MarkExtent, MarkOptions, Subscribable } from '../marks/Mark.js'
+import { createRampSwatch, type MarkColorScale, type MarkSwatch } from '../marks/markColors.js'
 import { createSurfaceMaterial, type SurfaceMaterial } from '../materials/surfaceMaterial.js'
 import { applyFrame3D, PlotMesh3D } from '../nodes/PlotMesh3D.js'
 import type { PlotFrame3D } from '../PlotFrame.js'
@@ -115,6 +116,18 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
 
   protected get yRange(): Domain {
     return this.options.yRange ?? [0, Math.max(1, this.options.data.rows - 1)]
+  }
+
+  override get swatch(): MarkSwatch {
+    const { fill, ramp = viridis } = this.options
+
+    return { shape: 'box', color: fill ?? createRampSwatch(ramp) }
+  }
+
+  override get colorScale(): MarkColorScale | null {
+    const { fill, ramp = viridis, colors, data } = this.options
+
+    return fill === undefined ? { ramp, range: this.readValueRange(), source: colors ?? data } : null
   }
 
   override readExtent(): MarkExtent {

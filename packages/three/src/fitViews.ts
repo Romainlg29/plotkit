@@ -66,6 +66,9 @@ export const fitViews = (plot: ViewedPlot, marks: readonly Mark[]): void => {
   const ranges = new Map<AxisView, [number, number]>()
 
   for (const [i, mark] of marks.entries()) {
+    // Switched off, it leaves its room to the others
+    if (!mark.visible) continue
+
     const { x = plot.x, y = plot.y } = used[i]!
     const extent: MarkExtent | null = mark.readExtent({ x: x.scale, y: y.scale })
 

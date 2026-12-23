@@ -1,4 +1,11 @@
-import { Anchor as AnchorInstance, type AnchorOptions, Tooltip as TooltipInstance, type Overlay } from '@plotkit/three'
+import {
+  Anchor as AnchorInstance,
+  type AnchorOptions,
+  Legend as LegendInstance,
+  type LegendOptions,
+  Tooltip as TooltipInstance,
+  type Overlay,
+} from '@plotkit/three'
 import { type CSSProperties, type ReactNode, type Ref, type RefObject, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { usePlot, usePlotCanvas } from './contexts.js'
@@ -102,4 +109,37 @@ export const Tooltip = ({ children, className, style, ref }: TooltipProps): Reac
       {children}
     </div>
   )
+}
+
+/** The props of `<Legend>`. */
+export interface LegendProps extends Pick<LegendOptions, 'place' | 'entries' | 'interactive'>, Pick<AnchorProps, 'className' | 'style'> {
+  /** The `Legend` of `@plotkit/three`. */
+  ref?: Ref<LegendInstance>
+}
+
+/**
+ * The names of the marks around it beside their colours. A click on one hides its marks, and pointing at it fades the others. Give
+ * marks a `name` to have them listed.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Legend, Line } from '@plotkit/react'
+ * const chart = (
+ *   <Chart>
+ *     <Axes />
+ *     <Line name="North" data={[2, 8, 3, 9]} stroke="teal" />
+ *     <Line name="South" data={[4, 1, 6, 5]} stroke="tomato" />
+ *     <Legend />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const Legend = ({ className, style, ref, ...options }: LegendProps): ReactNode => {
+  const legend = useInstance(() => new LegendInstance(options), [])
+  const element = useOverlay(legend, ref)
+  const box = useMemo(() => ({ ...BASE, ...style }), [style])
+
+  useOptions(legend, options)
+
+  return <div ref={element} className={className} style={box} />
 }

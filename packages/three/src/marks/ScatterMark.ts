@@ -8,8 +8,9 @@ import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readDevicePixels } from './frameSize.js'
 import { Mark, type MarkExtent, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
 import { type SampleColors, writeColors } from './pointColors.js'
-import { SampleValues } from './SampleValues.js'
+import { readSampleRange, SampleValues } from './SampleValues.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** The shape drawn at each sample. */
@@ -84,6 +85,19 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   /** The samples drawn. */
   get series(): SampleSeries {
     return toSampleSeries(this.options.data)
+  }
+
+  override get swatch(): MarkSwatch {
+    const { ramp, fill, stroke } = this.options
+
+    return { shape: 'dot', color: this.isRamped ? createRampSwatch(ramp!) : (fill ?? stroke) }
+  }
+
+  override get colorScale(): MarkColorScale | null {
+    const { series } = this
+    const { ramp, values, valueRange } = this.options
+
+    return this.isRamped ? { ramp: ramp!, range: valueRange ?? readSampleRange(series, values) ?? [0, 1], source: series } : null
   }
 
   override readExtent(): MarkExtent {

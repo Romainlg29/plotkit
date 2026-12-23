@@ -7,6 +7,7 @@ import type { MarkHit } from './Mark3D.js'
 import { PointMark3D } from './PointMark3D.js'
 import { findPoint } from './PointPositions.js'
 import { StrokeMesh3D } from './StrokeMesh3D.js'
+import type { MarkSwatch } from '../marks/markColors.js'
 
 /** The options of a `Line3DMark`. */
 export interface Line3DMarkOptions extends MarkOptions {
@@ -57,6 +58,10 @@ export class Line3DMark extends PointMark3D<Line3DMarkOptions> {
 
   protected override optionsChanged(): void {
     this.isStale = true
+  }
+
+  override get swatch(): MarkSwatch {
+    return { shape: 'line', color: this.options.stroke }
   }
 
   protected override draw(frame: PlotFrame3D): void {

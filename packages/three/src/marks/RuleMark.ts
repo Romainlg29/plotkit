@@ -5,6 +5,7 @@ import type { PlotFrame } from '../PlotFrame.js'
 import { placeFraction } from './framePosition.js'
 import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
+import type { MarkSwatch } from './markColors.js'
 
 /** The options of a `RuleMark`. */
 export interface RuleMarkOptions extends MarkOptions, StrokeStyle {
@@ -38,6 +39,10 @@ export class RuleMark extends Mark<RuleMarkOptions> {
   constructor(options: RuleMarkOptions) {
     super(options)
     this.add(this.xMesh, this.yMesh)
+  }
+
+  override get swatch(): MarkSwatch {
+    return { shape: 'line', color: this.options.stroke }
   }
 
   override update(frame: PlotFrame): void {

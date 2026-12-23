@@ -13,6 +13,7 @@ import { createServer } from 'vite'
 import { addControlChecks } from './controls.mjs'
 import { countColor, readPixels } from './pixels.mjs'
 import { RAMP_SCENES, SCENES } from './scenes.mjs'
+import { checkLegend } from './legend.mjs'
 import { checkReading } from './reading.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -396,6 +397,8 @@ for (const name of [
     check(colors.size > 60, `only ${colors.size} colours: nothing was drawn`)
   })
 }
+
+checks.set('legend', page => checkLegend(page, { check, results: RESULTS }))
 
 checks.set('reading', page => checkReading(page, { check, photograph }))
 

@@ -108,7 +108,7 @@ export class SampleValues {
   }
 
   protected readRange(): Domain | null {
-    return this.list === undefined ? (this.series?.readValueRange() ?? null) : readListRange(this.list)
+    return this.series === null ? null : readSampleRange(this.series, this.list)
   }
 }
 
@@ -133,3 +133,12 @@ const readListRange = (list: NumberList): Domain | null => {
 
   return range
 }
+
+/**
+ * The lowest and highest number of a series, or of the list given in place of its own.
+ * @example
+ *
+ * @internal
+ */
+export const readSampleRange = (series: SampleSeries, list: NumberList | undefined): Domain | null =>
+  list === undefined ? series.readValueRange() : readListRange(list)

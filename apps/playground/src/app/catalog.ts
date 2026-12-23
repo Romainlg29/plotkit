@@ -32,6 +32,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Lines and areas',
     entries: [
       entry('line', 'Lines', 'Two series with a crosshair and a tooltip. The axes fit the data.'),
+      entry('legend', 'Legend', 'Point at a name to pick out its line, click it to hide it.'),
       entry('curves', 'Curves', 'Straight, in steps or smooth.'),
       entry('band', 'Range', 'An area between two lines, around a forecast.'),
       entry('stacked-area', 'Stacked areas', 'Layers put on top of each other.'),
@@ -144,6 +145,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'three.js',
     entries: [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
+      entry('three-legend', 'Legend and colour bar', 'Names of marks, and what colours stand for.', { kind: 'three' }),
       entry('three-tooltip', 'A tooltip', 'HTML at the pointer, and a button at a value.', { kind: 'three' }),
       entry('three-range-slider', 'An overview slider', 'One chart that moves the view of another.', { kind: 'three' }),
       entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),

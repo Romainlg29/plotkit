@@ -1,8 +1,9 @@
-import { type ColorRamp, DensityGrid, type Domain, EMPTY_CELL, GridData, logarithmicScale, type SampleData, type Scale } from '@plotkit/core'
+import { type ColorRamp, DensityGrid, type Domain, EMPTY_CELL, GridData, logarithmicScale, type SampleData, type Scale, viridis } from '@plotkit/core'
 
 import type { PlotFrame } from '../PlotFrame.js'
 import { HeatmapMark } from './HeatmapMark.js'
 import type { MarkExtent, ViewedMarkOptions } from './Mark.js'
+import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
 import { SeriesMark } from './SeriesMark.js'
 
 /** The options of a `DensityMark`. */
@@ -64,6 +65,16 @@ export class DensityMark extends SeriesMark<DensityMarkOptions> {
     return this.options.valueRange ?? [1, Math.max(1, this.density.largest)]
   }
 
+  override get swatch(): MarkSwatch {
+    return { shape: 'box', color: createRampSwatch(this.options.ramp ?? viridis) }
+  }
+
+  override get colorScale(): MarkColorScale {
+    const { ramp = viridis, scale = logarithmicScale } = this.options
+
+    return { ramp, range: this.valueRange, scale, source: this.grid }
+  }
+
   override update(frame: PlotFrame): void {
     const { density, heatmap, series, options } = this
     const { x = frame.x, y = frame.y, cellSize = 2, scale = logarithmicScale, ramp, opacity } = options
@@ -98,7 +109,7 @@ export class DensityMark extends SeriesMark<DensityMarkOptions> {
 
   /** @hot */
   protected writeCells(scale: Scale): void {
-    const { places } = this
+    const { places, grid: previous } = this
     const { counts, columns, rows } = this.density
 
     if (scale !== this.placesScale) for (let count = 0; count < KNOWN_COUNTS; count++) places[count] = scale.forward(count)
@@ -114,7 +125,9 @@ export class DensityMark extends SeriesMark<DensityMarkOptions> {
       else values[cell] = count < KNOWN_COUNTS ? places[count]! : scale.forward(count)
     }
 
-    this.grid.version++
+    this.grid.touch()
+    // A colour bar may still follow the one replaced
+    if (previous !== this.grid) previous.touch()
   }
 
   protected resizeGrid(columns: number, rows: number): void {
