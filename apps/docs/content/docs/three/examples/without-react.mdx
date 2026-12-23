@@ -1,8 +1,8 @@
 ---
 title: A chart without React
-description: 'A time axis, an area, a limit and a crosshair, in one function.'
+description: 'A time axis, an area, a limit, a crosshair and a tooltip, in one function.'
 ---
 
 <Example file="without-react.ts" />
 
-`mount` takes an element that has a height. The canvas follows its size and draws when something changes: there is no render loop to write. Call `dispose` when the chart goes away.
+`mount` takes an element that has a height. The canvas follows its size and draws when something changes: there is no render loop to write. A `Tooltip` is HTML, so it takes your page's CSS: give it a class. Call `dispose` when the chart goes away.

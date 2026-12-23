@@ -212,7 +212,8 @@ export const WithTooltip = ({ data }: { data: SampleData }) => (
 )
 ```
 
-`sample.index` finds the row it came from. `<Anchor x={4} y={9}>` keeps any HTML at a value while the view moves.
+`sample.index` finds the row it came from. `<Anchor x={4} y={9}>` keeps any HTML at a value while the view moves. They wrap `Tooltip` and
+`Anchor` of `@plotkit/three`.
 
 ### Live data
 
