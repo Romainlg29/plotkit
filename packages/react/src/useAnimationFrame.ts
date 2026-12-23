@@ -1,10 +1,10 @@
-import type { FrameCallback } from '@plotkit/three'
+import type { FrameCallback, FrameOptions } from '@plotkit/three'
 import { use, useEffectEvent, useLayoutEffect, useRef } from 'react'
 
 import { PlotCanvasContext } from './contexts.js'
 
 /** The options of `useAnimationFrame`. */
-export interface AnimationFrameOptions {
+export interface AnimationFrameOptions extends FrameOptions {
   /** Set it to false to pause: `seconds` goes on from the same value afterwards. Default: true. */
   enabled?: boolean
 }
@@ -12,7 +12,7 @@ export interface AnimationFrameOptions {
 /**
  * Calls `callback` at each frame while the chart around the component is on screen: `useFrame` for charts outside React Three Fiber.
  * `seconds` counts from the first call, `deltaSeconds` from the last one. Change series, views or marks in it, never React state:
- * the chart draws them in the same frame. The latest callback is used, so it needs no `useCallback`.
+ * the chart draws them in the same frame. `framesPerSecond` makes the calls less frequent. The callback needs no `useCallback`.
  *
  * @example
  * ```tsx
@@ -26,7 +26,7 @@ export interface AnimationFrameOptions {
  * const chart = <Chart y={[-1, 1]}><Signal /></Chart>
  * ```
  */
-export const useAnimationFrame = (callback: FrameCallback, { enabled = true }: AnimationFrameOptions = {}): void => {
+export const useAnimationFrame = (callback: FrameCallback, { enabled = true, framesPerSecond }: AnimationFrameOptions = {}): void => {
   const canvas = use(PlotCanvasContext)
 
   if (canvas === null) {
@@ -39,5 +39,9 @@ export const useAnimationFrame = (callback: FrameCallback, { enabled = true }: A
     callback(elapsedSeconds.current, deltaSeconds)
   })
 
-  useLayoutEffect(() => (enabled ? canvas.onFrame((_seconds, deltaSeconds) => advance(deltaSeconds)) : undefined), [canvas, enabled])
+  useLayoutEffect(() => {
+    if (!enabled) return
+
+    return canvas.onFrame((_seconds, deltaSeconds) => advance(deltaSeconds), framesPerSecond === undefined ? {} : { framesPerSecond })
+  }, [canvas, enabled, framesPerSecond])
 }

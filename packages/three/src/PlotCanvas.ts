@@ -3,7 +3,7 @@ import { OrthographicCamera, Scene } from 'three'
 import type { Plot } from './Plot.js'
 import { createColorReader } from './plotColors.js'
 import { PlotPointer } from './PlotPointer.js'
-import { type FrameCallback, FrameLoop } from './rendering/FrameLoop.js'
+import { type FrameCallback, FrameLoop, type FrameOptions } from './rendering/FrameLoop.js'
 import { cancelFrame, scheduleFrame } from './rendering/frameScheduler.js'
 import { watchPageTheme } from './rendering/pageTheme.js'
 import { acquireRenderer, type PlotBackend, type PlotRenderer, type RendererKind, releaseRenderer } from './rendering/PlotRenderer.js'
@@ -178,7 +178,7 @@ export class PlotCanvas {
 
   /**
    * Calls `callback` before each frame, while the canvas is on screen, until the function it returns is called. Change views, series
-   * or options in it: the canvas draws them in the same frame, and draws nothing when nothing changed.
+   * or options in it: the canvas draws them in the same frame. `framesPerSecond` makes the calls less frequent.
    *
    * @example
    * ```ts
@@ -189,8 +189,8 @@ export class PlotCanvas {
    * const stop = chart.canvas.onFrame(seconds => signal.append(seconds, Math.sin(seconds)))
    * ```
    */
-  onFrame(callback: FrameCallback): () => void {
-    return this.frameLoop.add(callback)
+  onFrame(callback: FrameCallback, options?: FrameOptions): () => void {
+    return this.frameLoop.add(callback, options)
   }
 
   /** Draws now if something changed. The canvas calls it once per frame at most; call it to have the picture at once. */

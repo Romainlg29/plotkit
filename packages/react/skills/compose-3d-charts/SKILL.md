@@ -161,7 +161,7 @@ levels.appendRow(spectrum)
 ```
 
 Make it once with `useInstance(() => new PointSeries({ capacity: 100_000 }), [])`, append in an effect, and pass it as `data`. Nothing renders.
-To compute points at each frame, append in `useAnimationFrame` (see `compose-charts`).
+To compute points at each frame, append in `useAnimationFrame`; for rows at a steady pace, give it `{ framesPerSecond: 30 }` (see `compose-charts`).
 
 ## Common mistakes
 
