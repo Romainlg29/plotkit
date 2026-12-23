@@ -2,7 +2,7 @@
  * Times what a frame costs the CPU, on the built packages: run `pnpm build` first. No GPU takes part, so these are not frame
  * rates. `--json` prints the numbers alone.
  */
-import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
+import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow, viridis } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
 import { Axes3DMark, AxisMark, GridMark, LineMark, Plot, Plot3D, Scatter3DMark, ScatterMark, SurfaceMark } from '../packages/three/dist/index.js'
 
 const FRAMES = 200
@@ -82,6 +82,15 @@ points.setSize(800, 400, 2)
 measure('A scatter of 1,000,000 points: pan and zoom', i => {
   points.x.zoomBy(i % 40 < 20 ? 1.2 : 1 / 1.2)
   points.prepare()
+})
+
+const coloured = new ScatterMark({ data: { x: createValues(1_000_000), y: createValues(1_000_000), values: createValues(1_000_000) }, ramp: viridis })
+const filtered = new Plot({ x: [-1, 2], y: [-1, 2], ink: '#000000' }).add(coloured)
+
+filtered.setSize(800, 400, 2)
+measure('A scatter of 1,000,000 points coloured by a number: filter', i => {
+  coloured.setOptions({ filterRange: [0, i / FRAMES] })
+  filtered.prepare()
 })
 
 const createSpace = mark => {
