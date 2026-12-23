@@ -1,5 +1,5 @@
 import { GridData, inferno } from '@plotkit/core'
-import { Axis, Heatmap, Plot, PlotCanvas, useInstance } from '@plotkit/react'
+import { Axes, Chart, Heatmap, useInstance } from '@plotkit/react'
 import { useEffect } from 'react'
 
 const BANDS = 512
@@ -29,12 +29,9 @@ export default function Waterfall() {
   }, [sweeps])
 
   return (
-    <PlotCanvas label="A scrolling spectrum">
-      <Plot x={FREQUENCIES} y={[0, SWEEPS]} gestures="none">
-        <Heatmap data={sweeps} xRange={FREQUENCIES} yRange={[0, SWEEPS]} valueRange={[0, 1.2]} ramp={inferno} />
-        <Axis edge="bottom" title="Frequency (kHz)" />
-        <Axis edge="left" title="Sweep" />
-      </Plot>
-    </PlotCanvas>
+    <Chart label="A scrolling spectrum" interactive={false}>
+      <Heatmap data={sweeps} xRange={FREQUENCIES} valueRange={[0, 1.2]} ramp={inferno} />
+      <Axes x="Frequency (kHz)" y="Sweep" grid="none" />
+    </Chart>
   )
 }

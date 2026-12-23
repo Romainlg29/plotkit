@@ -1,5 +1,5 @@
 import { SampleSeries } from '@plotkit/core'
-import { Area, Axis, Crosshair, Grid, Line, Plot, PlotCanvas, Tooltip, useAxisView, useCursor, useCursorValue } from '@plotkit/react'
+import { Area, Axes, Chart, Crosshair, DefaultInteractions, Line, Tooltip, useAxisView, useCursor, useNearestSample } from '@plotkit/react'
 
 const HOURS = 24
 const SAMPLES = 86_400
@@ -21,30 +21,26 @@ const HALF = { height: '50%' }
 
 /** Renders on every move of the pointer, so it is a component of its own. */
 const Readout = ({ series, unit }: { series: SampleSeries; unit: string }) => {
-  const cursor = useCursorValue()
-  const index = cursor === null ? null : series.findNearest(cursor.x)
+  const sample = useNearestSample(series)
 
-  return index === null ? null : `${series.getY(index).toFixed(1)} ${unit}`
+  return sample === null ? null : `${sample.y.toFixed(1)} ${unit}`
 }
 
-/** Two canvases given one view and one cursor: they pan, zoom and point together. */
+/** Two charts given one view and one cursor: they pan, zoom and point together. */
 export default function LinkedCharts() {
   const hours = useAxisView({ domain: [0, HOURS] })
   const cursor = useCursor()
 
   return CHARTS.map(({ name, unit, series, color }) => (
-    <PlotCanvas key={name} label={name} style={HALF}>
-      <Plot x={hours} y={[0, name === 'Power' ? 90 : 30]} cursor={cursor} gestures={{ pan: 'x', zoom: 'x', wheel: 'with-control' }}>
-        <Grid />
-        <Area data={series} fill={color} opacity={0.25} baseOpacity={0} />
-        <Line data={series} stroke={color} />
-        <Axis edge="bottom" />
-        <Axis edge="left" title={`${name} (${unit})`} />
-        <Crosshair lines="x" />
-        <Tooltip className="example-tooltip">
-          <Readout series={series} unit={unit} />
-        </Tooltip>
-      </Plot>
-    </PlotCanvas>
+    <Chart key={name} label={name} x={hours} y={[0, name === 'Power' ? 90 : 30]} cursor={cursor} style={HALF}>
+      <Axes y={`${name} (${unit})`} />
+      <Area data={series} fill={color} opacity={0.25} baseOpacity={0} />
+      <Line data={series} stroke={color} />
+      <Crosshair lines="x" />
+      <Tooltip className="example-tooltip">
+        <Readout series={series} unit={unit} />
+      </Tooltip>
+      <DefaultInteractions axes="x" wheelKeys="Mod" />
+    </Chart>
   ))
 }

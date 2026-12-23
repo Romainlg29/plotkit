@@ -1,9 +1,11 @@
-import { SeriesWindow, toSampleSeries, type SampleData, type SampleSeries } from '@plotkit/core'
+import { type SampleData, SeriesWindow } from '@plotkit/core'
 
 import { applyFrame } from '../nodes/applyFrame.js'
 import type { PlotFrame } from '../PlotFrame.js'
+import { type Curve, CurvePoints } from './CurvePoints.js'
 import { readDevicePixels } from './frameSize.js'
-import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import type { ViewedMarkOptions } from './Mark.js'
+import { SeriesMark } from './SeriesMark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 
 /** The options of a `LineMark`. */
@@ -12,6 +14,8 @@ export interface LineMarkOptions extends ViewedMarkOptions, StrokeStyle {
   data: SampleData
   /** Joins the last sample to the first, for an outline. Default: false. */
   closed?: boolean
+  /** `'step'` holds each value until the next, `'smooth'` rounds the corners without passing the samples. Default: `'linear'`. */
+  curve?: Curve
 }
 
 /**
@@ -25,29 +29,31 @@ export interface LineMarkOptions extends ViewedMarkOptions, StrokeStyle {
  * plot.add(new LineMark({ data: [2, 8, 3, 9], stroke: '#38bdf8', width: 2 }))
  * ```
  */
-export class LineMark extends Mark<LineMarkOptions> {
+export class LineMark extends SeriesMark<LineMarkOptions> {
   protected readonly mesh = new StrokeMesh()
   protected readonly window = new SeriesWindow()
-  protected isClosed = false
+  protected readonly curvePoints = new CurvePoints()
+  protected isStale = true
 
   constructor(options: LineMarkOptions) {
     super(options)
     this.add(this.mesh)
   }
 
-  /** The samples drawn. */
-  get series(): SampleSeries {
-    return toSampleSeries(this.options.data)
-  }
-
   override update(frame: PlotFrame): void {
     const { options, mesh, window } = this
-    const { x = frame.x, y = frame.y, closed = false } = options
-    const isRewritten = window.update({ series: this.series, x, y, pixels: readDevicePixels(frame), keepsAll: closed })
+    const { x = frame.x, y = frame.y, closed = false, curve = 'linear' } = options
+    const { series } = this
+    const pixels = readDevicePixels(frame)
 
-    if (isRewritten || closed !== this.isClosed) mesh.writeLine(window.points, window.count, closed)
+    if (window.update({ series, x, y, pixels, keepsAll: closed }) || this.isStale) {
+      const drawn = { points: window.points, count: window.count, bases: null }
+      const { points, count } = series.sorted ? this.curvePoints.bend(drawn, curve, pixels) : drawn
 
-    this.isClosed = closed
+      mesh.writeLine(points, count, closed)
+      this.isStale = false
+    }
+
     mesh.setStyle(options, frame)
     applyFrame(mesh, frame, { x, y, originX: window.originX, originY: window.originY })
     if (options.dash !== undefined) mesh.writeDistances()
@@ -58,7 +64,7 @@ export class LineMark extends Mark<LineMarkOptions> {
     this.mesh.dispose()
   }
 
-  protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.series, this.options.x, this.options.y]
+  protected override optionsChanged(): void {
+    this.isStale = true
   }
 }

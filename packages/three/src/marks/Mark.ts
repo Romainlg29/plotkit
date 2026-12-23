@@ -1,4 +1,4 @@
-import type { AxisView, Cursor } from '@plotkit/core'
+import { AxisView, type Cursor, type Domain } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
@@ -14,6 +14,15 @@ export interface MarkHost {
   readonly cursor: Cursor
   /** Asks for the plot to be drawn again, with this mark updated, or every one of them when none is given. */
   invalidate(mark?: Mark): void
+}
+
+/** What a mark draws, for axes without a domain of their own. Null, or left out, for an axis it says nothing about. */
+export interface MarkExtent {
+  readonly x?: Domain | null
+  readonly y?: Domain | null
+  /** Room to leave past the ends, as a fraction of the range; none past a 0. Default: 0 for x, 0.05 for y. */
+  readonly xPadding?: number
+  readonly yPadding?: number
 }
 
 /** Options every mark takes. */
@@ -68,6 +77,18 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
 
   /** Raises the plot's automatic margin to what the mark needs outside its area. Only axes do. */
   measure(_frame: PlotFrame, _margin: PlotMargin): void {}
+
+  /** What it draws, for axes without a domain of their own. Null for a mark that only follows them, as an axis or a grid. */
+  readExtent(): MarkExtent | null {
+    return null
+  }
+
+  /** The views it is placed by, where they are not the plot's. */
+  get views(): { readonly x: AxisView | undefined; readonly y: AxisView | undefined } {
+    const { x, y } = this.options as { x?: unknown; y?: unknown }
+
+    return { x: x instanceof AxisView ? x : undefined, y: y instanceof AxisView ? y : undefined }
+  }
 
   /** What this mark follows: it is drawn again when any of them changes. */
   protected listSources(): readonly (Subscribable | undefined)[] {

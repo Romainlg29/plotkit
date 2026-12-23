@@ -27,7 +27,7 @@ pnpm dev     # the playground on http://localhost:5173
 pnpm --filter docs dev   # the docs on http://localhost:3000
 ```
 
-The playground runs on the libraries' source: `/` is the React gallery, `/vanilla.html` the three.js one.
+The playground runs on the libraries' source: `/` shows every example with its code, `/vanilla.html` the scenes of the browser checks.
 `/?example=millions` streams a million samples a second and shows the frame rate; `&points=` and `&rate=` change how many.
 
 ## Run the checks

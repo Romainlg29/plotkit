@@ -6,11 +6,11 @@ import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readDevicePixels } from './frameSize.js'
-import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { type SampleColors, writeColors } from './pointColors.js'
 
 /** The shape drawn at each sample. */
-export type ScatterSymbol = 'circle' | 'square' | 'diamond'
+export type ScatterSymbol = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'dash'
 
 /** The options of a `ScatterMark`. */
 export interface ScatterMarkOptions extends ViewedMarkOptions {
@@ -34,7 +34,7 @@ export interface ScatterMarkOptions extends ViewedMarkOptions {
   strokeWidth?: number
 }
 
-const SYMBOLS = { circle: 0, square: 1, diamond: 2 } as const
+const SYMBOLS = { circle: 0, square: 1, diamond: 2, triangle: 3, cross: 4, dash: 5 } as const
 
 /**
  * A symbol at each sample. Panning and zooming move them on the GPU, and a stream sends it only the samples appended, so a
@@ -71,6 +71,11 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   /** The samples drawn. */
   get series(): SampleSeries {
     return toSampleSeries(this.options.data)
+  }
+
+  override readExtent(): MarkExtent {
+    // Room for the symbols at the edges
+    return { x: this.series.readXRange(), y: this.series.readYRange(), xPadding: 0.03 }
   }
 
   override update(frame: PlotFrame): void {

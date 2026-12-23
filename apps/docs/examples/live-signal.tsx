@@ -58,7 +58,7 @@ export default function LiveSignal() {
   return (
     <>
       <PlotCanvas label="A live signal">
-        <Plot x={time} y={[-1.2, 1.2]} gestures="none">
+        <Plot x={time} y={[-1.2, 1.2]} interactive={false}>
           <Grid />
           <Line data={signal} stroke="var(--series-1)" />
           <Axis edge="bottom" title="Time (s)" />

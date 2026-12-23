@@ -20,15 +20,19 @@ const usePlotEvent = (
   handler: ((event: PlotPointerEvent) => void) | undefined,
 ): void => {
   const handle = useEffectEvent((event: PlotPointerEvent) => handler?.(event))
+  const isHandled = handler !== undefined
 
   useLayoutEffect(() => {
+    // A plot that listens for a press keeps fingers from scrolling the page
+    if (!isHandled) return
+
     // A new function: listeners are told apart by identity
     const listener = (event: PlotPointerEvent): void => handle(event)
 
     plot.addEventListener(type, listener)
 
     return () => plot.removeEventListener(type, listener)
-  }, [plot, type])
+  }, [plot, type, isHandled])
 }
 
 /**

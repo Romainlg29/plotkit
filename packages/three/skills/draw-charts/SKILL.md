@@ -1,71 +1,133 @@
 ---
 name: draw-charts
 description: >
-  Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, heatmap, polar or
-  spectrum charts, several plots on one canvas, thresholds and bands, crosshairs and tooltips, dragging a handle, a chart
-  inside a 3D scene, saving a picture, or a page with many fast charts.
+  Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, stacked, pie,
+  candlestick, box plot, histogram, heatmap, contour or polar charts, zoom and pan bound to keys, several plots on one
+  canvas, crosshairs and tooltips, dragging a handle, a chart inside a 3D scene, or a page with many fast charts.
 metadata:
-  purpose: 'Documents @plotkit/three: Plot, PlotCanvas, the marks, pointer events and drawing in a scene.'
+  purpose: 'Documents @plotkit/three: Chart, Plot, PlotCanvas, the marks, interactions, pointer events and drawing in a scene.'
   type: framework
   framework: 'three'
   library: '@plotkit/three'
   library_version: '0.0.0'
 sources:
+  - 'Romainlg29/plotkit:packages/three/src/Chart.ts'
   - 'Romainlg29/plotkit:packages/three/src/Plot.ts'
   - 'Romainlg29/plotkit:packages/three/src/PlotCanvas.ts'
   - 'Romainlg29/plotkit:packages/three/src/PlotEvents.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/Mark.ts'
-  - 'Romainlg29/plotkit:apps/playground/src/scenes/vanilla.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/BarMark.ts'
+  - 'Romainlg29/plotkit:packages/core/src/interactions/defaults.ts'
+  - 'Romainlg29/plotkit:apps/playground/src/scenes/charts.ts'
 requires:
   - '@plotkit/core#views-and-data'
 ---
 
 # Draw charts with three.js
 
-A chart is a `PlotCanvas` that holds `Plot`s that hold marks. For data and axes, read `@plotkit/core#views-and-data`.
+A chart is marks in a plot. For data and axes, read `@plotkit/core#views-and-data`.
 
 ## Setup
 
 ```ts
-import { AxisMark, CrosshairMark, GridMark, LineMark, Plot, PlotCanvas } from '@plotkit/three'
+import { AxesMark, Chart, CrosshairMark, LineMark } from '@plotkit/three'
 
 declare const values: Float32Array
-const plot = new Plot({ x: [0, values.length - 1], y: [0, 100] })
+// The container needs a height of its own
+export const chart = new Chart({ container: document.querySelector<HTMLElement>('#chart')!, label: 'Load' })
 
-plot.add(
-  new GridMark(),
+chart.add(
+  new AxesMark({ x: 'Time (s)', y: { title: 'Load', format: value => `${value}%` } }),
   new LineMark({ data: values, stroke: 'var(--accent, #257de0)', width: 2 }),
-  new AxisMark({ edge: 'bottom', title: 'Time (s)' }),
-  new AxisMark({ edge: 'left', format: value => `${value}%` }),
   new CrosshairMark({ lines: 'x' }),
 )
-
-// The container needs a height of its own
-export const canvas = new PlotCanvas({ container: document.querySelector<HTMLElement>('#chart')!, label: 'Load' })
-canvas.add(plot)
 ```
 
-The canvas follows its container's size, `color` and `font-family`, and draws when something changes. Never write a render loop
-for it. Call `canvas.dispose()` when the chart goes away.
+The axes fit what the marks draw. Give `x` or `y` to set one: `y: [0, 100]`, names in a row (`x: ['Mon', 'Tue']`), the options
+of a view (`{ domain, scale }`) or an `AxisView`. The chart follows its container's size, `color` and `font-family`, and draws
+when something changes. Never write a render loop for it. Call `chart.dispose()` when it goes away.
+
+`Chart` is a `PlotCanvas` (`chart.canvas`) with one `Plot` (`chart.plot`). Make them yourself for several plots on one canvas.
 
 ## Marks
 
 | Mark | Draws |
 | --- | --- |
-| `LineMark` | A line; `closed` for an outline, `dash: [6, 4]` |
-| `AreaMark` | From samples down to `base`; `baseOpacity: 0` fades it |
-| `ScatterMark` | A symbol per sample, with `sizes` and `fills` per sample; `findAt` tells which is under the pointer |
-| `BarMark` | A bar per sample; `offset` and `barWidth` for groups |
-| `HeatmapMark` | A `GridData` as colours; `readValue` reads one |
+| `LineMark` | A line; `curve: 'smooth'` or `'step'`, `closed` for an outline, `dash: [6, 4]` |
+| `AreaMark` | From samples to `base`; a list as `base` makes a band; `baseOpacity: 0` fades it |
+| `ScatterMark` | A `symbol` per sample, with `sizes` and `fills` per sample; `findAt` tells which is under the pointer |
+| `BarMark` | A bar per sample; see [Bars](#bars) |
+| `PieMark` | Parts of a whole, in a polar plot |
+| `HeatmapMark`, `ContourMark` | A `GridData` as colours, and lines of equal value |
+| `CandlestickMark`, `BoxPlotMark`, `ErrorBarMark` | Prices, spreads of raw values, margins of error |
+| `SegmentMark` | Separate lines, each from a point to another |
 | `BandMark`, `RuleMark` | A shaded range, a line at one value |
 | `PolygonMark` | A filled shape |
 | `LabelMark` | Texts at values |
-| `GridMark`, `AxisMark`, `PolarAxisMark`, `CrosshairMark` | What frames the data |
+| `AxesMark` | A grid, an axis at the bottom and one on the left. Add it first |
+| `GridMark`, `AxisMark`, `PolarAxisMark`, `CrosshairMark` | The same one by one, and the others that frame the data |
 
 Marks paint in the order they are added; `layer` overrides it. Change one with `mark.setOptions({ stroke: 'tomato' })`, take it away
-with `plot.remove(mark)` then `mark.dispose()`.
+with `chart.remove(mark)` then `mark.dispose()`.
 
 ## Core patterns
+
+### Zoom, pan and keys
+
+Without any interaction, dragging pans, the wheel and two fingers zoom, and a double click resets; over an axis, only that axis
+moves. Adding interactions replaces these. Each is an object from `@plotkit/core`:
+
+```ts
+import { createDefaultInteractions, DragSelect, DragZoom, KeyPan, KeyReset, KeyZoom, WheelZoom } from '@plotkit/core'
+import type { Chart } from '@plotkit/three'
+
+declare const chart: Chart
+chart.add(
+  // Held while the wheel turns or the pointer drags
+  new WheelZoom({ axes: 'x', keys: ['Shift', 'z'] }),
+  new DragZoom({ keys: 'Control+Shift' }),
+  new DragSelect({ axes: 'x', button: 'right', onSelect: ({ x }) => console.log(x) }),
+  // Pressed, with the pointer over the chart or the focus on it
+  new KeyZoom({ zoomIn: 'i', zoomOut: 'o' }),
+  new KeyPan({ left: 'a', right: 'd' }),
+  new KeyReset({ press: 'r' }),
+)
+
+declare const other: Chart
+// The default ones, with a plain wheel left to the page
+other.add(...createDefaultInteractions({ axes: 'x', wheelKeys: 'Mod' }), new KeyZoom())
+```
+
+Keys are names of `KeyboardEvent.key`, `'Space'`, or `'Mod'` for Control or Command. An interaction whose keys are held goes before
+one that needs none. `interactive: false` turns everything off. For a button on the page, call `plot.zoomBy(2)` and
+`plot.resetView()`. For another gesture, extend `Interaction`.
+
+### Bars
+
+```ts
+import { createHistogram, stackLayers } from '@plotkit/core'
+import { BarMark, Plot } from '@plotkit/three'
+
+const names = ['Mon', 'Tue', 'Wed']
+export const grouped = new Plot({ x: names }).add(
+  new BarMark({ data: [3, 5, 2], barWidth: 0.36, offset: -0.2, fill: 'teal' }),
+  new BarMark({ data: [4, 1, 6], barWidth: 0.36, offset: 0.2, fill: 'tomato' }),
+)
+
+const colors = ['teal', 'tomato']
+export const stacked = new Plot({ x: names }).add(
+  ...stackLayers([[3, 5, 2], [4, 1, 6]]).map((layer, i) => new BarMark({ ...layer, fill: colors[i]!, gap: 2 })),
+)
+
+// On their side, from one value to another: a timeline
+export const across = new Plot({ y: names }).add(new BarMark({ data: [8, 9, 12], base: [2, 5, 7], direction: 'across', cornerRadius: 4, roundedCorners: 'all' }))
+
+declare const values: Float32Array
+const histogram = createHistogram(values)
+export const counts = new Plot().add(new BarMark({ data: histogram, barWidth: histogram.binWidth, gap: 1 }))
+```
+
+In a polar plot a bar is a piece of a ring: the same options draw a wind rose.
 
 ### Several plots on one canvas
 
@@ -96,6 +158,8 @@ declare const data: { x: number[]; y: number[] }
 export const plot = new Plot({ x: [0, 360], y: [0, 50], projection: { startDegrees: 0, sweepDegrees: 360, innerRadius: 0.1 } })
 plot.add(new GridMark(), new LineMark({ data, closed: true }), new PolarAxisMark())
 ```
+
+`projection: 'polar'` takes the defaults. Names around the circle, `x: ['Speed', 'Range', 'Price']`, make a radar chart.
 
 ### A readout, and a handle to drag
 
@@ -154,21 +218,17 @@ export const render = (): void => {
 }
 ```
 
-### Gestures
-
-Dragging pans, the wheel and two fingers zoom, a double-click resets; over an axis, only that axis moves. Set
-`gestures: { pan: 'x', zoom: 'x', wheel: 'with-control' }` to change it, or `gestures: 'none'`.
-
 ## Common mistakes
 
 - **A container without a height.** The canvas is laid over it and does not hold it open: nothing shows.
 - **A `WebGLRenderer` in a scene of your own.** The marks are node materials: use `WebGPURenderer`.
 - **One canvas for a whole page of charts, to save contexts.** Not needed: every `PlotCanvas` shares one device.
+- **One interaction added, and the drag no longer pans.** Yours replaced the default ones: add `createDefaultInteractions()` too.
 - **A new mark for each update.** Append to its series, or call `setOptions`.
 - **A second y axis on the wrong scale.** Give the mark and its `AxisMark` the same view: `new LineMark({ data, y: second })` and
   `new AxisMark({ edge: 'right', view: second })`.
 
 ## Completion
 
-Check that `canvas.backend` is not null after the first frames, that the chart fills its container at two sizes, and that
-`canvas.dispose()` runs when it goes away.
+Check that `chart.canvas.backend` is not null after the first frames, that the chart fills its container at two sizes, and that
+`chart.dispose()` runs when it goes away.

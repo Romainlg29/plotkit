@@ -1,4 +1,4 @@
-import { AxisView, Cursor, type AxisViewOptions } from '@plotkit/core'
+import { AxisView, type AxisViewOptions, Cursor, type SampleData, toSampleSeries } from '@plotkit/core'
 import { use, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 import { PlotContext } from './contexts.js'
@@ -6,8 +6,8 @@ import { useInstance } from './useInstance.js'
 import { isSameOption } from './changedOptions.js'
 
 /**
- * A view to share between plots, which then pan and zoom together. A new domain keeps the reader's zoom; the other options
- * are read once.
+ * A view to share between plots, which then pan and zoom together. Without a domain it fits what all of them draw. A new
+ * domain keeps the reader's zoom; the other options are read once.
  *
  * @example
  * ```tsx
@@ -15,7 +15,7 @@ import { isSameOption } from './changedOptions.js'
  * const useTimeline = (seconds: number) => useAxisView({ domain: [0, seconds], maximumZoom: 1000 })
  * ```
  */
-export const useAxisView = (options: AxisViewOptions): AxisView => {
+export const useAxisView = (options: AxisViewOptions = {}): AxisView => {
   const view = useInstance(() => new AxisView(options), [])
   const { domain } = options
   const applied = useRef(domain)
@@ -24,7 +24,7 @@ export const useAxisView = (options: AxisViewOptions): AxisView => {
     if (isSameOption(applied.current, domain)) return
 
     applied.current = domain
-    view.setDomain(domain)
+    if (domain !== undefined) view.setDomain(domain)
   })
 
   return view
@@ -95,4 +95,33 @@ export const useCursorValue = (cursor?: Cursor): CursorValue => {
   useSyncExternalStore(source.subscribe, source.getVersion, IDLE_CURSOR.getVersion)
 
   return source.active ? { x: source.x, y: source.y } : null
+}
+
+/** The sample closest to the pointer; null when the reader does not point, or there is none. */
+export type NearestSample = { readonly x: number; readonly y: number; readonly index: number } | null
+
+/**
+ * The sample whose x is closest to the pointer's, for a tooltip: `index` finds the row it came from. It renders again when
+ * the pointer moves: keep it small. Without `cursor`, it follows the one of the plot around it.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Line, Tooltip, useNearestSample } from '@plotkit/react'
+ * const loads = [2, 8, 3, 9]
+ * const Readout = () => {
+ *   const sample = useNearestSample(loads)
+ *   return sample === null ? null : <span>{sample.y} kW at {sample.x} h</span>
+ * }
+ * const chart = <Chart><Line data={loads} /><Tooltip><Readout /></Tooltip></Chart>
+ * ```
+ */
+export const useNearestSample = (data: SampleData, cursor?: Cursor): NearestSample => {
+  const value = useCursorValue(cursor)
+
+  if (value === null) return null
+
+  const series = toSampleSeries(data)
+  const index = series.findNearest(value.x)
+
+  return index === null ? null : { x: series.getX(index), y: series.getY(index), index }
 }

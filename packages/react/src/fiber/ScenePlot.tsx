@@ -9,7 +9,7 @@ import { usePlotInstance } from '../usePlotInstance.js'
 
 /** The props of `<ScenePlot>`. */
 export interface ScenePlotProps
-  extends Omit<PlotOptions, 'region' | 'gestures'>, Pick<ThreeElements['group'], 'position' | 'rotation' | 'scale' | 'quaternion'> {
+  extends Omit<PlotOptions, 'region' | 'interactive'>, Pick<ThreeElements['group'], 'position' | 'rotation' | 'scale' | 'quaternion'> {
   /** In pixels, which are the plot's units: scale it to the scene's. */
   width: number
   height: number

@@ -1,4 +1,4 @@
-import { Area, Axis, Band, Grid, Label, Plot, PlotCanvas, Rule } from '@plotkit/react'
+import { Area, Axis, Band, DefaultInteractions, Grid, Label, Plot, PlotCanvas, Rule } from '@plotkit/react'
 import type { PlotPointerEvent } from '@plotkit/three'
 import { useRef, useState } from 'react'
 
@@ -23,7 +23,6 @@ export default function DragALimit() {
       <Plot
         x={[0, 168]}
         y={[0, 100]}
-        gestures={{ wheel: 'with-control' }}
         onPointerDown={grab}
         onPointerMove={({ y }) => isDragging.current && setLimit(Math.min(100, Math.max(0, y)))}
         onPointerUp={() => (isDragging.current = false)}
@@ -35,6 +34,7 @@ export default function DragALimit() {
         <Label text={`Limit: ${limit.toFixed(0)} %`} x={2} y={limit} offset={[0, -10]} align="left" weight={600} />
         <Axis edge="bottom" title="Hour of the week" />
         <Axis edge="left" format={value => `${value} %`} />
+        <DefaultInteractions wheelKeys="Mod" />
       </Plot>
     </PlotCanvas>
   )

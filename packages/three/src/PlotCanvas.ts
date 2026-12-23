@@ -66,7 +66,7 @@ export class PlotCanvas {
     // Made late, so that a server can render the page around it
     if (this.canvas === null) {
       this.canvas = document.createElement('canvas')
-      this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none'
+      this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
       this.canvas.setAttribute('role', 'img')
       this.setLabel(this.label)
     }
@@ -104,7 +104,7 @@ export class PlotCanvas {
     // A window moved to a screen with other pixels keeps its size
     globalThis.addEventListener('resize', this.onResize)
     visibility.observe(container)
-    this.pointer = new PlotPointer({ element: this.element, findPlot: this.findPlot })
+    this.pointer = new PlotPointer({ element: this.element, listPlots: this.listPlots, findPlot: this.findPlot })
     this.detachContainer = () => {
       sizes.disconnect()
       globalThis.removeEventListener('resize', this.onResize)
@@ -205,6 +205,7 @@ export class PlotCanvas {
 
     // Before the marks update: this moves crosshairs
     this.pointer?.refresh()
+    this.pointer?.adaptElement()
     cancelFrame(this)
     this.needsRender = false
     for (const plot of this.plots.keys()) plot.prepare(renderer.renderer)
@@ -290,6 +291,13 @@ export class PlotCanvas {
 
     return { left: startX, top: startY, width: snap((left + width) * this.width) - startX, height: snap((top + height) * this.height) - startY }
   }
+
+  protected readonly listPlots = (): { plot: Plot; left: number; top: number }[] =>
+    [...this.plots.keys()].reverse().map(plot => {
+      const { left, top } = this.readBox(plot)
+
+      return { plot, left, top }
+    })
 
   protected readonly findPlot = (x: number, y: number): { plot: Plot; left: number; top: number } | null => {
     for (const plot of [...this.plots.keys()].reverse()) {

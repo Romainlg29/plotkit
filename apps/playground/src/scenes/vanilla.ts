@@ -1,4 +1,4 @@
-import { AxisView, createTimeScale, GridData, inferno, logarithmicScale, SampleSeries, viridis } from '@plotkit/core'
+import { AxisView, createDefaultInteractions, createTimeScale, GridData, inferno, logarithmicScale, SampleSeries, viridis } from '@plotkit/core'
 import {
   AreaMark,
   AxisMark,
@@ -17,12 +17,12 @@ import {
   ScatterMark,
 } from '@plotkit/three'
 
+import { chartScenes } from './charts.ts'
 import { LollipopMark, RingMark } from './customMarks.ts'
 import { createClusters, createField, createSignal } from './data.ts'
 
 export interface VanillaScene {
   title: string
-  description: string
   build(canvas: PlotCanvas, colors: readonly [string, string, string]): void
 }
 
@@ -33,12 +33,12 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'line',
     {
       title: 'A million samples',
-      description: 'Drag to pan, wheel to zoom, double-click to reset.',
       build(canvas, [first]) {
         const series = new SampleSeries({ y: createSignal(1_000_000), start: 0, step: 0.001 })
-        const plot = new Plot({ x: [0, 1000], y: [-1.5, 2.5], gestures: { zoom: 'x', pan: 'x' } })
+        const plot = new Plot({ x: [0, 1000], y: [-1.5, 2.5] })
 
         plot.add(
+          ...createDefaultInteractions({ axes: 'x' }),
           new GridMark(),
           new LineMark({ data: series, stroke: first }),
           new AxisMark({ edge: 'bottom', title: 'Time (s)' }),
@@ -53,7 +53,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'area',
     {
       title: 'Area, threshold and time',
-      description: 'A time axis, a shaded range and a dashed limit.',
       build(canvas, [first, second]) {
         const start = Date.UTC(2026, 2, 1)
         const x = Array.from({ length: 145 }, (_value, i) => start + (i * HOUR) / 6)
@@ -78,7 +77,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'scatter',
     {
       title: 'Fifty thousand points',
-      description: 'Each point keeps its size at every zoom.',
       build(canvas, [first, , third]) {
         const plot = new Plot({ x: [0, 100], y: [0, 100] })
 
@@ -97,7 +95,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'stream',
     {
       title: 'A stream of points',
-      description: 'Appended to while it is drawn: only the new points go to the GPU.',
       build(canvas, [first, second]) {
         const points = createClusters(20_000)
         const size = 8192
@@ -123,10 +120,9 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'bars',
     {
       title: 'Bars on a logarithmic scale',
-      description: 'Side by side, with rounded corners.',
       build(canvas, [first, second]) {
         const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-        const plot = new Plot({ x: [-0.5, 6.5], y: { domain: [1, 10_000], scale: logarithmicScale }, gestures: 'none' })
+        const plot = new Plot({ x: [-0.5, 6.5], y: { domain: [1, 10_000], scale: logarithmicScale }, interactive: false })
 
         plot.add(
           new GridMark({ lines: 'y' }),
@@ -143,7 +139,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'heatmap',
     {
       title: 'Heatmap',
-      description: 'A 256 by 128 grid in one rectangle.',
       build(canvas) {
         const plot = new Plot({ x: [0, 10], y: [0, 5] })
         const data = new GridData({ columns: 256, rows: 128, values: createField(256, 128) })
@@ -161,7 +156,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'polar',
     {
       title: 'Polar',
-      description: 'The same marks around a centre.',
       build(canvas, [first, second, third]) {
         const angles = Array.from({ length: 361 }, (_value, i) => i)
         const lobe = (center: number, width: number) => angles.map(angle => 6 + 40 * Math.exp(-((((angle - center + 540) % 360) - 180) ** 2) / width))
@@ -190,7 +184,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'shapes',
     {
       title: 'Shapes and labels',
-      description: 'Equal units, polygons, separate line pieces and other scripts.',
       build(canvas, [first, second, third]) {
         const plot = new Plot({ x: [0, 20], y: [0, 10], aspect: 1 })
         const star = Array.from({ length: 10 }, (_value, i): [number, number] => {
@@ -224,7 +217,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'custom',
     {
       title: 'Marks of your own',
-      description: 'One made of others, one with its own shader.',
       build(canvas, [first, second]) {
         const plot = new Plot({ x: [0, 10], y: [0, 10] })
 
@@ -243,7 +235,6 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     'shared',
     {
       title: 'Two plots, one view',
-      description: 'Regions of one canvas that share their x view and cursor.',
       build(canvas, [first, second]) {
         const x = new AxisView({ domain: [0, 100] })
         const top = new Plot({ x, y: [-1.5, 2.5], region: { height: 0.5 }, margin: { left: 48, right: 16 } })
@@ -266,4 +257,5 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
       },
     },
   ],
+  ...chartScenes,
 ])

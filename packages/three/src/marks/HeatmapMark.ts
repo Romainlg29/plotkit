@@ -7,17 +7,17 @@ import { applyFrame } from '../nodes/applyFrame.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
-import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 
 /** The options of a `HeatmapMark`. */
 export interface HeatmapMarkOptions extends ViewedMarkOptions {
   data: GridData
-  /** The x from the left edge of the first column to the right edge of the last. */
-  xRange: Domain
-  /** The y from the bottom edge of the first row to the top edge of the last. */
-  yRange: Domain
-  /** The values of the ramp's first and last colours. Values outside take the nearest one. */
-  valueRange: Domain
+  /** The x from the left edge of the first column to the right edge of the last. Default: a unit each. */
+  xRange?: Domain
+  /** The y from the bottom edge of the first row to the top edge of the last. Default: a unit each. */
+  yRange?: Domain
+  /** The values of the ramp's first and last colours. Values outside take the nearest one. Default: the lowest and highest. */
+  valueRange?: Domain
   /** Default: `viridis`. */
   ramp?: ColorRamp
   /** `'linear'` blends between cells. Default: `'nearest'`. */
@@ -67,8 +67,22 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
     this.mesh.onBeforeRender = renderer => this.sendRows(renderer as unknown as Renderer)
   }
 
+  protected get xRange(): Domain {
+    return this.options.xRange ?? [0, this.options.data.columns]
+  }
+
+  protected get yRange(): Domain {
+    return this.options.yRange ?? [0, this.options.data.rows]
+  }
+
+  override readExtent(): MarkExtent {
+    return { x: this.xRange, y: this.yRange, yPadding: 0 }
+  }
+
   override update(frame: PlotFrame): void {
-    const { data, xRange, yRange, valueRange, ramp = viridis, interpolation = 'nearest', opacity = 1, x = frame.x, y = frame.y } = this.options
+    const { data, ramp = viridis, interpolation = 'nearest', opacity = 1, x = frame.x, y = frame.y } = this.options
+    const { xRange, yRange } = this
+    const valueRange = this.options.valueRange ?? data.readRange() ?? [0, 1]
 
     if (data !== this.textureData) this.replaceTexture(data)
     else if (data.version !== this.textureVersion) {
@@ -85,14 +99,15 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
 
     applyFrame(this.mesh, frame, { x, y, originX: xRange[0], originY: yRange[0] })
     this.mesh.style.set(data.columns / (xRange[1] - xRange[0]), 0, data.rows / (yRange[1] - yRange[0]), 0)
-    this.mesh.detail.set(valueRange[0], 1 / (valueRange[1] - valueRange[0]), 0, 0)
+    this.mesh.detail.set(valueRange[0], 1 / (valueRange[1] - valueRange[0] || 1), 0, 0)
     this.mesh.paint.setW(opacity)
     this.program.grid.set(data.columns, data.rows, data.firstRow, interpolation === 'linear' ? 1 : 0)
   }
 
   /** The value of the cell at an x and a y; NaN when it is empty or outside. */
   readValue(x: number, y: number): number {
-    const { data, xRange, yRange } = this.options
+    const { data } = this.options
+    const { xRange, yRange } = this
 
     return data.getValue(
       Math.floor(((x - xRange[0]) / (xRange[1] - xRange[0])) * data.columns),

@@ -1,7 +1,14 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 
 import { Plot } from '../src/Plot.js'
 import { PlotPointer } from '../src/PlotPointer.js'
+
+const pointers: PlotPointer[] = []
+
+// Test files share a page, and a pointer left on it would take the keys of the next file
+afterEach(() => {
+  for (const pointer of pointers.splice(0)) pointer.dispose()
+})
 
 const createPointer = () => {
   const element = document.createElement('div')
@@ -9,7 +16,13 @@ const createPointer = () => {
 
   plot.setSize(100, 100)
   plot.prepare()
-  const pointer = new PlotPointer({ element, findPlot: (x, y) => (x >= 0 && x < 100 && y >= 0 && y < 100 ? { plot, left: 0, top: 0 } : null) })
+  const pointer = new PlotPointer({
+    element,
+    listPlots: () => [{ plot, left: 0, top: 0 }],
+    findPlot: (x, y) => (x >= 0 && x < 100 && y >= 0 && y < 100 ? { plot, left: 0, top: 0 } : null),
+  })
+
+  pointers.push(pointer)
   const send = (type: string, offsetX: number, offsetY: number): void => {
     const event = new MouseEvent(type)
 

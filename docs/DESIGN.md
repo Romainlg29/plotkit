@@ -13,9 +13,27 @@ would only slow down. `@plotkit/react/fiber` is a separate entry for a plot insi
 
 ## A view is an object, and sharing it is the synchronisation
 
-`AxisView` holds which part of an axis is on screen. Plots, marks and gestures all read or move the same instance. Two plots
+`AxisView` holds which part of an axis is on screen. Plots, marks and interactions all read or move the same instance. Two plots
 that pan together are two plots given one view: no group identifiers, events or context. `Cursor` does the same for what the
 reader points at.
+
+A view without a domain fits what is drawn in it. Each plot tells it the extent of its own marks, so a view shared by two plots
+fits both, and a plot that goes away takes its part back. Marks keep the range of a series until the series changes, and a mark
+that has no data of its own (an axis, a limit) says nothing.
+
+## Interactions are objects, like marks
+
+What the reader can do is a list of `Interaction`s on the plot, not an option of it: `WheelZoom`, `DragPan`, `KeyReset`. Each names
+its keys, button and axes, so binding a key needs no code in the library, and an app's own gesture is one more class. One
+`InteractionController` per canvas hears the events and gives each to the first interaction that takes it, those that need the
+most held keys first: Shift and the wheel can zoom one axis while the wheel alone zooms both.
+
+Interactions hold no plot. They get an `InteractionArea`, the views and the place of the plot on screen, so one can serve several
+plots, and the default ones are a single list for the page. Adding any replaces the default ones: a mix would leave the reader
+of the code guessing what else a plot does.
+
+Keys go to the plot under the pointer, then to the one with the focus, and never while a field has it. `touch-action` is worked out
+from the interactions, so a finger still scrolls the page in the directions that no chart uses.
 
 ## What a frame does
 
@@ -50,6 +68,12 @@ your own, whose renderer does convert, the same shaders write linear light (`Plo
 **Lines without joints.** A segment is a quad, and its fragments measure their distance to it. Where two segments overlap, the
 closer one paints the pixel, so a see-through line has no dark dots. Two segments can compute the same distance slightly
 differently; a margin of a tenth of a pixel keeps both from giving the pixel up, which showed as holes in dense lines.
+
+**Marks made of marks.** Candlesticks, box plots and error bars are `CompositeMark`s: bars, segments and symbols that exist
+already, so they add no shader and no pipeline. Caps are a symbol of the scatter, and keep their size at any zoom.
+
+**Curves.** A smooth or stepped line has its extra points added on the CPU after the samples in view are chosen, and only when there
+are fewer samples than pixels. The curve is monotone (Steffen's): it never goes past the samples.
 
 **Text.** The browser draws each glyph once, at the exact size it is shown at, into one atlas for the page. Any CSS font
 works, nothing is downloaded, and scripts whose letters join are drawn whole.

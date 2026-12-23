@@ -1,6 +1,6 @@
 # @plotkit/core
 
-Scales, views, data and gestures for GPU charts, with no renderer and no framework. [`@plotkit/three`](https://www.npmjs.com/package/@plotkit/three) and [`@plotkit/react`](https://www.npmjs.com/package/@plotkit/react) draw with it.
+Scales, views, data and interactions for GPU charts, with no renderer and no framework. [`@plotkit/three`](https://www.npmjs.com/package/@plotkit/three) and [`@plotkit/react`](https://www.npmjs.com/package/@plotkit/react) draw with it.
 
 ```sh
 npm i @plotkit/core@beta

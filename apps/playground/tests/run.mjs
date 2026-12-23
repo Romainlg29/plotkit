@@ -15,7 +15,28 @@ const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '-
 const RESULTS = fileURLToPath(new URL('../test-results/', import.meta.url))
 const BLUE = [37, 125, 224]
 const ORANGE = [244, 114, 48]
-const SCENES = ['line', 'area', 'scatter', 'bars', 'heatmap', 'polar', 'shapes', 'custom', 'shared']
+const SCENES = [
+  'line',
+  'area',
+  'scatter',
+  'bars',
+  'heatmap',
+  'polar',
+  'shapes',
+  'custom',
+  'shared',
+  'curves',
+  'stacked',
+  'across',
+  'pie',
+  'rose',
+  'statistics',
+  'candles',
+  'contours',
+  'symbols',
+]
+/** Scenes whose colours are a ramp's. */
+const RAMP_SCENES = new Set(['heatmap', 'contours'])
 /** Both backends run the same shaders: more than this apart, as a mean per channel out of 255, is a bug in one. */
 const LARGEST_DIFFERENCE = 1.5
 
@@ -93,7 +114,7 @@ for (const name of SCENES) {
 
     difference /= first.length
     check(difference < LARGEST_DIFFERENCE, `${name}: WebGPU and WebGL2 differ by ${difference.toFixed(2)}`)
-    if (name !== 'heatmap') check(countColor(first, BLUE) > 100, `${name}: hardly any blue`)
+    if (!RAMP_SCENES.has(name)) check(countColor(first, BLUE) > 100, `${name}: hardly any blue`)
   })
 }
 
@@ -116,6 +137,48 @@ checks.set('gestures', async page => {
   check(panned[0] < zoomed[0] && Math.abs(panned[1] - panned[0] - (zoomed[1] - zoomed[0])) < 1e-6, `a drag did not pan: ${zoomed} to ${panned}`)
   await page.mouse.dblclick(...middle)
   check((await readView(page)).join() === '0,1000', 'a double-click did not reset')
+})
+
+checks.set('keys', async page => {
+  await openScene(page, 'keys', 'webgpu')
+  const box = await page.locator('.chart').boundingBox()
+  const middle = [box.x + box.width / 2, box.y + box.height / 2]
+  const readSpan = async () => {
+    const [start, end] = await readView(page)
+
+    return end - start
+  }
+
+  await page.mouse.move(...middle)
+  await page.mouse.wheel(0, -500)
+  await page.waitForTimeout(100)
+  check((await readSpan()) === 6, 'the wheel zoomed without its key')
+  await page.keyboard.down('z')
+  await page.mouse.wheel(0, -500)
+  await page.waitForTimeout(100)
+  await page.keyboard.up('z')
+  const zoomed = await readSpan()
+
+  check(zoomed < 4, `the wheel did not zoom with its key held: ${zoomed}`)
+  await page.keyboard.press('i')
+  check((await readSpan()) < zoomed, 'the key did not zoom')
+  await page.keyboard.press('r')
+  check((await readSpan()) === 6, 'the key did not reset')
+  await page.keyboard.down('Shift')
+  await page.mouse.down()
+  await page.mouse.move(middle[0] + 120, middle[1] + 60, { steps: 4 })
+  await page.waitForTimeout(150)
+  // A screenshot would take the pointer away from the drag
+  const picture = await page.evaluate(async () => {
+    const bytes = new Uint8Array(await (await [...canvases.values()][0].toBlob()).arrayBuffer())
+
+    return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''))
+  })
+
+  await writeFile(`${RESULTS}keys-box.png`, Buffer.from(picture, 'base64'))
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
+  check((await readSpan()) < 3, 'the box did not zoom')
 })
 
 checks.set('idle', async page => {
@@ -147,9 +210,9 @@ checks.set('idle', async page => {
 })
 
 checks.set('react-linked', async page => {
-  await page.goto('/?example=linked')
+  await page.goto('/?example=linked&view=chart')
   await page.waitForTimeout(1200)
-  const box = await page.locator('.chart').boundingBox()
+  const box = await page.locator('.chart').first().boundingBox()
 
   await page.mouse.move(box.x + 200, box.y + 60)
   await page.waitForTimeout(200)
@@ -161,7 +224,7 @@ checks.set('react-linked', async page => {
 })
 
 checks.set('react-drag', async page => {
-  await page.goto('/?example=drag')
+  await page.goto('/?example=drag-limit&view=chart')
   await page.waitForTimeout(1200)
   const readRule = async () => {
     const pixels = await photograph(page, 'react-drag')
@@ -207,11 +270,11 @@ checks.set('stream', async page => {
 })
 
 // A software rasteriser cannot keep up with the full million
-for (const name of ['live', 'millions&points=50000&rate=50000', 'spectrogram', 'scene']) {
+for (const name of ['live-signal', 'live-million&points=50000&rate=50000', 'spectrogram', 'scene', 'candlesticks', 'three-keys']) {
   const [example] = name.split('&')
 
   checks.set(`react-${example}`, async page => {
-    await page.goto(`/?example=${name}`)
+    await page.goto(`/?example=${name}&view=chart`)
     await page.waitForTimeout(2000)
     const pixels = await photograph(page, `react-${example}`)
     const colors = new Set()
@@ -221,6 +284,67 @@ for (const name of ['live', 'millions&points=50000&rate=50000', 'spectrogram', '
     check(colors.size > 60, `only ${colors.size} colours: nothing was drawn`)
   })
 }
+
+checks.set('playground', async page => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await page.locator('.card canvas').first().waitFor()
+  await page.getByRole('link', { name: 'Curves', exact: true }).click()
+  const editor = page.getByLabel('The code of the example')
+
+  await editor.waitFor()
+  const readLabel = () => page.locator('.stage canvas').getAttribute('aria-label')
+  const replaceCode = async code => {
+    await editor.click()
+    await page.keyboard.press('Control+a')
+    await page.evaluate(text => navigator.clipboard.writeText(text), code)
+    await page.keyboard.press('Control+v')
+    await page.waitForTimeout(1200)
+  }
+  const code = `import { Chart, Line } from '@plotkit/react'
+export default function Example() { return <Chart label="Mine"><Line data={[1, 2]} /></Chart> }`
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await replaceCode(code)
+  check((await readLabel()) === 'Mine', 'the chart does not follow its code')
+  await replaceCode(`${code} }`)
+  check(await page.getByRole('alert').isVisible(), 'a mistake is not shown')
+  check((await readLabel()) === 'Mine', 'a mistake took the last chart away')
+  await replaceCode(code)
+  await page.getByRole('button', { name: 'Copy link' }).click()
+  await page.getByRole('button', { name: 'Copied' }).waitFor()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+
+  await page.goto('/')
+  await page.goto(link)
+  await page.getByRole('button', { name: 'Run this code' }).waitFor()
+  check((await page.locator('.stage canvas').count()) === 0, 'code from a link ran by itself')
+  await page.getByRole('button', { name: 'Run this code' }).click()
+  await page.waitForTimeout(1000)
+  check((await readLabel()) === 'Mine', 'code from a link did not run')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.waitForTimeout(500)
+  check((await readLabel()) === 'Orders over a week', 'reset did not bring the example back')
+})
+
+/** Every example of the playground draws something and logs nothing. */
+checks.set('examples', async page => {
+  await page.goto('/')
+  const links = await page.locator('.card').evaluateAll(cards => cards.map(card => card.getAttribute('href')))
+
+  check(links.length > 20, `only ${links.length} examples`)
+  for (const link of links.filter(name => !/live-million/.test(name))) {
+    await page.goto(`/${link}&view=chart`)
+    await page.locator('canvas').first().waitFor()
+    await page.waitForTimeout(500)
+    const pixels = await photograph(page, `example-${link.split('=')[1]}`)
+    const colors = new Set()
+
+    for (let i = 0; i < pixels.length; i += 4) colors.add((pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2])
+
+    check(colors.size > 20, `${link}: nothing was drawn`)
+  }
+})
 
 const wanted = process.argv.slice(2)
 const server = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), server: { port: 5199 }, logLevel: 'error' })

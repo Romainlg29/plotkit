@@ -72,6 +72,8 @@ export class SampleSeries {
   protected readonly mask: number
   protected pyramid: EnvelopePyramid | null = null
   protected isPyramidStale = false
+  /** The ranges last read, and of which version: an automatic axis asks at every change. */
+  protected readonly knownRanges = { xVersion: -1, x: null as Domain | null, yVersion: -1, y: null as Domain | null }
   protected readonly listeners = new Set<() => void>()
 
   constructor({ x, y, start = 0, step = 1, capacity }: SampleSeriesOptions) {
@@ -214,6 +216,29 @@ export class SampleSeries {
 
   /** The lowest and highest x, or null without samples. */
   readXRange(): Domain | null {
+    const { knownRanges, version } = this
+
+    if (knownRanges.xVersion !== version) {
+      knownRanges.x = this.findXRange()
+      knownRanges.xVersion = version
+    }
+
+    return knownRanges.x
+  }
+
+  /** The lowest and highest y, or null without samples. */
+  readYRange(): Domain | null {
+    const { knownRanges, version } = this
+
+    if (knownRanges.yVersion !== version) {
+      knownRanges.y = this.findYRange()
+      knownRanges.yVersion = version
+    }
+
+    return knownRanges.y
+  }
+
+  protected findXRange(): Domain | null {
     if (this.length === 0) return null
 
     if (this.sorted) return [this.getX(this.firstIndex), this.getX(this.endIndex - 1)]
@@ -221,8 +246,7 @@ export class SampleSeries {
     return this.scanRange(index => this.getX(index), this.firstIndex, this.endIndex)
   }
 
-  /** The lowest and highest y, or null without samples. */
-  readYRange(): Domain | null {
+  protected findYRange(): Domain | null {
     const level = this.readPyramid()?.levels.at(-1)
 
     if (level === undefined) return this.scanRange(index => this.getY(index), this.firstIndex, this.endIndex)

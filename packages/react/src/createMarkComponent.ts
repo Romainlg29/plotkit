@@ -1,9 +1,7 @@
 import type { Mark, MarkOptions } from '@plotkit/three'
-import { type Ref, useImperativeHandle, useLayoutEffect } from 'react'
+import type { Ref } from 'react'
 
-import { usePlot } from './contexts.js'
-import { useInstance } from './useInstance.js'
-import { useOptions } from './useOptions.js'
+import { usePlotPart } from './usePlotPart.js'
 
 /** The props of a mark's component: the mark's own options, and a `ref` to the mark. */
 export type MarkProps<Options, Instance> = Options & { ref?: Ref<Instance> }
@@ -29,21 +27,9 @@ export const createMarkComponent = <Options extends MarkOptions, Instance extend
   name: string,
   create: (options: Options) => Instance,
 ): MarkComponent<Options, Instance> => {
-  const MarkOf: MarkComponent<Options, Instance> = ({ ref, ...rest }) => {
+  const MarkOf: MarkComponent<Options, Instance> = ({ ref, ...options }) => {
     // Without `ref`, what is left of the props is the options
-    const options = rest as unknown as Options
-    const plot = usePlot()
-    const mark = useInstance(() => create(options), [])
-
-    useOptions(mark, options)
-    useImperativeHandle(ref, () => mark, [mark])
-    useLayoutEffect(() => {
-      plot.add(mark)
-
-      return () => {
-        plot.remove(mark)
-      }
-    }, [plot, mark])
+    usePlotPart(create, options as unknown as Options, ref)
 
     return null
   }

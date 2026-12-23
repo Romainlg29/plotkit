@@ -1,17 +1,18 @@
 ---
 name: custom-marks
 description: >
-  Use when a plotkit chart needs something its marks do not draw: error bars, candlesticks, box plots, arrows, a custom
-  shader on data, or a mark built from others. Covers extending Mark, composing marks, PlotMesh, InstanceBuffers and the TSL
+  Use when a plotkit chart needs something its marks do not draw: lollipops, violins, arrows, flags, a custom shader on data,
+  or a mark built from others. Covers CompositeMark, extending Mark, automatic axes, PlotMesh, InstanceBuffers and the TSL
   nodes that place, clip and smooth shapes.
 metadata:
-  purpose: 'Documents how to extend Mark from @plotkit/three and the parts in @plotkit/three/nodes.'
+  purpose: 'Documents how to extend Mark and CompositeMark from @plotkit/three and the parts in @plotkit/three/nodes.'
   type: framework
   framework: 'three'
   library: '@plotkit/three'
   library_version: '0.0.0'
 sources:
   - 'Romainlg29/plotkit:packages/three/src/marks/Mark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/CompositeMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/nodes/PlotMesh.ts'
   - 'Romainlg29/plotkit:packages/three/src/nodes/plotNodes.ts'
   - 'Romainlg29/plotkit:packages/three/src/nodes/InstanceBuffers.ts'
@@ -22,13 +23,15 @@ requires:
 
 # Marks of your own
 
-First check that two marks together do not already draw it: a `LineMark` with NaN between pieces draws any number of separate
-lines, which covers error bars, whiskers and arrows.
+First check that the marks there are do not already draw it: `ErrorBarMark`, `BoxPlotMark` and `CandlestickMark` exist, a
+`SegmentMark` draws any number of separate lines, and `BarMark` with a `base` per bar any number of boxes.
 
 ## A mark made of others
 
+`CompositeMark` places, draws and disposes its parts. Make them once, and pass new options on in `optionsChanged`.
+
 ```ts
-import { LineMark, Mark, type MarkOptions, type PlotFrame, ScatterMark } from '@plotkit/three'
+import { CompositeMark, type MarkOptions, ScatterMark, SegmentMark } from '@plotkit/three'
 
 interface LollipopOptions extends MarkOptions {
   x: readonly number[]
@@ -36,41 +39,30 @@ interface LollipopOptions extends MarkOptions {
   color: string
 }
 
-export class LollipopMark extends Mark<LollipopOptions> {
-  protected readonly stems: LineMark
-  protected readonly heads: ScatterMark
+export class LollipopMark extends CompositeMark<LollipopOptions> {
+  protected readonly stems = new SegmentMark({ data: { x: [], y: [] } })
+  protected readonly heads = new ScatterMark({ data: [], radius: 6 })
 
   constructor(options: LollipopOptions) {
     super(options)
-    this.stems = new LineMark({ data: [] })
-    this.heads = new ScatterMark({ data: [], radius: 4 })
-    this.add(this.stems, this.heads)
-    this.optionsChanged()
-  }
-
-  override update(frame: PlotFrame): void {
-    this.stems.update(frame)
-    this.heads.update(frame)
-  }
-
-  override dispose(): void {
-    super.dispose()
-    this.stems.dispose()
-    this.heads.dispose()
+    this.compose(this.stems, this.heads)
   }
 
   protected override optionsChanged(): void {
     const { x, y, color } = this.options
-    // A NaN ends each stem
-    const stems = { x: x.flatMap(value => [value, value, value]), y: y.flatMap(value => [0, value, Number.NaN]) }
 
-    this.stems.setOptions({ data: stems, stroke: color })
+    this.stems.setOptions({ data: { x, y: x.map(() => 0), toY: y }, stroke: color })
     this.heads.setOptions({ data: { x, y }, fill: color })
   }
 }
 ```
 
 In React, `createMarkComponent('Lollipop', options => new LollipopMark(options))` from `@plotkit/react` makes it a component.
+
+## Automatic axes
+
+A plot without `x` or `y` fits what its marks draw. A composite asks its parts. Another mark says it itself: override `readExtent()`
+to return `{ x: [low, high], y: [low, high] }`, or leave it out for a mark that should not count, such as a limit.
 
 ## A mark with its own shader
 

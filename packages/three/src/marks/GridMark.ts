@@ -1,8 +1,8 @@
 import type { AxisView } from '@plotkit/core'
 
 import type { PlotFrame } from '../PlotFrame.js'
-import { readTicks } from './axisTicks.js'
-import { addArc, placeFraction, snapToPixel } from './framePosition.js'
+import { readTicks, readTurnTicks } from './axisTicks.js'
+import { addArc, isFullTurn, placeFraction, snapToPixel } from './framePosition.js'
 import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 
@@ -19,8 +19,6 @@ export interface GridMarkOptions extends MarkOptions, StrokeStyle {
   /** Default: the plot's y view. */
   yView?: AxisView
 }
-
-const DEFAULT_SPOKES = 12
 
 /**
  * Lines at round values of the axes, behind the data. In a polar plot they are circles, and spokes that divide the turn evenly.
@@ -82,11 +80,17 @@ export class GridMark extends Mark<GridMarkOptions> {
 
   protected addPolarLines(ends: number[], frame: PlotFrame, lines: 'both' | 'x' | 'y'): void {
     const { polar } = frame
-    const { yView = frame.y, xTicks = DEFAULT_SPOKES, yTicks } = this.options
+    const { xView = frame.x, yView = frame.y, xTicks, yTicks } = this.options
 
-    if (lines !== 'y') for (let i = 0; i <= xTicks; i++) ends.push(...placeFraction(frame, i / xTicks, 0), ...placeFraction(frame, i / xTicks, 1))
+    if (polar === null) return
 
-    if (lines === 'x' || polar === null) return
+    if (lines !== 'y') {
+      for (const across of readTurnTicks(xView, isFullTurn(polar), xTicks).fractions) {
+        ends.push(...placeFraction(frame, across, 0), ...placeFraction(frame, across, 1))
+      }
+    }
+
+    if (lines === 'x') return
 
     for (const value of readTicks(yView, polar.outerRadius - polar.innerRadius, 'vertical', yTicks).values) addArc(ends, frame, yView.toFraction(value))
   }
