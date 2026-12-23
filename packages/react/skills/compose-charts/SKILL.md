@@ -3,7 +3,7 @@ name: compose-charts
 description: >
   Use when building charts in a React app with plotkit: line, area, scatter, bar, stacked, pie, candlestick, box plot,
   violin, waterfall, histogram, heatmap, polar, gauge, treemap, sunburst, Sankey, network, org chart, funnel, map or real-time charts, zoom and pan bound to keys, linked charts, tooltips and crosshairs, HTML
-  over a chart, dragging a threshold, dark mode, server rendering, or a chart in a React Three Fiber scene.
+  over a chart, dragging a threshold, saving a chart as an image, dark mode, server rendering, or a chart in a React Three Fiber scene.
 metadata:
   purpose: 'Documents @plotkit/react: Chart, PlotCanvas, Plot, the mark and interaction components, hooks, Tooltip, Anchor and ScenePlot.'
   type: framework
@@ -330,6 +330,32 @@ export const Threshold = () => {
   )
 }
 ```
+
+### Save it as an image
+
+`canvasRef` is the canvas of a chart. Its `toBlob` lays the chart out at any size, with text as large as on the page.
+
+```tsx
+import { Chart, Line } from '@plotkit/react'
+import type { PlotCanvas } from '@plotkit/three'
+import { useRef } from 'react'
+
+export const Shareable = ({ values, share }: { values: Float32Array; share: (image: Blob) => void }) => {
+  const canvas = useRef<PlotCanvas>(null)
+  const makeImage = async () => {
+    if (canvas.current !== null) share(await canvas.current.toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' }))
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => void makeImage()}>Share</button>
+      <Chart canvasRef={canvas}><Line data={values} /></Chart>
+    </>
+  )
+}
+```
+
+HTML over the chart, such as `<Tooltip>` and `<Anchor>`, is not in the picture; `<Label>` is.
 
 ### In a React Three Fiber scene
 

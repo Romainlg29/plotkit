@@ -12,47 +12,18 @@ import { createServer } from 'vite'
 
 import { addControlChecks } from './controls.mjs'
 import { countColor, readPixels } from './pixels.mjs'
+import { RAMP_SCENES, SCENES } from './scenes.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
 const RESULTS = fileURLToPath(new URL('../test-results/', import.meta.url))
 const BLUE = [37, 125, 224]
 const ORANGE = [244, 114, 48]
-const SCENES = [
-  'line',
-  'area',
-  'scatter',
-  'values',
-  'density',
-  'bars',
-  'heatmap',
-  'polar',
-  'shapes',
-  'custom',
-  'shared',
-  'curves',
-  'stacked',
-  'across',
-  'pie',
-  'rose',
-  'statistics',
-  'candles',
-  'contours',
-  'symbols',
-  'trees',
-  'flows',
-  'regions',
-  'surface',
-  'space-scatter',
-  'space-line',
-  'space-bars',
-  'space-clear',
-  'space-stream',
-]
-/** Scenes whose colours are a ramp's, or mixed with what is behind. */
-const RAMP_SCENES = new Set(['density', 'heatmap', 'contours', 'surface', 'space-clear', 'space-stream'])
 /** Both backends run the same shaders: more than this apart, as a mean per channel out of 255, is a bug in one. */
 const LARGEST_DIFFERENCE = 1.5
+
+/** ANGLE's remarks on its own speed, which say nothing about the picture. */
+const PERFORMANCE_REMARK = /GL Driver Message \(OpenGL, Performance/
 
 const check = (condition, message) => {
   if (!condition) throw new Error(message)
@@ -161,6 +132,42 @@ checks.set('keys', async page => {
   await page.mouse.up()
   await page.keyboard.up('Shift')
   check((await readSpan()) < 3, 'the box did not zoom')
+})
+
+/** A picture at another size has more ticks, not larger text, and leaves the page as it was. */
+checks.set('image', async page => {
+  for (const backend of ['webgpu', 'webgl2']) {
+    for (const scene of ['bars', 'space-bars']) {
+      await openScene(page, scene, backend)
+      const before = await photograph(page, `image-page-${scene}-${backend}`)
+      const { width, height, corner, picture } = await page.evaluate(async name => {
+        const blob = await canvases.get(name).toBlob({ width: 900, height: 700, pixelRatio: 1.5, background: 'rgb(255 0 255)' })
+        const image = await createImageBitmap(blob)
+        const context = new OffscreenCanvas(image.width, image.height).getContext('2d')
+
+        context.drawImage(image, 0, 0)
+
+        return {
+          width: image.width,
+          height: image.height,
+          corner: [...context.getImageData(2, 2, 1, 1).data],
+          picture: btoa(Array.from(new Uint8Array(await blob.arrayBuffer()), byte => String.fromCharCode(byte)).join('')),
+        }
+      }, scene)
+      const png = Buffer.from(picture, 'base64')
+
+      await writeFile(`${RESULTS}image-${scene}-${backend}.png`, png)
+      check(width === 1350 && height === 1050, `${backend}: the image is ${width} by ${height}`)
+      check(corner.join() === '255,0,255,255', `${backend}: the background is ${corner}`)
+      check(countColor(await readPixels(page, png), BLUE) > 5000, `${backend}: the image has no ${scene}`)
+      const after = await photograph(page, `image-page-${scene}-${backend}`)
+
+      check(
+        before.every((value, i) => value === after[i]),
+        `${backend}: the picture changed the page`,
+      )
+    }
+  }
 })
 
 checks.set('orbit', async page => {
@@ -373,6 +380,7 @@ for (const name of [
   'business-time',
   'through-zero',
   'three-keys',
+  'save-image',
 ]) {
   const [example] = name.split('&')
 
@@ -465,7 +473,7 @@ for (const [name, run] of checks) {
 
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => {
-    if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
+    if (['error', 'warning'].includes(message.type()) && !PERFORMANCE_REMARK.test(message.text())) errors.push(message.text())
   })
   try {
     await run(page)
