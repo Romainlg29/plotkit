@@ -70,23 +70,41 @@ export const placeArea = (
   return { left: left + inset, top: top + drop, right: left + inset + usedWidth, bottom: top + drop + usedHeight }
 }
 
+/** The rectangle around the part of a circle of radius 1 that is swept, with its centre. */
+const measureSweep = (startRadians: number, sweepRadians: number): PlotArea => {
+  const first = Math.min(startRadians, startRadians + sweepRadians)
+  const last = first + Math.min(Math.abs(sweepRadians), Math.PI * 2)
+  const angles = [first, last]
+
+  // The furthest points of an arc are its ends, or where it crosses an axis
+  for (let turn = Math.ceil(first / (Math.PI / 2)); turn * (Math.PI / 2) <= last; turn++) angles.push(turn * (Math.PI / 2))
+
+  const across = [0, ...angles.map(angle => Math.cos(angle))]
+  const down = [0, ...angles.map(angle => Math.sin(angle))]
+
+  return { left: Math.min(...across), right: Math.max(...across), top: Math.min(...down), bottom: Math.max(...down) }
+}
+
 /**
- * The largest circle in an area. @internal
+ * The largest circle whose swept part is in an area. @internal
  * @example
  *
  * @internal
  */
 export const placeCircle = ({ left, top, right, bottom }: PlotArea, projection: PolarProjection): PolarFrame => {
   const { startDegrees = 0, sweepDegrees = 360, innerRadius = 0 } = projection
-  const outerRadius = Math.min(right - left, bottom - top) / 2
+  // Angles on screen start at the right
+  const startRadians = (startDegrees - 90) * RADIANS_PER_DEGREE
+  const sweepRadians = sweepDegrees * RADIANS_PER_DEGREE
+  const part = measureSweep(startRadians, sweepRadians)
+  const outerRadius = Math.min((right - left) / (part.right - part.left), (bottom - top) / (part.bottom - part.top))
 
   return {
-    centerX: (left + right) / 2,
-    centerY: (top + bottom) / 2,
+    centerX: (left + right - (part.left + part.right) * outerRadius) / 2,
+    centerY: (top + bottom - (part.top + part.bottom) * outerRadius) / 2,
     innerRadius: innerRadius * outerRadius,
     outerRadius,
-    // Angles on screen start at the right
-    startRadians: (startDegrees - 90) * RADIANS_PER_DEGREE,
-    sweepRadians: sweepDegrees * RADIANS_PER_DEGREE,
+    startRadians,
+    sweepRadians,
   }
 }

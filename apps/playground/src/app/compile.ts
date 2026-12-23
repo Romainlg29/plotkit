@@ -10,6 +10,8 @@ const MODULES = new Map<string, () => Promise<object>>([
   ['@plotkit/react', () => import('@plotkit/react')],
   ['@plotkit/react/fiber', () => import('@plotkit/react/fiber')],
   ['@react-three/fiber', () => import('@react-three/fiber')],
+  ['topojson-client', () => import('topojson-client')],
+  ['world-atlas/countries-110m.json', () => import('world-atlas/countries-110m.json')],
   ['three', () => import('three')],
   ['three/webgpu', () => import('three/webgpu')],
   ['three/tsl', () => import('three/tsl')],

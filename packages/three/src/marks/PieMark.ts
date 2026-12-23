@@ -2,7 +2,7 @@ import { createSlices, type NumberList, type Slice } from '@plotkit/core'
 
 import { BarMark } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
-import type { MarkOptions } from './Mark.js'
+import type { MarkOptions, PlotPlace } from './Mark.js'
 import type { SampleColors } from './pointColors.js'
 
 /** The options of a `PieMark`. */
@@ -53,6 +53,10 @@ export class PieMark extends CompositeMark<PieMarkOptions> {
     const index = this.slices.findIndex(({ start, end }) => x >= start && x < end)
 
     return index === -1 ? null : index
+  }
+
+  override findPart({ x, y }: PlotPlace): number | null {
+    return y >= 0 && y <= 1 ? this.findAt(x) : null
   }
 
   protected override optionsChanged(): void {

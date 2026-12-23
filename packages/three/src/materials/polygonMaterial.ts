@@ -1,17 +1,35 @@
-import { attribute, clamp, fwidth, max, min, positionGeometry, varying } from 'three/tsl'
+import { abs, attribute, float, length, max, positionGeometry, select, sign, varying, vec2 } from 'three/tsl'
+import type { Node } from 'three/webgpu'
 
 import { meshUniforms } from '../nodes/meshUniforms.js'
 import { clipToArea, projectPosition, writeColor } from '../nodes/plotNodes.js'
 import { createPlotMaterial, shareMaterial } from './createPlotMaterial.js'
 
-/** Triangles of a filled ring. `edge` runs from 0 on a triangle's outer edges to 1, and is 1 along the edges two triangles share. */
-export const readPolygonMaterial = shareMaterial(() => {
-  const { paint } = meshUniforms
-  const pixels = projectPosition(positionGeometry.xy)
+/**
+ * Triangles of filled polygons, and a fringe around them that fades out over a device pixel, `style.x` pixels wide. It is placed
+ * on screen, so an edge is as soft at any zoom and however thin its triangles are.
+ */
+const createFill = (name: string, color: Node<'vec4'>) => {
+  const { projection, style } = meshUniforms
+  const corner = projectPosition(positionGeometry.xy)
+  const along = projectPosition(attribute<'vec2'>('neighbor', 'vec2')).sub(corner)
+  const side = attribute<'float'>('side', 'float')
+  // A flipped axis turns left into right
+  const outwards = vec2(along.y.negate(), along.x)
+    .div(max(length(along), 1e-6))
+    .mul(side.negate())
+    .mul(sign(projection.x.mul(projection.z)))
+  const pixels = select(abs(side).greaterThan(0.5), corner.add(outwards.mul(style.x)), corner)
   const point = varying(pixels)
-  const edge = varying(attribute<'vec3'>('edge', 'vec3'))
-  const softness = max(fwidth(edge), 1e-6)
-  const covered = clamp(edge.div(softness), 0, 1)
+  const covered = varying(float(1).sub(abs(side)))
 
-  return createPlotMaterial('polygon', pixels, writeColor(paint.rgb, paint.a.mul(min(covered.x, min(covered.y, covered.z))).mul(clipToArea(point))))
-})
+  return createPlotMaterial(name, pixels, writeColor(color.rgb, color.a.mul(covered).mul(clipToArea(point))))
+}
+
+/**
+ *
+ */
+export const readPolygonMaterial = shareMaterial(() => createFill('polygon', meshUniforms.paint))
+
+/** The same for many shapes in one mesh, each with its `color`, which `paint` multiplies. */
+export const readShapeMaterial = shareMaterial(() => createFill('shapes', varying(attribute<'vec4'>('color', 'vec4')).mul(meshUniforms.paint)))

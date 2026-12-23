@@ -1,9 +1,10 @@
 import type { SampleData, SampleSeries, Scale } from '@plotkit/core'
-import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three'
+import { BufferGeometry, Vector2 } from 'three'
 
 import { readPolygonMaterial } from '../materials/polygonMaterial.js'
 import { applyFrame } from '../nodes/applyFrame.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
+import { addTriangles, createTriangleGeometry, createTriangleLists } from '../nodes/triangulate.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import type { ViewedMarkOptions } from './Mark.js'
 import { SeriesMark } from './SeriesMark.js'
@@ -49,6 +50,7 @@ export class PolygonMark extends SeriesMark<PolygonMarkOptions> {
 
     applyFrame(mesh, frame, { x, y, originX: this.origin.x, originY: this.origin.y })
     mesh.paint.set(red, green, blue, alpha * opacity)
+    mesh.style.x = 1 / frame.pixelRatio
   }
 
   override dispose(): void {
@@ -68,25 +70,10 @@ export class PolygonMark extends SeriesMark<PolygonMarkOptions> {
     for (const corner of corners.slice(1)) corner.sub(this.origin)
 
     corners[0]?.set(0, 0)
-    const triangles = corners.length < 3 ? [] : ShapeUtils.triangulateShape(corners, [])
-    const positions = new Float32Array(triangles.length * 9)
-    const edges = new Float32Array(triangles.length * 9)
-    const isOutline = (from: number, to: number): boolean => Math.abs(from - to) === 1 || Math.abs(from - to) === corners.length - 1
+    const lists = createTriangleLists()
 
-    for (const [i, triangle] of triangles.entries()) {
-      for (let k = 0; k < 3; k++) {
-        const corner = corners[triangle[k]!]!
-
-        positions.set([corner.x, corner.y, 0], (i * 3 + k) * 3)
-        // How far each vertex is from the edge across from corner j
-        for (let j = 0; j < 3; j++) {
-          edges[(i * 3 + k) * 3 + j] = j === k || !isOutline(triangle[(j + 1) % 3]!, triangle[(j + 2) % 3]!) ? 1 : 0
-        }
-      }
-    }
-
+    this.mesh.visible = addTriangles(lists, [corners]) > 0
     this.mesh.geometry.dispose()
-    this.mesh.geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3)).setAttribute('edge', new BufferAttribute(edges, 3))
-    this.mesh.visible = triangles.length > 0
+    this.mesh.geometry = createTriangleGeometry(lists)
   }
 }

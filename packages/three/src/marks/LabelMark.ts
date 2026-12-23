@@ -2,6 +2,7 @@ import type { AxisView } from '@plotkit/core'
 
 import type { PlotFrame } from '../PlotFrame.js'
 import { TextMesh, type TextStyle } from '../text/TextMesh.js'
+import { removeOverlaps } from '../text/fitText.js'
 import { placeValue } from './framePosition.js'
 import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
 
@@ -17,6 +18,8 @@ export interface PlotLabel extends TextStyle {
 /** The options of a `LabelMark`. Its text style is that of every label that sets no other. */
 export interface LabelMarkOptions extends MarkOptions, TextStyle {
   labels: readonly PlotLabel[]
+  /** `'hide'` leaves out a label that would cover one before it in the list: put those that matter first. Default: `'show'`. */
+  overlap?: 'show' | 'hide'
   /** Default: the plot's x view. */
   xView?: AxisView
   /** Default: the plot's y view. */
@@ -42,18 +45,17 @@ export class LabelMark extends Mark<LabelMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { labels, xView, yView, layer: _layer, ...style } = this.options
+    const { labels, xView, yView, layer: _layer, overlap = 'show', ...style } = this.options
     const views = { x: xView, y: yView }
 
-    this.mesh.write(
-      labels.flatMap(({ offset, ...label }) => {
-        const [x, y] = placeValue(frame, label.x, label.y, views)
-        const isInside = x >= frame.left - 1 && x <= frame.right + 1 && y >= frame.top - 1 && y <= frame.bottom + 1
+    const placed = labels.flatMap(({ offset, ...label }) => {
+      const [x, y] = placeValue(frame, label.x, label.y, views)
+      const isInside = x >= frame.left - 1 && x <= frame.right + 1 && y >= frame.top - 1 && y <= frame.bottom + 1
 
-        return isInside ? [{ ...style, ...label, x: x + (offset?.[0] ?? 0), y: y + (offset?.[1] ?? 0) }] : []
-      }),
-      frame,
-    )
+      return isInside ? [{ ...style, ...label, x: x + (offset?.[0] ?? 0), y: y + (offset?.[1] ?? 0) }] : []
+    })
+
+    this.mesh.write(overlap === 'hide' ? removeOverlaps(placed, frame) : placed, frame)
   }
 
   override dispose(): void {

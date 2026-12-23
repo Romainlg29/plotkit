@@ -35,6 +35,8 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('curves', 'Curves', 'Straight, in steps or smooth.'),
       entry('band', 'Range', 'An area between two lines, around a forecast.'),
       entry('stacked-area', 'Stacked areas', 'Layers put on top of each other.'),
+      entry('streamgraph', 'Streamgraph', 'Layers around the middle.'),
+      entry('sparklines', 'Sparklines', 'Small charts in the rows of a table.'),
       entry('time', 'Dates', 'Rows from an API on a time axis.'),
       entry('second-axis', 'Two axes', 'Bars and a line, each with its own scale.'),
     ],
@@ -46,7 +48,8 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('stacked-bars', 'Stacked', 'Above zero and below it.'),
       entry('horizontal-bars', 'Across', 'Bars on their side, with values at the end.'),
       entry('timeline', 'Timeline', 'Bars from one date to another.'),
-      entry('waterfall', 'Waterfall', 'Each bar starts where the last one ended.'),
+      entry('waterfall', 'Waterfall', 'Each bar starts where the last one ended, and totals are worked out.'),
+      entry('dumbbell', 'Dumbbell', 'Two values and the way between them.'),
     ],
   },
   {
@@ -57,6 +60,25 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('error-bars', 'Error bars', 'How far each value may be off.'),
       entry('histogram', 'Histogram', 'Twenty thousand values counted in ranges.'),
       entry('box-plot', 'Box plot', 'Quartiles, whiskers and outliers from raw values.'),
+      entry('violin', 'Violins', 'Shapes as wide as values are common.'),
+    ],
+  },
+  {
+    title: 'Hierarchies and flows',
+    entries: [
+      entry('treemap', 'Treemap', 'Tiles whose areas are their values. Zoom in to read the small ones.'),
+      entry('sunburst', 'Sunburst', 'The same kind of tree, as rings.'),
+      entry('org-chart', 'Organisation', 'Boxes and lines, laid out from who comes under whom.'),
+      entry('sankey', 'Sankey', 'Flows as thick as their values.'),
+      entry('network', 'Network', 'Linked things come close together. Zoom in for more names.'),
+    ],
+  },
+  {
+    title: 'Progress',
+    entries: [
+      entry('funnel', 'Funnel', 'How many are left after each stage.'),
+      entry('gauge', 'Gauge', 'One value on a part of a ring.'),
+      entry('rings', 'Rings', 'Several goals, one around the other.'),
     ],
   },
   {
@@ -68,8 +90,10 @@ export const GROUPS: readonly ExampleGroup[] = [
     ],
   },
   {
-    title: 'Grids and prices',
+    title: 'Maps, grids and prices',
     entries: [
+      entry('map', 'World map', 'Any GeoJSON, with a colour for each country and cities over it.'),
+      entry('calendar', 'Calendar', 'A square for each day of a year.'),
       entry('heatmap', 'Heatmap and contours', 'A grid as colours, with lines of equal height.'),
       entry('spectrogram', 'Spectrogram', 'A new row 30 times a second.'),
       entry('candlesticks', 'Candlesticks', 'Prices over volume, moving together.'),

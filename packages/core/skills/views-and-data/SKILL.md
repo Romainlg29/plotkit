@@ -11,6 +11,8 @@ metadata:
   library: '@plotkit/core'
   library_version: '0.0.0'
 sources:
+  - 'Romainlg29/plotkit:packages/core/src/tree.ts'
+  - 'Romainlg29/plotkit:packages/core/src/maps.ts'
   - 'Romainlg29/plotkit:packages/core/src/SampleSeries.ts'
   - 'Romainlg29/plotkit:packages/core/src/toSampleSeries.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/ScatterMark.ts'
@@ -53,6 +55,12 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 | `pickColumns(rows, { x: 'day', y: 'load' })` | The `data` of a mark from objects; dates become milliseconds |
 | `stackLayers([first, second])` | `{ data, base }` for each layer of stacked bars or areas |
 | `createHistogram(values, { bins: 40 })` | The `data` of a bar mark, and `binWidth` for its `barWidth` |
+| `estimateDensity(values)` | A smooth curve of how often values come; a violin mark calls it by itself |
+| `accumulate(changes, totals)` | Where the bars of a waterfall start and end |
+| `layoutTreemap`, `layoutSpans`, `layoutTree` | A tree as tiles, rings or an org chart, one entry per node of `listNodes(root)` |
+| `layoutFlows`, `layoutNetwork` | Nodes and links as a Sankey, or with linked nodes close together |
+| `projectRegions(geojson)`, `projectLocation` | GeoJSON as shapes on a flat map, and a point on the same map |
+| `createColorScale({ domain, ramp })` | A function from a value to a CSS colour, for `fills` |
 | `summarizeBox(values)` | Quartiles, whiskers and outliers; a box plot mark calls it by itself |
 | `createSlices(values)` | Where each slice of a pie starts and ends, for its label |
 

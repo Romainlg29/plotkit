@@ -99,3 +99,36 @@ export const stackLayers = (lists: readonly NumberList[], x?: NumberList): Stack
     return { data: { x: places, y: ends }, base }
   })
 }
+
+/** Where each bar of a waterfall starts and ends. */
+export interface RunningTotals {
+  readonly base: Float64Array
+  readonly ends: Float64Array
+}
+
+/**
+ * Starts each change where the one before ended, for a waterfall. At the numbers in `totals` a bar shows the whole so far instead,
+ * and its own value is not read.
+ *
+ * @example
+ * ```ts
+ * import { accumulate } from '@plotkit/core'
+ * const { base, ends } = accumulate([100, 40, -30, 0], [3])
+ * console.log(ends[3]) // 110
+ * ```
+ */
+export const accumulate = (changes: NumberList, totals: readonly number[] = []): RunningTotals => {
+  const base = new Float64Array(changes.length)
+  const ends = new Float64Array(changes.length)
+  const isTotal = new Set(totals)
+  let sum = 0
+
+  for (let i = 0; i < changes.length; i++) {
+    base[i] = isTotal.has(i) ? 0 : sum
+    if (!isTotal.has(i) && !Number.isNaN(changes[i]!)) sum += changes[i]!
+
+    ends[i] = sum
+  }
+
+  return { base, ends }
+}

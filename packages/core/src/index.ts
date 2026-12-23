@@ -1,8 +1,8 @@
 export { AxisView, type AxisViewListener, type AxisViewOptions } from './AxisView.js'
 export { BandWindow, type BandWindowRequest } from './BandWindow.js'
 export { parseColor, type ColorChannels } from './color.js'
-export { blueToRed, createRampTable, inferno, viridis, type ColorRamp } from './colorRamp.js'
-export { type ColumnName, pickColumns, stackLayers, type StackLayer } from './columns.js'
+export { blueToRed, categoryColors, type ColorRamp, type ColorScaleOptions, createColorScale, createRampTable, inferno, viridis } from './colorRamp.js'
+export { accumulate, type ColumnName, pickColumns, type RunningTotals, stackLayers, type StackLayer } from './columns.js'
 export { traceContour } from './contours.js'
 export { Cursor } from './Cursor.js'
 export { GridData, type GridDataOptions } from './GridData.js'
@@ -38,7 +38,34 @@ export { PointSeries, type PointData, type PointSeriesOptions, toPointSeries } f
 export { SampleSeries, type NumberList, type SampleSeriesOptions } from './SampleSeries.js'
 export { createCategoryScale, createTimeScale, linearScale, logarithmicScale, type Domain, type Scale } from './scale.js'
 export { SeriesWindow, type SeriesWindowRequest } from './SeriesWindow.js'
-export { type BoxSummary, createHistogram, createSlices, type Histogram, type HistogramOptions, type Slice, summarizeBox } from './summaries.js'
+export {
+  type BoxSummary,
+  createHistogram,
+  createSlices,
+  type Density,
+  type DensityOptions,
+  estimateDensity,
+  type Histogram,
+  type HistogramOptions,
+  type Slice,
+  summarizeBox,
+} from './summaries.js'
 export { linearTicks, logarithmicTicks, type Ticks } from './ticks.js'
 export { timeTicks, type TimeZoneName } from './timeTicks.js'
 export { toSampleSeries, type SampleData } from './toSampleSeries.js'
+export { type FlowBand, type FlowLayoutOptions, type FlowNode, layoutFlows } from './flows.js'
+export { type LinkedNode, type NodeLink, resolveLinks, type ResolvedLink } from './links.js'
+export { type MapProjection, projectLocation, projectRegions, type RegionCollection } from './maps.js'
+export { layoutNetwork, type NetworkLayoutOptions } from './network.js'
+export {
+  layoutSpans,
+  layoutTree,
+  layoutTreemap,
+  type ListedNode,
+  listNodes,
+  type Tile,
+  type TreemapLayoutOptions,
+  type TreeNode,
+  type TreePlace,
+  type TreeSpan,
+} from './tree.js'

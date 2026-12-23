@@ -57,10 +57,8 @@ export const ScenePlot = ({ width, height, pixelRatio = 2, children, ref, positi
   const onPointerMove = useCallback(
     (event: ThreeEvent<PointerEvent>) => {
       const local = plot.worldToLocal(new Vector3().copy(event.point))
-      const point = plot.fromPixels(local.x, height - local.y)
 
-      if (point.isInside) plot.cursor.moveTo(point.x, point.y, plot)
-      else plot.cursor.leave()
+      plot.pointAt(local.x, height - local.y, event.buttons > 0)
     },
     [plot, height],
   )

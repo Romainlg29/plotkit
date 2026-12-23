@@ -1,4 +1,5 @@
 import { parseColor } from './color.js'
+import { type Domain, linearScale, type Scale } from './scale.js'
 
 /** Colours at even steps from the lowest value to the highest, blended in between. At least two. */
 export type ColorRamp = readonly string[]
@@ -37,6 +38,18 @@ export const inferno: ColorRamp = ['#000004', '#1b0c41', '#4a0c6b', '#781c6d', '
 export const blueToRed: ColorRamp = ['#2166ac', '#67a9cf', '#d1e5f0', '#f7f7f7', '#fddbc7', '#ef8a62', '#b2182b']
 
 /**
+ * Eight colours that are easy to tell apart, on light and dark pages, for things without an order. Marks of many parts use them by default.
+ *
+ * @example
+ * ```ts
+ * import { categoryColors } from '@plotkit/core'
+ * import { PieMark } from '@plotkit/three'
+ * const pie = new PieMark({ data: [45, 30, 25], fills: categoryColors.slice(0, 3) })
+ * ```
+ */
+export const categoryColors: readonly string[] = ['#257de0', '#f47230', '#00a884', '#8b5cf6', '#d99a1c', '#e0457b', '#1799b5', '#7a9a24']
+
+/**
  * A ramp as a table of `size` RGBA colours, four bytes each: what the GPU looks values up in.
  *
  * @example
@@ -62,4 +75,51 @@ export const createRampTable = (ramp: ColorRamp, size = 256): Uint8Array => {
   }
 
   return table
+}
+
+/** The options of `createColorScale`. */
+export interface ColorScaleOptions {
+  /** The values of the first colour and of the last. Values outside take the nearest one. */
+  readonly domain: Domain
+  /** Default: `viridis`. */
+  readonly ramp?: ColorRamp
+  /** Default: linear. `logarithmicScale` tells small values apart from smaller ones. */
+  readonly scale?: Scale
+  /** The colour of values that are missing. Default: a see-through grey. */
+  readonly missing?: string
+}
+
+const STEPS = 256
+
+const writeByte = (byte: number): string => byte.toString(16).padStart(2, '0')
+
+/**
+ * Colours for values, as CSS colours: for the `fills` of bars, points or the countries of a map. A heatmap needs none, it has its own.
+ *
+ * @example
+ * ```ts
+ * import { createColorScale, inferno } from '@plotkit/core'
+ * import { ScatterMark } from '@plotkit/three'
+ * const heats = [12, 30, 21]
+ * const readColor = createColorScale({ domain: [10, 30], ramp: inferno })
+ * const points = new ScatterMark({ data: heats, fills: heats.map(readColor) })
+ * ```
+ */
+export const createColorScale = ({
+  domain,
+  ramp = viridis,
+  scale = linearScale,
+  missing = '#80808040',
+}: ColorScaleOptions): ((value: number | undefined) => string) => {
+  const table = createRampTable(ramp, STEPS)
+  const colors = Array.from({ length: STEPS }, (_empty, i) => `#${Array.from(table.subarray(i * 4, i * 4 + 4), writeByte).join('')}`)
+  const [first, last] = [scale.forward(domain[0]), scale.forward(domain[1])]
+
+  if (!(Math.abs(last - first) > 0)) throw new Error(`createColorScale: the domain must go from one value to another, not from ${domain[0]} to ${domain[1]}.`)
+
+  return value => {
+    const fraction = value === undefined ? Number.NaN : (scale.forward(value) - first) / (last - first)
+
+    return Number.isNaN(fraction) ? missing : colors[Math.round(Math.min(1, Math.max(0, fraction)) * (STEPS - 1))]!
+  }
 }

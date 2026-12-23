@@ -2,7 +2,8 @@
 name: draw-charts
 description: >
   Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, stacked, pie,
-  candlestick, box plot, histogram, heatmap, contour or polar charts, zoom and pan bound to keys, several plots on one
+  candlestick, box plot, violin, waterfall, histogram, heatmap, contour, polar, gauge, treemap, sunburst, Sankey, network,
+  org chart, funnel or map charts, zoom and pan bound to keys, several plots on one
   canvas, crosshairs and tooltips, dragging a handle, a chart inside a 3D scene, or a page with many fast charts.
 metadata:
   purpose: 'Documents @plotkit/three: Chart, Plot, PlotCanvas, the marks, interactions, pointer events and drawing in a scene.'
@@ -17,6 +18,9 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/PlotEvents.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/Mark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/BarMark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/TreemapMark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/SankeyMark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/ShapeMark.ts'
   - 'Romainlg29/plotkit:packages/core/src/interactions/defaults.ts'
   - 'Romainlg29/plotkit:apps/playground/src/scenes/charts.ts'
 requires:
@@ -61,6 +65,11 @@ when something changes. Never write a render loop for it. Call `chart.dispose()`
 | `PieMark` | Parts of a whole, in a polar plot |
 | `HeatmapMark`, `ContourMark` | A `GridData` as colours, and lines of equal value |
 | `CandlestickMark`, `BoxPlotMark`, `ErrorBarMark` | Prices, spreads of raw values, margins of error |
+| `ViolinMark`, `WaterfallMark` | How raw values spread, as shapes; what makes a total change |
+| `TreemapMark`, `SunburstMark`, `TreeMark` | A tree as tiles, as rings (rows without a projection), as an org chart |
+| `SankeyMark`, `NetworkMark` | Nodes and links: flows as thick as their values, or linked things close together |
+| `FunnelMark`, `GaugeMark` | What is left after each stage; how far along one value or several are |
+| `ShapeMark` | Many filled shapes with holes in one draw, as the countries of a map |
 | `SegmentMark` | Separate lines, each from a point to another |
 | `BandMark`, `RuleMark` | A shaded range, a line at one value |
 | `PolygonMark` | A filled shape |
@@ -129,6 +138,54 @@ export const counts = new Plot().add(new BarMark({ data: histogram, barWidth: hi
 ```
 
 In a polar plot a bar is a piece of a ring: the same options draw a wind rose.
+
+### Trees, flows and maps
+
+```ts
+import { createColorScale, projectRegions, type RegionCollection, type TreeNode } from '@plotkit/core'
+import { GaugeMark, Plot, SankeyMark, ShapeMark, SunburstMark, TreemapMark } from '@plotkit/three'
+
+// A node with children counts for their sum; a colour goes down to the nodes under it
+const data: TreeNode = { name: 'Disk', children: [{ name: 'Photos', children: [{ name: 'Trips', value: 40 }] }, { name: 'Mail', value: 15 }] }
+export const tiles = new Plot({ margin: 0 }).add(new TreemapMark({ data, format: value => `${value} GB` }))
+export const rings = new Plot({ projection: { innerRadius: 0.2 }, interactive: false }).add(new SunburstMark({ data }))
+
+// Links name their nodes, or number them
+export const flows = new Plot({ margin: 8 }).add(
+  new SankeyMark({ nodes: [{ name: 'Gas' }, { name: 'Homes' }], links: [{ from: 'Gas', to: 'Homes', value: 3 }] }),
+)
+
+declare const countries: RegionCollection
+declare const people: number[]
+const readColor = createColorScale({ domain: [0, 1500] })
+export const map = new Plot({ aspect: 1 }).add(
+  new ShapeMark({ shapes: projectRegions(countries), fills: people.map(readColor), stroke: 'white', strokeWidth: 0.5 }),
+)
+
+export const gauge = new Plot({ projection: { startDegrees: -120, sweepDegrees: 240, innerRadius: 0.8 }, interactive: false }).add(
+  new GaugeMark({ data: 72, fill: 'teal', text: '72%' }),
+)
+```
+
+These marks set their own axes: give the plot no `x` or `y`. Only `WaterfallMark` and `ViolinMark` stand on yours. plotkit ships no
+map: pass any GeoJSON.
+
+### What the pointer is on
+
+`plot.hit` is `{ mark, index }` for points, slices, tiles, nodes, shapes and stages, or null. It changes with `plot.cursor`, and
+pointer events carry it as `hit`. A tree numbers its nodes as `listNodes(data)` does, a Sankey its nodes and then its links. Lines and
+bars have no hit: read `plot.cursor.x`.
+
+```ts
+import { listNodes, type TreeNode } from '@plotkit/core'
+import type { Plot } from '@plotkit/three'
+
+declare const [plot, data]: [Plot, TreeNode]
+const nodes = listNodes(data)
+plot.addEventListener('plotclick', ({ hit }) => {
+  if (hit !== null) console.log(nodes[hit.index]?.node.name)
+})
+```
 
 ### Several plots on one canvas
 
