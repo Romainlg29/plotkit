@@ -64,7 +64,7 @@ export class Plot3D extends Plot {
   }
 
   /** What the reader points at: the mark and the number of its sample. It changes with the cursor: subscribe to that. */
-  get hit(): PlotHit | null {
+  override get hit(): PlotHit | null {
     return this.cursor.active && this.cursor.source === this ? this.pointed : null
   }
 
@@ -125,6 +125,10 @@ export class Plot3D extends Plot {
     this.lastPoint = { xPixels, yPixels, point }
 
     return point
+  }
+
+  protected override readPoint(xPixels: number, yPixels: number): PlotPoint {
+    return this.fromPixels(xPixels, yPixels)
   }
 
   /** Looks under the pointer only for those who follow the cursor, and not while the plot is being turned. @internal */

@@ -72,6 +72,17 @@ differently; a margin of a tenth of a pixel keeps both from giving the pixel up,
 **Marks made of marks.** Candlesticks, box plots and error bars are `CompositeMark`s: bars, segments and symbols that exist
 already, so they add no shader and no pipeline. Caps are a symbol of the scatter, and keep their size at any zoom.
 
+**Diagrams are layouts and marks.** Where the tiles of a treemap or the nodes of a Sankey go is a pure function in `core`, tested without
+a renderer. What draws them exists already: tiles, rings and boxes are bars, ribbons and countries are the shapes of one `ShapeMark`. A
+layout runs when the data changes, or the size of a treemap, never on a pan or a zoom. Texts in boxes are fitted again as the view moves, since
+more of them fit.
+
+**Edges of shapes.** Triangles of a ribbon or a violin are thinner than a pixel, so an edge cannot be softened inside them. Each side of a
+polygon has a strip outside it instead, one device pixel wide on screen, that fades out.
+
+**What the pointer is on.** `plot.hit` asks the marks from the top one down, only when someone reads it: a scatter of a million unsorted points
+costs nothing to those who never ask.
+
 **Curves.** A smooth or stepped line has its extra points added on the CPU after the samples in view are chosen, and only when there
 are fewer samples than pixels. The curve is monotone (Steffen's): it never goes past the samples.
 

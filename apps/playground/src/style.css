@@ -393,6 +393,10 @@ button:hover {
   white-space: nowrap;
 }
 
+.tooltip:empty {
+  display: none;
+}
+
 .tooltip span {
   color: var(--muted);
 }

@@ -156,3 +156,62 @@ export const createSlices = (values: NumberList): Slice[] => {
     return slice
   })
 }
+
+/** How often values are near each of some even places. */
+export interface Density {
+  /** The places, from below the lowest value to above the highest. */
+  readonly places: readonly number[]
+  /** How dense the values are there: the area under them is 1. */
+  readonly densities: readonly number[]
+}
+
+/** The options of `estimateDensity`. */
+export interface DensityOptions {
+  /** How many places. Default: 64. */
+  points?: number
+  /** How far each value spreads: more is smoother. Default: from how the values spread (Silverman's rule). */
+  bandwidth?: number
+}
+
+/** A value's spread is as good as over this many bandwidths away. */
+const DENSITY_REACH = 3
+
+/** The smaller of two measures of spread, so that a few outliers do not flatten the curve. */
+const findBandwidth = (sorted: Float64Array): number => {
+  const mean = sorted.reduce((sum, value) => sum + value, 0) / sorted.length
+  const deviation = Math.sqrt(sorted.reduce((sum, value) => sum + (value - mean) ** 2, 0) / sorted.length)
+  const quartiles = (readQuantile(sorted, 0.75) - readQuantile(sorted, 0.25)) / 1.34
+  const spread = quartiles > 0 ? Math.min(deviation, quartiles) : deviation
+
+  return 0.9 * (spread || 1) * sorted.length ** -0.2
+}
+
+/**
+ * A smooth curve of how often values come, as a violin plot draws on both sides. NaN is left out. Null without values.
+ *
+ * @example
+ * ```ts
+ * import { estimateDensity } from '@plotkit/core'
+ * import { AreaMark } from '@plotkit/three'
+ * const density = estimateDensity([1, 2, 2, 3, 7])
+ * const curve = density && new AreaMark({ data: { x: density.places, y: density.densities } })
+ * ```
+ */
+export const estimateDensity = (values: NumberList, { points = 64, bandwidth }: DensityOptions = {}): Density | null => {
+  const sorted = Float64Array.from(values)
+    .filter(value => !Number.isNaN(value))
+    .toSorted()
+
+  if (sorted.length === 0) return null
+
+  const width = bandwidth ?? findBandwidth(sorted)
+
+  if (!(width > 0) || points < 2) throw new Error(`estimateDensity: bandwidth must be above 0 (${width}) and points at least 2 (${points}).`)
+
+  const start = sorted[0]! - DENSITY_REACH * width
+  const step = (sorted.at(-1)! + DENSITY_REACH * width - start) / (points - 1)
+  const scale = 1 / (sorted.length * width * Math.sqrt(2 * Math.PI))
+  const places = Array.from({ length: points }, (_empty, i) => start + i * step)
+
+  return { places, densities: places.map(place => scale * sorted.reduce((sum, value) => sum + Math.exp(-0.5 * ((place - value) / width) ** 2), 0)) }
+}

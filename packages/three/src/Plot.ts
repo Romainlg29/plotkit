@@ -18,7 +18,7 @@ import type { Renderer } from 'three/webgpu'
 import { fitViews, releaseViews } from './fitViews.js'
 import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
-import type { Mark, MarkHost } from './marks/Mark.js'
+import type { Mark, MarkHost, PlotPlace } from './marks/Mark.js'
 import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
@@ -72,10 +72,10 @@ export interface PlotTheme {
   readonly readColor: ColorReader
 }
 
-/** What a mark of a 3D plot has under the pointer. */
+/** What the pointer is on: a mark, and which of its parts. */
 export interface PlotHit {
   readonly mark: Mark
-  /** The number of the sample or the cell, in the order of the data. */
+  /** The number of the sample, the cell or the part, in the order of the data. */
   readonly index: number
 }
 
@@ -86,7 +86,7 @@ export interface PlotPoint {
   /** The height in a 3D plot; NaN in a flat one. */
   readonly z: number
   readonly isInside: boolean
-  /** What is there in a 3D plot; null in a flat one, whose marks have a `findAt`. */
+  /** The mark there, for those whose parts can be told apart: points, slices, tiles, shapes. Lines and bars follow x instead. */
   readonly hit: PlotHit | null
 }
 
@@ -319,8 +319,38 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return [this.xView.toFraction(x), this.yView.toFraction(y)].every(fraction => fraction >= 0 && fraction <= 1) ? this.toPixels(x, y, z) : null
   }
 
-  /** The values at a point, in pixels from the plot's top left. */
+  /** The values at a point, in pixels from the plot's top left, and the mark there. */
   fromPixels(xPixels: number, yPixels: number): PlotPoint {
+    const point = this.readPoint(xPixels, yPixels)
+
+    return { ...point, hit: point.isInside ? this.findHit({ x: point.x, y: point.y, xPixels, yPixels }) : null }
+  }
+
+  /** What the reader points at: the mark and the number of its part. It changes with the cursor: subscribe to that. */
+  get hit(): PlotHit | null {
+    const { active, source, x, y } = this.cursor
+
+    if (!active || source !== this) return null
+
+    const [xPixels, yPixels] = this.toPixels(x, y)
+
+    return this.findHit({ x, y, xPixels, yPixels })
+  }
+
+  /** The mark painted last of those at a point. */
+  protected findHit(place: PlotPlace): PlotHit | null {
+    const marks = this.listMarks().toSorted((first, second) => first.layer - second.layer)
+
+    for (const mark of marks.toReversed()) {
+      const index = mark.visible ? mark.findPart(place) : null
+
+      if (index !== null) return { mark, index }
+    }
+
+    return null
+  }
+
+  protected readPoint(xPixels: number, yPixels: number): Omit<PlotPoint, 'hit'> {
     const { left, right, top, bottom, polar } = this.frame
     let across = (xPixels - left) / (right - left)
     let up = (bottom - yPixels) / (bottom - top)
@@ -340,13 +370,12 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       y: this.yView.fromFraction(up),
       z: Number.NaN,
       isInside: across >= 0 && across <= 1 && up >= 0 && up <= 1,
-      hit: null,
     }
   }
 
   /** Points the cursor at what is under the pointer. A `PlotCanvas` calls it. @internal */
   pointAt(xPixels: number, yPixels: number, _isPressed: boolean): void {
-    const point = this.fromPixels(xPixels, yPixels)
+    const point = this.readPoint(xPixels, yPixels)
 
     if (point.isInside) this.cursor.moveTo(point.x, point.y, this, point.z)
     else this.cursor.leave()

@@ -4,6 +4,8 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 
 ![The playground: lines, areas, bars, scatters, box plots, a donut, a heatmap with contours and candlesticks](docs/images/gallery.webp)
 
+![Diagrams: a treemap, a Sankey, a sunburst, a world map, a network, an org chart, a funnel, a gauge, violins, a waterfall, rings and a calendar](docs/images/gallery-diagrams.webp)
+
 ![In 3D: a landscape over its map, points, bars, a live spectrum, a surface, a million points and paths](docs/images/gallery-3d.webp)
 
 **[Read the docs](https://romainlg29.github.io/plotkit/)**, with live examples, or
@@ -13,7 +15,7 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
   costs the CPU well under a tenth of a millisecond ([measured](docs/DESIGN.md#measured)). A chart at rest costs nothing.
 - **Live.** Append to a stream of a million samples at every frame: about half a millisecond of the CPU for 20,000 more.
 - **Composable.** A chart is marks inside a plot: lines, areas, bands, scatters, bars of every kind, pies, candlesticks, box
-  plots, heatmaps, contours, or your own. Axes fit the data by themselves.
+  plots, violins, heatmaps, treemaps, sunbursts, Sankeys, networks, org charts, funnels, gauges, maps, or your own. Axes fit the data by themselves.
 - **3D.** Surfaces, points, paths and bars in space, from the same parts: `<Chart3D><Axes3D /><Surface data={heights} /></Chart3D>`.
   Turning a million points costs the CPU 0.15 ms a frame.
 - **Your keys.** Zoom, pan, box zoom, selection and reset are components too: `<WheelZoom axes="x" keys="Shift" />`. Bind each to

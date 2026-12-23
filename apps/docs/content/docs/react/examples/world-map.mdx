@@ -1,0 +1,8 @@
+---
+title: World map
+description: 'A colour for each country, with cities over it.'
+---
+
+<Example file="world-map.tsx" />
+
+`projectRegions` turns GeoJSON into shapes, and `projectLocation` places a point on the same map. Both take `'equalEarth'`, which keeps areas true, `'mercator'` or `'plain'`. plotkit ships no map: this one is [world-atlas](https://github.com/topojson/world-atlas), from Natural Earth.

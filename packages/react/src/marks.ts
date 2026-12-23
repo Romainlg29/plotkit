@@ -41,6 +41,26 @@ import {
   type ScatterMarkOptions,
   SegmentMark,
   type SegmentMarkOptions,
+  TreemapMark,
+  type TreemapMarkOptions,
+  SunburstMark,
+  type SunburstMarkOptions,
+  TreeMark,
+  type TreeMarkOptions,
+  SankeyMark,
+  type SankeyMarkOptions,
+  NetworkMark,
+  type NetworkMarkOptions,
+  FunnelMark,
+  type FunnelMarkOptions,
+  GaugeMark,
+  type GaugeMarkOptions,
+  WaterfallMark,
+  type WaterfallMarkOptions,
+  ViolinMark,
+  type ViolinMarkOptions,
+  ShapeMark,
+  type ShapeMarkOptions,
 } from '@plotkit/three'
 
 import { createMarkComponent } from './createMarkComponent.js'
@@ -385,6 +405,136 @@ export const Candlesticks = /* @__PURE__ */ createMarkComponent('Candlesticks', 
  * ```
  */
 export const Contours = /* @__PURE__ */ createMarkComponent('Contours', (options: ContourMarkOptions) => new ContourMark(options))
+
+/**
+ * Parts of a whole as tiles in tiles, whose areas are their values. Zoom into it to read the small ones.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Treemap } from '@plotkit/react'
+ * const disk = { name: 'Disk', children: [{ name: 'Photos', value: 60 }, { name: 'Music', value: 25 }] }
+ * const chart = <Chart margin={0}><Treemap data={disk} format={value => `${value} GB`} /></Chart>
+ * ```
+ */
+export const Treemap = /* @__PURE__ */ createMarkComponent('Treemap', (options: TreemapMarkOptions) => new TreemapMark(options))
+
+/**
+ * A tree as rings, each generation around the one before. Without a projection it is an icicle.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Sunburst } from '@plotkit/react'
+ * const year = { name: 'Year', children: [{ name: 'Home', children: [{ name: 'Rent', value: 12 }] }, { name: 'Food', value: 6 }] }
+ * const chart = <Chart projection={{ innerRadius: 0.2 }} interactive={false}><Sunburst data={year} /></Chart>
+ * ```
+ */
+export const Sunburst = /* @__PURE__ */ createMarkComponent('Sunburst', (options: SunburstMarkOptions) => new SunburstMark(options))
+
+/**
+ * Who comes under whom, as boxes and lines: an organisation chart. A line break in a name starts a second line.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Tree } from '@plotkit/react'
+ * const team = { name: 'Ada\nDirector', children: [{ name: 'Grace\nEngineering' }, { name: 'Alan\nResearch' }] }
+ * const chart = <Chart margin={8}><Tree data={team} /></Chart>
+ * ```
+ */
+export const Tree = /* @__PURE__ */ createMarkComponent('Tree', (options: TreeMarkOptions) => new TreeMark(options))
+
+/**
+ * How much flows from where to where, as bands as thick as their value.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Sankey } from '@plotkit/react'
+ * const nodes = [{ name: 'Gas' }, { name: 'Wind' }, { name: 'Homes' }]
+ * const links = [{ from: 'Gas', to: 'Homes', value: 3 }, { from: 'Wind', to: 'Homes', value: 5 }]
+ * const chart = <Chart margin={8}><Sankey nodes={nodes} links={links} /></Chart>
+ * ```
+ */
+export const Sankey = /* @__PURE__ */ createMarkComponent('Sankey', (options: SankeyMarkOptions) => new SankeyMark(options))
+
+/**
+ * Things and the links between them, linked ones close together.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Network } from '@plotkit/react'
+ * const nodes = [{ name: 'Ada' }, { name: 'Grace' }, { name: 'Alan' }]
+ * const links = [{ from: 'Ada', to: 'Grace' }, { from: 'Grace', to: 'Alan' }]
+ * const chart = <Chart aspect={1} margin={16}><Network nodes={nodes} links={links} /></Chart>
+ * ```
+ */
+export const Network = /* @__PURE__ */ createMarkComponent('Network', (options: NetworkMarkOptions) => new NetworkMark(options))
+
+/**
+ * How many are left after each stage, from the first at the top.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Funnel } from '@plotkit/react'
+ * const names = ['Visits', 'Sign-ups', 'Orders']
+ * const chart = <Chart margin={8} interactive={false}><Funnel data={[1200, 640, 280]} names={names} /></Chart>
+ * ```
+ */
+export const Funnel = /* @__PURE__ */ createMarkComponent('Funnel', (options: FunnelMarkOptions) => new FunnelMark(options))
+
+/**
+ * How far along a value is, or several of them on rings. The plot's `projection` says where the ring starts and how thick it is.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Gauge } from '@plotkit/react'
+ * const projection = { startDegrees: -120, sweepDegrees: 240, innerRadius: 0.8 }
+ * const chart = <Chart projection={projection} interactive={false}><Gauge data={72} fill="#00a884" text="72%" /></Chart>
+ * ```
+ */
+export const Gauge = /* @__PURE__ */ createMarkComponent('Gauge', (options: GaugeMarkOptions) => new GaugeMark(options))
+
+/**
+ * What makes a total go from one value to another: each bar starts where the last one ended.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Waterfall } from '@plotkit/react'
+ * const chart = (
+ *   <Chart x={['Start', 'Sales', 'Rent', 'End']}>
+ *     <Axes grid="y" />
+ *     <Waterfall data={[120, 85, -40, 0]} totals={[0, 3]} />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const Waterfall = /* @__PURE__ */ createMarkComponent('Waterfall', (options: WaterfallMarkOptions) => new WaterfallMark(options))
+
+/**
+ * How the values of some groups spread, as shapes as wide as values are common there.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Violins } from '@plotkit/react'
+ * const chart = (
+ *   <Chart x={['Before', 'After']}>
+ *     <Axes y="Response (ms)" />
+ *     <Violins data={[[12, 14, 15, 18, 30], [8, 9, 11, 12, 13]]} fill="#8b5cf6" />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const Violins = /* @__PURE__ */ createMarkComponent('Violins', (options: ViolinMarkOptions) => new ViolinMark(options))
+
+/**
+ * Filled shapes, with holes and in many parts, in one draw: the countries of a map, from `projectRegions`.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Shapes } from '@plotkit/react'
+ * const triangle = [5, 0, 9, 0, 7, 4]
+ * const chart = <Chart aspect={1}><Shapes shapes={[[[triangle]]]} fill="#257de0" /></Chart>
+ * ```
+ */
+export const Shapes = /* @__PURE__ */ createMarkComponent('Shapes', (options: ShapeMarkOptions) => new ShapeMark(options))
 
 /** The props of `<Label>`. */
 export interface LabelProps extends PlotLabel, MarkOptions {}

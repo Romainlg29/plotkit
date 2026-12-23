@@ -6,7 +6,7 @@ import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readDevicePixels } from './frameSize.js'
-import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import { Mark, type MarkExtent, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { type SampleColors, writeColors } from './pointColors.js'
 
 /** The shape drawn at each sample. */
@@ -127,6 +127,10 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     }
 
     return closest
+  }
+
+  override findPart({ xPixels, yPixels }: PlotPlace): number | null {
+    return this.findAt(xPixels, yPixels)
   }
 
   override dispose(): void {

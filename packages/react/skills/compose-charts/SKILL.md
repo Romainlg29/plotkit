@@ -2,7 +2,7 @@
 name: compose-charts
 description: >
   Use when building charts in a React app with plotkit: line, area, scatter, bar, stacked, pie, candlestick, box plot,
-  histogram, heatmap, polar or real-time charts, zoom and pan bound to keys, linked charts, tooltips and crosshairs, HTML
+  violin, waterfall, histogram, heatmap, polar, gauge, treemap, sunburst, Sankey, network, org chart, funnel, map or real-time charts, zoom and pan bound to keys, linked charts, tooltips and crosshairs, HTML
   over a chart, dragging a threshold, dark mode, server rendering, or a chart in a React Three Fiber scene.
 metadata:
   purpose: 'Documents @plotkit/react: Chart, PlotCanvas, Plot, the mark and interaction components, hooks, Tooltip, Anchor and ScenePlot.'
@@ -62,6 +62,11 @@ class, style or `data-theme` on the page's root, so dark mode needs nothing more
 | `<Scatter>`, `<Segments>` | Symbols with `sizes` and `fills`; separate lines |
 | `<Pie>` | Parts of a whole, in a chart with `projection="polar"` or `projection={{ innerRadius: 0.6 }}` |
 | `<Candlesticks>`, `<BoxPlot>`, `<ErrorBars>` | Prices, spreads of raw values, margins of error |
+| `<Violins>`, `<Waterfall>` | How raw values spread, as shapes; what makes a total change |
+| `<Treemap>`, `<Sunburst>`, `<Tree>` | A tree as tiles, as rings (with a `projection`), as an org chart |
+| `<Sankey>`, `<Network>` | `nodes` and `links`: flows as thick as their values, or linked things close together |
+| `<Funnel>`, `<Gauge>` | What is left after each stage; how far along one value or several are |
+| `<Shapes>` | Filled shapes in one draw: a map, from GeoJSON with `projectRegions` |
 | `<Heatmap>`, `<Contours>` | A `GridData` as colours, and lines of equal value |
 | `<Band>`, `<Rule>`, `<Polygon>`, `<Label>`, `<Labels>` | Ranges, limits, shapes and texts |
 | `<Axes>`, `<Grid>`, `<Axis>`, `<PolarAxis>`, `<Crosshair>` | What frames the data |
@@ -135,6 +140,34 @@ export const Stacked = () => (
 ```
 
 `createHistogram(values)` gives the `data` of `<Bars>` and its `binWidth`. `<BoxPlot data={groups}>` takes raw values.
+
+### Trees, flows and maps
+
+```tsx
+import { listNodes, type TreeNode } from '@plotkit/core'
+import { Chart, Tooltip, Treemap, useHit } from '@plotkit/react'
+
+const disk: TreeNode = { name: 'Disk', children: [{ name: 'Photos', children: [{ name: 'Trips', value: 40 }] }, { name: 'Mail', value: 15 }] }
+const nodes = listNodes(disk)
+
+// It renders again when the pointer moves: keep it small
+const Readout = () => {
+  const node = nodes[useHit()?.index ?? -1]
+
+  return node === undefined ? null : <>{node.node.name}: {node.value} GB</>
+}
+
+export const Disk = () => (
+  <Chart label="What fills the disk" margin={0}>
+    <Treemap data={disk} />
+    <Tooltip className="tooltip"><Readout /></Tooltip>
+  </Chart>
+)
+```
+
+Keep the data outside the component or in `useMemo`: another object is laid out again. These marks set their own axes, so give the
+chart no `x` or `y`; only `<Waterfall>` and `<Violins>` stand on yours. `useHit` also works for scatters, pies, shapes, funnels and
+networks; lines and bars use `useNearestSample`. Options are in `draw-charts` of `@plotkit/three`.
 
 ### Linked charts
 

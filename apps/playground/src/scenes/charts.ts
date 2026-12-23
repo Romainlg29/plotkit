@@ -9,14 +9,24 @@ import {
   CandlestickMark,
   ContourMark,
   ErrorBarMark,
+  FunnelMark,
+  GaugeMark,
   GridMark,
   HeatmapMark,
   LineMark,
+  NetworkMark,
   PieMark,
   Plot,
   PolarAxisMark,
+  SankeyMark,
   ScatterMark,
   SegmentMark,
+  ShapeMark,
+  SunburstMark,
+  TreeMark,
+  TreemapMark,
+  ViolinMark,
+  WaterfallMark,
 } from '@plotkit/three'
 
 import { createField, createRandom } from './data.ts'
@@ -29,6 +39,20 @@ const STACKED = [
   [-1, -2, -1, -3, -1, -2, -1],
 ] as const
 const WAVE = [2, 6, 3, 9, 4, 7, 5]
+
+/** A tree of three branches, in the colours of the scene. */
+const createTree = (colors: readonly string[]) => ({
+  name: 'All',
+  children: ['North', 'South', 'West'].map((name, i) => ({
+    name,
+    color: colors[i]!,
+    children: [
+      { name: `${name} one`, value: 6 - i },
+      { name: `${name} two`, value: 3 + i },
+      { name: `${name} three`, value: 2 },
+    ],
+  })),
+})
 
 /** The chart types built from others, drawn on both backends by the browser checks. */
 export const chartScenes: readonly (readonly [string, VanillaScene])[] = [
@@ -205,6 +229,78 @@ export const chartScenes: readonly (readonly [string, VanillaScene])[] = [
         }
 
         canvas.add(plot)
+      },
+    },
+  ],
+  [
+    'trees',
+    {
+      title: 'Treemap, sunburst, icicle and tree',
+      build(canvas, colors) {
+        const data = createTree(colors)
+        const half = { width: 0.5, height: 0.5 }
+
+        canvas.add(
+          new Plot({ region: half, margin: 4 }).add(new TreemapMark({ data, format: value => `${value} GB` })),
+          new Plot({ region: { ...half, left: 0.5 }, margin: 4, projection: { innerRadius: 0.2 } }).add(new SunburstMark({ data })),
+          new Plot({ region: { ...half, top: 0.5 }, margin: 4 }).add(new SunburstMark({ data })),
+          new Plot({ region: { ...half, left: 0.5, top: 0.5 }, margin: 4 }).add(new TreeMark({ data, direction: 'right' })),
+        )
+      },
+    },
+  ],
+  [
+    'flows',
+    {
+      title: 'Sankey, network, funnel and gauge',
+      build(canvas, [first, second, third]) {
+        const nodes = [
+          { name: 'Wind', color: first },
+          { name: 'Gas', color: second },
+          { name: 'Grid', color: third },
+          { name: 'Homes', color: first },
+        ]
+        const links = [
+          { from: 'Wind', to: 'Grid', value: 5 },
+          { from: 'Gas', to: 'Grid', value: 3 },
+          { from: 'Gas', to: 'Homes', value: 2 },
+          { from: 'Grid', to: 'Homes', value: 8 },
+        ]
+        const half = { width: 0.5, height: 0.5 }
+
+        canvas.add(
+          new Plot({ region: half, margin: 8 }).add(new SankeyMark({ nodes, links, linkOpacity: 0.5 })),
+          new Plot({ region: { ...half, left: 0.5 }, margin: 8, aspect: 1 }).add(new NetworkMark({ nodes, links, strokeWidth: 2 })),
+          new Plot({ region: { ...half, top: 0.5 }, margin: 8 }).add(
+            new FunnelMark({ data: [90, 50, 20], names: ['Seen', 'Tried', 'Kept'], fills: [first, second, third] }),
+          ),
+          new Plot({ region: { ...half, left: 0.5, top: 0.5 }, margin: 8, projection: { startDegrees: -120, sweepDegrees: 240, innerRadius: 0.6 } }).add(
+            new GaugeMark({ data: [80, 45], fills: [first, second], text: '80%' }),
+          ),
+        )
+      },
+    },
+  ],
+  [
+    'regions',
+    {
+      title: 'Shapes, violins and a waterfall',
+      build(canvas, [first, second, third]) {
+        const random = createRandom(9)
+        const groups = [4, 7].map(middle => Array.from({ length: 200 }, () => middle + (random() + random() + random() - 1.5) * 4))
+        const square = [0, 0, 4, 0, 4, 4, 0, 4]
+        const hole = [1, 1, 3, 1, 3, 3, 1, 3]
+
+        canvas.add(
+          new Plot({ region: { width: 0.34 }, aspect: 1, margin: 8 }).add(
+            new ShapeMark({ shapes: [[[square, hole]], [[[5, 0, 9, 0, 7, 4]]]], fills: [first, second], stroke: third, strokeWidth: 3 }),
+          ),
+          new Plot({ x: ['A', 'B'], region: { left: 0.34, width: 0.33 } }).add(new AxesMark(), new ViolinMark({ data: groups, fills: [first, second] })),
+          new Plot({ x: DAYS.slice(0, 5), region: { left: 0.67, width: 0.33 } }).add(
+            new AxesMark(),
+            new WaterfallMark({ data: [8, 4, -5, 2, 0], totals: [0, 4], total: first, falling: second, rising: third, format: String }),
+          ),
+        )
       },
     },
   ],

@@ -10,7 +10,7 @@ export interface PlotPointerEvent {
   readonly y: number
   /** The height in a 3D plot; NaN in a flat one. */
   readonly z: number
-  /** The mark of a 3D plot under the pointer, and which of its samples; null for none, and in a flat plot. */
+  /** The mark under the pointer and which of its parts; null for none. */
   readonly hit: PlotHit | null
   /** From the plot's top left. */
   readonly xPixels: number

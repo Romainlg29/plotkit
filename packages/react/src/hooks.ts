@@ -1,8 +1,8 @@
 import { AxisView, type AxisViewOptions, Cursor, OrbitView, type OrbitViewOptions, type SampleData, toSampleSeries } from '@plotkit/core'
-import { Plot3D, type PlotHit } from '@plotkit/three'
+import { type PlotHit } from '@plotkit/three'
 import { use, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
-import { PlotContext } from './contexts.js'
+import { PlotContext, usePlot } from './contexts.js'
 import { useInstance } from './useInstance.js'
 import { isSameOption } from './changedOptions.js'
 
@@ -119,8 +119,8 @@ export const useCursorValue = (cursor?: Cursor): CursorValue => {
 }
 
 /**
- * What the reader points at in the 3D plot around the component, for a tooltip: `index` finds the row it came from, and `mark` tells
- * which mark it is of. It renders again when the pointer moves: keep it small.
+ * What the reader points at in the plot around the component, for a tooltip: `index` finds the row it came from, and `mark` tells
+ * which mark it is of. Flat lines and bars have none: use `useNearestSample`. It renders again when the pointer moves: keep it small.
  *
  * @example
  * ```tsx
@@ -132,9 +132,7 @@ export const useCursorValue = (cursor?: Cursor): CursorValue => {
  * ```
  */
 export const useHit = (): PlotHit | null => {
-  const plot = use(PlotContext)
-
-  if (!(plot instanceof Plot3D)) throw new Error('useHit() must sit inside <Plot3D> or <Chart3D>. In a flat plot, use useNearestSample().')
+  const plot = usePlot()
 
   useSyncExternalStore(plot.cursor.subscribe, plot.cursor.getVersion, IDLE_CURSOR.getVersion)
 

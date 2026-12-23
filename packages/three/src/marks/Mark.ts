@@ -16,6 +16,14 @@ export interface MarkHost {
   invalidate(mark?: Mark): void
 }
 
+/** A point of a flat plot, in the values of its views and in pixels from its top left. */
+export interface PlotPlace {
+  readonly x: number
+  readonly y: number
+  readonly xPixels: number
+  readonly yPixels: number
+}
+
 /** What a mark draws, for axes without a domain of their own. Null, or left out, for an axis it says nothing about. */
 export interface MarkExtent {
   readonly x?: Domain | null
@@ -83,6 +91,11 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
 
   /** What it draws, for axes without a domain of their own. Null for a mark that only follows them, as an axis or a grid. */
   readExtent(): MarkExtent | null {
+    return null
+  }
+
+  /** What of it is at a point of a flat plot, as a number in the order of its data: the plot's `hit`. Default: nothing. */
+  findPart(_place: PlotPlace): number | null {
     return null
   }
 
