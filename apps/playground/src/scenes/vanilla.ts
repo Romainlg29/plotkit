@@ -17,6 +17,7 @@ import {
   ScatterMark,
 } from '@plotkit/three'
 
+import { LollipopMark, RingMark } from './customMarks.ts'
 import { createClusters, createField, createSignal } from './data.ts'
 
 export interface VanillaScene {
@@ -186,6 +187,25 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
               { text: '日本語', x: 17, y: 5, size: 18 },
             ],
           }),
+          new AxisMark({ edge: 'bottom' }),
+          new AxisMark({ edge: 'left' }),
+        )
+        canvas.add(plot)
+      },
+    },
+  ],
+  [
+    'custom',
+    {
+      title: 'Marks of your own',
+      description: 'One made of others, one with its own shader.',
+      build(canvas, [first, second]) {
+        const plot = new Plot({ x: [0, 10], y: [0, 10] })
+
+        plot.add(
+          new GridMark(),
+          new LollipopMark({ x: [1, 2, 3, 4, 5, 6, 7, 8, 9], y: [3, 5, 4, 7, 9, 6, 8, 4, 2], color: first }),
+          new RingMark({ centers: [5, 9, 7, 8], radius: 11, color: second }),
           new AxisMark({ edge: 'bottom' }),
           new AxisMark({ edge: 'left' }),
         )

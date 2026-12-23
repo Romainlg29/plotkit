@@ -1,111 +1,47 @@
 # Working on plotkit
 
-Guidance for coding agents and contributors changing this repository. To *use* the library in an app,
-read the shipped skills in [packages/react-three-earth/skills/](packages/react-three-earth/skills/)
-instead.
+Guidance for coding agents and contributors changing this repository. To *use* the library in an app, read the shipped
+skills in `packages/*/skills/` instead. [docs/DESIGN.md](docs/DESIGN.md) says why it is built this way and what was measured: read it before an
+architectural change.
 
 ## Layout
 
-- `packages/react-three-earth`: the library. Names are exported by subpath (`@plotkit/globe`, `/react`, `/nodes`, `/rendering`,
-  `/plugin`, `/atmosphere`, `/tiles`, `/vector`, `/geodesy`): the entry files are `src/index.ts`, `src/react/index.tsx`, `src/nodes.ts`,
-  `src/rendering.ts`, `src/plugin.ts`, `src/atmosphere/index.ts`, `src/tiles/index.ts`, `src/vector/index.ts` and `src/geodesy.ts`. A new
-  export goes in the entry that fits what it is for. Plugin packages split the same way (`@plotkit/water/physics` and `/nodes`,
-  `@plotkit/draw/geometry`, `@plotkit/boats/hull`, `@plotkit/scatter/placement` and `/grass`, `@plotkit/physics/rapier`); an entry is `src/<subpath>.ts` or
-  `src/<subpath>/index.ts`, which is where `check:examples` looks for it.
-  - `src/core`: vanilla three.js classes (`Earth`, `Terrain`, `Tileset`, `Imagery`, `Atmosphere`, `EarthViewControls` and its camera controllers,
-    sources, camera helpers). Exported from `src/index.ts`. `src/core/tileset` holds the 3D Tiles layer's parts (placement on both views, node materials, points, splats).
-  - `src/react`: R3F v10 components and hooks wrapping the core classes. Exported from `src/react/index.tsx`.
-  - `src/atmosphere`: Bruneton 2017 precomputed scattering in TSL, solar ephemeris.
-  - `src/tiles`: 3DTilesRenderer plugins; `src/tiles/imagery` is the GPU imagery compositor.
-  - `skills/`: Agent Skills shipped in the npm package (TanStack Intent format).
-  - `test/`: vitest unit tests.
-- `packages/draw`: `@plotkit/draw`, headless drawing and editing as a plugin, built only on the library's
-  public API (`src/modes` for the tools, `src/render` for the draped features and the live overlay). Ships its own
-  skills in `packages/draw/skills/`.
-- `packages/geocoder`: `@plotkit/geocoder`, headless place search as a plugin on the public API (`src/providers` for
-  the services and the in-memory GeoJSON index, `src/react` for the combobox hook). Ships its own skill.
-- `packages/measure`: `@plotkit/measure`, headless measuring (geodesic distances and areas, elevation profiles) as a
-  plugin on `@plotkit/draw` and the public API. Ships its skill in `packages/measure/skills/`.
-- `packages/compare`: `@plotkit/compare`, a headless swipe comparison as a plugin on the public API: `before` and
-  `after` imagery layers clipped to either side of a line (`Imagery.screenClip`), with a slider handle. Ships its skill.
-- `packages/tracks`: `@plotkit/tracks`, moving objects as a plugin on the public API: tracks smoothed between timed
-  samples (`src/Track.ts`), a clock for playback and live data, instanced models (`GeographicInstances`) and GPU trails
-  (`GeographicLines`). Ships no model. Ships its skill in `packages/tracks/skills/`.
-- `packages/data-layers`: `@plotkit/data-layers`, data drawn over the map as plugins on the public API: `WindParticles` over a
-  `VectorField`, `Arcs`, `FlowLines` (both on `src/LineLayer.ts`), `Columns` and the draped `Graticule`. Ships its skills in
-  `packages/data-layers/skills/`.
-- `packages/analysis`: `@plotkit/analysis`, terrain analysis as plugins on the public API: `Viewshed` and `SunHours` (both on
-  `src/GridAnalysis.ts`: heights read and worked on over frames, painted as a draped layer), `LineOfSight`, `Contours` in the terrain's
-  shader, and the same as plain functions (`src/compute*.ts`). Ships its skill in `packages/analysis/skills/`.
-- `packages/geotiff`: `@plotkit/geotiff`, GeoTIFF imagery as an `ImagerySource` on the public API, over geotiff.js: a worker
-  (`src/geoTiffWorker.ts`) reads the parts in view (`src/GeoTiffReader.ts`) and reprojects them (`src/tilePlan.ts`). Ships its skill in
-  `packages/geotiff/skills/`.
-- `packages/terrain-style`: `@plotkit/terrain-style`, stylised terrain: MapLibre-style expressions over elevation, slope
-  and aspect compiled to TSL for a terrain material, with presets. Ships its skill in `packages/terrain-style/skills/`.
-- `packages/water`: `@plotkit/water`, a physically based sea as a plugin on the public API (a terrain shading over
-  `terrainWaterMask`): colour from the water's optics (`src/optics.ts`), gloss and whitecaps from the wind, presets. Its `InlandWater`
-  (`src/inland`) draws rivers and lakes from map features through camera-centred flow maps (`flowField.ts`). Ships
-  its skills in `packages/water/skills/`.
-- `packages/boats`: `@plotkit/boats`, boats on an `@plotkit/water` sea as plugins on the public API: a hull that floats
-  (`WaveBuoyancy`), moves on its own, and presses the water with its displaced weight (`WavePressure`), so its wake comes
-  from the water's interactive waves (`src/hull.ts` for the hull model). Ships no model. Ships its skill in `packages/boats/skills/`.
-- `packages/physics`: `@plotkit/physics`, solid ground for a physics engine as a plugin on the public API: `GroundCollision`
-  reads the terrain around each tracked body into patches of heights in a local frame (x east, y north, z up) and reads
-  them again as tiles or terrain edits change; the engine sits behind `GroundPhysics` (`src/rapier.ts` for Rapier, whose
-  module the app passes in). Ships its skill in `packages/physics/skills/`.
-- `packages/clouds`: `@plotkit/clouds`, a global cloud layer as a plugin on the public API (a `radiance` render pass that
-  meets a shell over the ellipsoid per pixel): procedural coverage from fractal noise by default, lit and hazed by the
-  atmosphere. Ships its skill in `packages/clouds/skills/`.
-- `packages/scatter`: `@plotkit/scatter`, ground scattering as a plugin on the public API: the app's geometry placed per
-  terrain tile (or per mesh of an app's `surface`) in a worker (`src/placementTask.ts`) from a seeded block hierarchy over the globe (`src/placement.ts`),
-  drawn instanced per tile and thinned with distance. Ships no objects. Its `<Grass>` (`src/grass`, `@plotkit/scatter/grass`) is a plugin of its own: a
-  quadtree of blade chunks around the camera on a `GroundPlane`, stood on the terrain by a top-down map, and a meadow shading past them. Ships its skill in `packages/scatter/skills/`.
-- `packages/weather`: `@plotkit/weather`, one weather setting (cloud cover, wind, haze, fog, rain or snow, from presets)
-  mapped onto the public settings of `@plotkit/clouds`, `@plotkit/water`, `AtmosphereParameters.fromAerosol` and the
-  height fog; installs nothing. Its rain and snow, lightning and lens droplets are `ScreenEffect`s in `src/effects` (`@plotkit/weather/effects`,
-  `@plotkit/postprocessing` an optional peer).
-  Ships its skill in `packages/weather/skills/`.
-- `packages/controls`: `@plotkit/controls`, camera controllers on the public `CameraController` interface:
-  `FirstPersonController`, `FlyController`, `OrbitTargetController`, the `LookController` base (pointer look, held keys)
-  and helpers (`KeyState`, `PointerLook`, `GamepadInput`, terrain height without a raycast). Ships its skill in `packages/controls/skills/`.
-- `packages/postprocessing`: `@plotkit/postprocessing`, screen effects as plugins on the public API: `ScreenEffect` (one
-  effect, one render pass, off at no cost) and `Bloom`, `ColorGrading`, `Vignette` built on it. Other packages write their own
-  effects on `ScreenEffect`. Ships its skill in `packages/postprocessing/skills/`.
-- `packages/baked-atmosphere`: `@plotkit/baked-atmosphere`, the default atmosphere's lookup textures baked into
-  `atmosphere.bin.gz` (`bakedAtmosphereTexturesUrl` for `precomputedTextures`). Its test fails when `ATMOSPHERE_PRECOMPUTE_VERSION` or the
-  default parameters change: bake it again with `scripts/bake.mjs` (the playground running). Ships its skill.
-- `apps/playground`: Vite app on the library source. `?fixtures` serves synthetic tiles, `?test=precision`
-  is the centimetre test, `?test=interaction` the interactive waves' GPU step against its CPU reference, `?test=lifecycle` mounts, unmounts and remounts a map counting disposals (add `&strict`), `?atmosphere=0` turns the atmosphere off, `?anchors` adds anchored pins and popups, `?strict`
-  renders under React's StrictMode, `?example=<name>` opens a gallery example (`src/examples/`, live data or `?fixtures`); the bare address opens the gallery on `earth`, `?globe` the full demo map, and `?details=0` hides the gallery's sidebar. `tests/run.mjs` drives it in Chromium.
-- `apps/docs`: the docs site (Next.js + Fumadocs, static export to GitHub Pages with the playground under `/playground/`).
-  Pages are MDX in `content/docs/<package>/`; live examples are self-contained files in `examples/`, registered in
-  `components/live.tsx` and shown with `<Example name="…" />` (a Preview and a Code tab). They import the libraries'
-  source through webpack aliases in `next.config.ts`. `pnpm --filter docs dev` serves it; CI builds it. The Guides pages are
-  written from the packages' skills by `scripts/guides.ts` before each build (not committed): a new skill appears there
-  once it is added to that script's `SECTIONS`. The Reference pages are written the same way by `scripts/reference.ts`
-  from each package's entry points with the TypeScript compiler: doc comments on exports are what the site shows.
-- `tools/oxlint-plotkit`: the local oxlint plugin with the rules no published plugin has (listed under Rules). Rules in
-  `rules/`, fixtures and their expected lines in `test/`.
-- `docs/spike/SPIKE.md`: what was built and measured so far. Read it before architectural changes.
+- `packages/core`: `@plotkit/core`, everything that needs neither a renderer nor a framework: scales and ticks, `AxisView`
+  (the part of an axis on screen), `SampleSeries` and `GridData` (data, streamed or not), `EnvelopePyramid` and `SeriesWindow`
+  (which points a view needs), `ViewGestures`, `Cursor`, colours. It imports nothing.
+- `packages/three`: `@plotkit/three`, vanilla three.js classes.
+  - `src/Plot.ts`: marks over two views, a three.js object. `src/PlotCanvas.ts`: a canvas for plots, `src/PlotPointer.ts` its pointer.
+  - `src/marks`: one class per mark, all extending `Mark`.
+  - `src/materials`: one shared TSL material per kind of mark. `src/nodes` (`@plotkit/three/nodes`): the parts for marks of an app's own.
+  - `src/text`: the glyph atlas. `src/rendering`: the renderer every canvas of the page shares, and its frame scheduler.
+- `packages/react`: `@plotkit/react`, components and hooks that wrap those classes. `src/fiber` (`@plotkit/react/fiber`) puts a plot in a
+  React Three Fiber scene; nothing else imports Fiber.
+- `apps/playground`: Vite app on the libraries' source. `/` is the React gallery (`?example=<name>`), `/vanilla.html` the
+  three.js one (`?scene=<name>`, `&backend=webgl2`). `tests/run.mjs` drives both in Chromium.
+- `tools/oxlint-plotkit`: the local oxlint plugin with the rules no published plugin has (listed under Lint).
+
+An import goes one way: `react` → `three` → `core` (lint enforces it). A binding for another framework is another package on
+`@plotkit/three`, and needs nothing from `react`.
 
 ## Rules
 
 - WebGPU first, with three's WebGL2 fallback: node materials and TSL only, no GLSL or `onBeforeCompile`.
-- Full names, no abbreviations. SI units spelled out in public names: `heightMeters`, `memoryBudgetBytes`,
-  `imageryCompositionBudgetMilliseconds`.
+- Full names, no abbreviations. Units spelled out in public names: `startDegrees`, `xPixels`.
 - `protected`, not `#private`, so classes stay extensible.
-- Vanilla is first-class: a React provider wraps the class it is named after (`<EarthProvider>` owns the `Earth`), and each part
-  sets a property of its parent's class (`<Terrain>` the earth's terrain); the React layer only wires them to R3F (scheduler,
-  render pipeline, context). A component inside `<Canvas>` that needs the instance reads it from the provider.
-- Composable JSX: layers hold source components (`<Terrain><QuantizedMeshSource /></Terrain>`).
-- Every export of the entry points has a JSDoc description and, for a function, class, component or hook, a fenced `@example` with its imports (`jsdoc-js/require-jsdoc` and `require-example` in `.oxlintrc.json`, per file list: add the files of a package you document). `pnpm check:examples` typechecks them against the source; `@internal` marks an export that is not public.
-- Errors and warnings state the fix (`<RasterTileSource> must sit inside <Imagery>`).
-- The library makes no network request of its own; every URL comes from the app.
-- Performance floor: 60 fps on a Pixel, constant 60 fps on an iPhone. When writing or optimizing hot paths, follow
-  [`.claude/skills/optimize-javascript/SKILL.md`](.claude/skills/optimize-javascript/SKILL.md) for JavaScript/TypeScript and
-  [`.claude/skills/optimize-webgpu/SKILL.md`](.claude/skills/optimize-webgpu/SKILL.md) for WebGPU and render code.
-- three is pinned to r187, 3d-tiles-renderer to 0.5.4 and @mapbox/tiny-sdf to 2.3.0: some code overrides their private APIs
-  (`composeRegionsOnGpu.ts`, `ImageOverlayPlugin.ts`, `MapStyleOverlay.setRegionVisible`, `regionVisibility.ts`; `Earth.hasListeners` reads three's `EventDispatcher._listeners`; `releaseFrameBufferTargets` clears `Renderer._frameBufferTargets` and `_quadCache`; `discardMultisampledColor` wraps `copyFramebufferToTexture` and relies on the target's `storeMultisampledColorBuffer`; `createSharedProgramCacheKey` replaces `customProgramCacheKey` on terrain materials; `enableBackgroundCompilation` wraps three's `Pipelines.getForRender`, `_releasePipeline`, `_releaseProgram` and `dispose` and the backend's `destroyPipeline` and `@plotkit/clouds` marks the material of an `RTTNode`'s `_quadMesh`; `src/core/tileset/splatMesh.ts` frees `GaussianSplat`'s `_buffers`, `_sort` and `_sphericalHarmonicsComputeNode`, wraps its two vertex shaders (`_sphericalHarmonicsVertexNode`, `_precomputedSphericalHarmonicsVertexNode`) and reads `_sort.orderRead`, `splatColor.ts` its varying `vSplatColor` and `splatDepth.ts` its `_buffers`; `Tileset` switches 3DTilesRenderer's untyped `accelerateRaycast`; `FailedTextureRetry` calls `ImageOverlayPlugin._fetchTileOverlayTexture`, writes its `tileInfo`, reads `tile.internal.loadingState` and counts on `DataCache` letting go within a few promise turns; `XYZImageryOverlay` replaces `imageSource.fetchData`; `GlyphProvider.drawLocal` sets TinySDF's untyped `ctx.font` for clusters; `@plotkit/water`'s `computeGroupMilliseconds` reads three's compute timestamp pool and its `c:<call>:<ids>:f<frame>` keys; terrain edits wrap `QuantizedMeshPlugin.parseToMesh` for `quantized_tile_split` (`keepTileSplitsOnSourceHeights`), call `TileBoundingVolume.setRegionData` through `tile.engineData.boundingVolume` and read `tile.internal.loadingState` (`TerrainEditTiles`)). Re-check those when bumping.
+- Vanilla is first-class: every component wraps the class it is named after and only passes options on. A feature lands in
+  `@plotkit/three` (or `core`) first.
+- Composition over configuration: a chart is marks inside a plot. A new look is a new mark or an option of one, never a flag on `Plot`.
+- Two plots that must agree share an instance (`AxisView`, `Cursor`): there is no other synchronisation.
+- Errors and warnings state the fix (`<Plot> must sit inside <PlotCanvas>`).
+- The library makes no network request.
+- Performance floor: 60 fps on a phone with a page full of charts. When writing or optimizing hot paths, follow
+  [`.claude/skills/optimize-javascript/SKILL.md`](.claude/skills/optimize-javascript/SKILL.md) and
+  [`.claude/skills/optimize-webgpu/SKILL.md`](.claude/skills/optimize-webgpu/SKILL.md). In particular:
+  - A pan or a zoom writes uniforms, not vertices. What a mark uploads depends on the screen, never on the size of the data.
+  - Marks of one kind share one material, so one pipeline: what differs goes in the mesh's vectors (`PlotMesh`).
+  - Nothing is drawn, and no frame callback runs, while nothing changes.
+- three is pinned to r187. `PlotRenderer` relies on `CanvasTarget`, on a linear `outputColorSpace` skipping the framebuffer pass, and on
+  `copyTextureToTexture` being submitted at once (`HeatmapMark`). Re-check those when bumping.
 
 ## Lint
 
@@ -119,19 +55,16 @@ the rules above that a machine can check:
 - `no-dotted-compound-parts`: no `Component.Part = …`; every part is a flat export.
 - `no-object-dictionaries`: a `Map`, not `object[key] = …` or `delete object[key]`, for an object declared as a dictionary.
 - `comment-length`: a `//` or `/* */` comment over 3 lines, or a JSDoc description over 6 lines (`@example` and tags not counted),
-  fails; put the long explanation in a skill or `SPIKE.md` and leave a one-line pointer.
+  fails; put the long explanation in a skill or `docs/DESIGN.md` and leave a one-line pointer.
 - `no-filler-comments`: no "This function", "Here we", "Note that", "Simply", "Basically", "It's important", "Step 1" openings,
   no banner lines (`// -----`), no emoji.
-- `no-allocation-in-hot-code`: in a function tagged `/** @hot */`, in a `useFrame` or `onBeforeRender` callback and in every worker
-  task file (`*Task.ts`, `*Tasks.ts`, `*Worker.ts`), no object or array literals, spread, rest, array destructuring, closures, `bind`,
-  `map`/`filter`/`reduce`/`forEach`, `Array.from`, `Object.keys`/`entries`, `new Vector3` and the other math types, template
-  strings, string concatenation, `JSON.stringify`, `Math.hypot` (several times slower than a square root) or `push`. Tag every per-frame function `@hot`.
+- `no-allocation-in-hot-code`: in a function tagged `/** @hot */` and in a `useFrame` or `onBeforeRender` callback, no object or array
+  literals, spread, closures, array methods with callbacks, `new Vector3` and the other math types, template strings,
+  `Math.hypot` or `push`. Tag every function that runs per sample or per frame `@hot`.
 
-No per-file allowlist: a rule that is on holds for every file, except two React overrides the component redesign removes
-(`exhaustive-deps` for the wrappers keyed on a value, `no-array-index-key` for `AttributionControl.tsx`). Fix a violation instead of disabling the rule. When a line cannot be fixed (a signature a
-third-party API dictates, a dependency list keyed on a value), disable that line only with `oxlint-disable-next-line` and
-the reason beside it. Add a rule or change one with a fixture in `tools/oxlint-plotkit/test/fixtures` and its expected lines in
-`test/rules.test.mjs` (`pnpm test:lint-plugin`).
+Fix a violation instead of disabling the rule. When a line cannot be fixed, disable that line only with
+`oxlint-disable-next-line` and the reason beside it. Add a rule or change one with a fixture in
+`tools/oxlint-plotkit/test/fixtures` and its expected lines in `test/rules.test.mjs` (`pnpm test:lint-plugin`).
 
 ### Review checklist for comments
 
@@ -140,15 +73,15 @@ A linter cannot judge what a comment says. In every review, read each new or cha
 1. Does it say why (a reason, a constraint, a trap, a measurement), never what the next line already says?
 2. Would the code read the same without it? Then delete it.
 3. Is it still true after this change (names, numbers, behaviour)?
-4. Does a long explanation belong in a skill or `docs/spike/SPIKE.md`, with a one-line pointer here?
+4. Does a long explanation belong in a skill or `docs/DESIGN.md`, with a one-line pointer here?
 5. Is a public export's JSDoc description what a user needs (what it is for, what to pass) rather than how it works inside?
 
 ## Releases
 
-The packages publish to npm under the `@plotkit` scope (`@plotkit/globe`, `@plotkit/draw`, …) with changesets. A
-pull request that changes a published package adds one (`pnpm changeset`, or `pnpm changeset --empty` when users see no
-difference: CI checks), and its text becomes the package's `CHANGELOG.md` and the release notes; see [.changeset/README.md](.changeset/README.md).
-Never publish from a local machine.
+The packages publish to npm under the `@plotkit` scope with changesets. A pull request that changes a published package adds
+one (`pnpm changeset`, or `pnpm changeset --empty` when users see no difference: CI checks), and its text becomes the
+package's `CHANGELOG.md` and the release notes; see [.changeset/README.md](.changeset/README.md). Never publish from a local machine, except the
+very first version.
 
 `pnpm-workspace.yaml` holds the supply chain rules for dependencies: a new version waits 3 days, one published with weaker
 proof of origin than before is refused, and no dependency runs a script at install. When one blocks an update, check the
@@ -157,83 +90,43 @@ runs dependencies' code `id-token: write`.
 
 ## Checks
 
-Run before pushing. CI runs all of these on every pull request except the browser checks, which are local only, so
-run them yourself when you change rendering.
+Run before pushing. CI runs all of these on every pull request except the browser checks and the benchmark, which are local
+only: run the browser checks yourself when you change anything that draws.
 
 ```sh
-pnpm format      # oxfmt, the one formatter (CI runs `pnpm format:check`); lint adds the blank lines between statements and class members
+pnpm format      # oxfmt, the one formatter (CI runs `pnpm format:check`); lint adds the blank lines between statements
 pnpm typecheck
 pnpm lint        # oxlint, type-aware, zero warnings; `pnpm lint --fix` applies the safe fixes
-pnpm duplication && pnpm dead-code   # jscpd and knip: fail on a finding the baselines (.jscpd-baseline.json, .knip-baseline.json) do not hold
-pnpm test        # about 20 s, every package in one run (vitest.config.ts); `pnpm test:changed` runs only the unit tests the branch's changes reach
+pnpm duplication && pnpm dead-code   # jscpd and knip: fail on a finding the baselines do not hold
+pnpm test        # a few seconds, every package in one run; `pnpm test:changed` runs only what the branch's changes reach
 pnpm validate:skills   # the skills' frontmatter, size and links
 pnpm check:examples    # every @example in the JSDoc and every example in the skills typechecks
 pnpm build
-pnpm dev &   # then:
-xvfb-run -a node apps/playground/tests/run.mjs && node apps/playground/tests/assert-results.mjs
+xvfb-run -a node apps/playground/tests/run.mjs   # starts its own server; add names to run some: `run.mjs line gestures`
+pnpm benchmark         # what a frame costs the CPU, on the built packages
 ```
 
-`run.mjs` runs only the browser checks a change can reach, and nothing when no change reaches any. Each check
-(`labels/webgl2`, `draw/editing-globe-touch`, … 100 of them) records the source lines it ran when it last passed: in
-the page, in its workers, in `run.mjs` and its check modules (`tests/checks/`) and in its assertions
-(`tests/assertions/`). A check runs again only when one
-of those lines changed (or the code around an inserted line ran), when a file coverage cannot see changed (fixtures,
-`vite.config.ts`, `public/`, the lockfile), or when it failed last time. Comments, blank lines and types never run
-anything. So a fix round reruns the one check you are fixing, not the area, and never a check that already passed
-on the same code.
+The browser checks draw every scene on WebGPU and on WebGL2, compare the two, and try the gestures, the drag and the idle
+state. They need a headed Chromium (a headless one has no WebGPU device) and Playwright once: `npm i -g playwright@1.63.0 &&
+npx playwright@1.63.0 install chromium`, then `NODE_PATH="$(npm root -g)"` in front. Without a GPU they run on SwiftShader, which proves
+that the picture is right and says nothing about speed; on a machine with one, set `BROWSER_CHECKS_GPU=1`. Pictures land in
+`apps/playground/test-results/`: look at them after a change to a material.
 
-- `run.mjs --list` prints what would run and why, without a browser or dev server. Use it before a run.
-  `run.mjs --list --all` prints every check id.
-- `run.mjs labels/webgl2` runs one check, `run.mjs labels buildings` named areas (a group name expands to its
-  members, `tests/areas.mjs`), whatever changed.
-- `run.mjs --all` runs every check (10 to 15 minutes): to refresh the baseline, never for a fix round.
-- Always run `assert-results.mjs` after `run.mjs`: `run.mjs` writes `test-results/pending-coverage.json`, and
-  `assert-results.mjs` moves the checks that passed into this clone's record (`test-results/check-coverage.json`,
-  newer than the committed one) and drops those that failed, so the next run skips exactly the passing ones.
-- `tests/check-coverage.json.gz` is the committed starting point for fresh clones. After an `--all` run that passes,
-  `assert-results.mjs --save-baseline` refreshes it; commit it only then, in its own commit.
-
-What the selection cannot see, so a periodic `--all` run covers it: a page's popups or its own navigations
-(`location.href`), a statement added at the top level of a file that had no runtime code, and Node-side state
-one check leaves for the next. A check whose worker was terminated without a stand-in, or whose files were edited
-during the run, keeps no record and always runs until it passes cleanly.
-
-Do not rerun checks that passed when nothing they ran changed, and do not run whole areas or `--all` to be safe:
-the selection is the safety. Name a check only when you need it to run regardless (for example a flaky result).
-
-Outside the dev sandbox, install Playwright once with `npm i -g playwright@1.63.0 && npx playwright@1.63.0 install chromium`
-and run the checks with `NODE_PATH="$(npm root -g)"` in front. The browser checks need a headed Chromium (headless drops the WebGPU device);
-the sandbox cannot reach tile hosts, so they use `?fixtures`. They run on SwiftShader, a CPU
-rasteriser: they prove correctness, never frame times. On a machine with a GPU (Windows included, no xvfb), set
-`BROWSER_CHECKS_GPU=1` to run them on it, about four times faster. Screenshots land in `apps/playground/test-results/`.
-
-`pnpm typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7
-(root `package.json`), about 20 times faster than TypeScript 6; oxlint uses its `tsrs-lint` for the type-aware rules. The
-root and the apps keep TypeScript 6 for its compiler API: `check:examples`, `scripts/reference.ts`, Next.js and
-editors. When a type error looks wrong, compare with `npx -p typescript@7 tsc --noEmit` in the package's folder. tsdown calls
-its tsrs support experimental: when you bump tsrs or tsdown, compare `dist/**/*.d.ts` with a build on `generator: 'tsc'`.
-
-The docs build does not typecheck. CI builds the site on a pull request only when `apps/docs`, a dependency, a package's
-`package.json` or a workflow changed, and otherwise only generates its pages from the skills and doc comments
-(`pnpm --filter docs generate`). The Pages workflow builds it on every push to main, before it deploys.
+`pnpm typecheck`, `check:examples` and the builds' type declarations run tsrs, the Oxc team's Rust port of TypeScript 7. When a type error looks
+wrong, compare with `npx -p typescript@7 tsc --noEmit` in the package's folder.
 
 ## Documenting exports
 
 Every export of a package's entry points has a JSDoc description, and every function, class and component a fenced
-`@example` that compiles on its own (imports from the public subpaths, `declare const` for what the app owns; mark a
-fence `no-check` only when it cannot). `pnpm lint` requires both in the files listed under the JSDoc override of
-`.oxlintrc.json`, and `scripts/reference.ts` fails the docs build for the entry points marked `requireDocumentation`.
-An export that is not part of the entry points says `@internal` instead of an example.
+`@example` that compiles on its own (imports from the public paths, `declare const` for what the app owns; mark a fence
+`no-check` only when it cannot). An export that is not part of the entry points says `@internal` instead of an example.
 
 ## Keeping the skills current
 
 The skills are part of the public API. When you change a public name, a default, a prop or a behaviour:
 
-1. Update every skill that mentions it (`grep -r <name> packages/react-three-earth/skills`). Each skill
-   lists the files it is derived from under `sources:` in its frontmatter.
-2. Run `pnpm validate:skills` and `pnpm check:examples`: the second typechecks every TypeScript example
-   against the source, so a renamed export fails here. Mark a fence `no-check` only when it cannot compile
-   on its own (for example a Playwright script).
-3. New features that an app developer would ask an agent about get a section in an existing skill, or a
-   new `skills/<task-name>/SKILL.md` with a "Use when…" description, Setup / Core Patterns / Common
-   Mistakes / Completion sections, under 500 lines. List it in the README's skills table, and keep READMEs short: what it is, a quick start, a link to the docs.
+1. Update every skill that mentions it (`grep -r <name> packages/*/skills`). Each lists the files it is derived from under
+   `sources:` in its frontmatter.
+2. Run `pnpm validate:skills` and `pnpm check:examples`: a renamed export fails there.
+3. A new feature gets a section in an existing skill, or a new `skills/<task-name>/SKILL.md` with a "Use when…" description,
+   under 500 lines. Keep READMEs short: what it is, a quick start, a link to the skills.

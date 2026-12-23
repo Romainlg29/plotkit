@@ -101,10 +101,13 @@ export class PlotCanvas {
     const stopTheme = watchPageTheme(this.applyTheme)
 
     sizes.observe(container)
+    // A window moved to a screen with other pixels keeps its size
+    globalThis.addEventListener('resize', this.onResize)
     visibility.observe(container)
     this.pointer = new PlotPointer({ element: this.element, findPlot: this.findPlot })
     this.detachContainer = () => {
       sizes.disconnect()
+      globalThis.removeEventListener('resize', this.onResize)
       visibility.disconnect()
       stopTheme()
     }

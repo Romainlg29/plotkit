@@ -10,13 +10,11 @@ things when that makes the library clearer. Say so in its description.
 ## Before you start
 
 - **Bugs**: open an [issue](https://github.com/Romainlg29/plotkit/issues/new/choose) with the steps to reproduce,
-  the browser and GPU, WebGPU or WebGL2 (`prefersWebGLBackend()`), and `earth.inspect()` output when it helps. A
-  playground URL (`?example=…`, `?fixtures`) or a small repository is the fastest way to a fix.
+  the browser and GPU, and what `plotCanvas.backend` says (WebGPU or WebGL2). A small repository is the fastest way to a fix.
 - **Features**: for anything larger than a small fix, open an issue first so we can agree on the shape of the API
   before you write it.
-- **Read [AGENTS.md](AGENTS.md)**: the repository's layout, its rules (WebGPU first and TSL only, full names with SI
-  units, `protected` over `#private`, a vanilla class for every React component, no network request of the library's
-  own) and how the checks work. It is written for coding agents and applies to everyone.
+- **Read [AGENTS.md](AGENTS.md)**: the repository's layout, its rules (WebGPU first and TSL only, full names with
+  units, `protected` over `#private`, a vanilla class for every React component) and how the checks work. It is written for coding agents and applies to everyone.
 - Big features ship as several small pull requests that each work on their own, not one large one.
 
 ## Set up
@@ -28,9 +26,7 @@ pnpm install
 pnpm dev     # the playground on http://localhost:5173
 ```
 
-The playground runs on the library's source. `?fixtures` serves synthetic tiles so it works offline, `?example=<name>`
-opens a gallery example. Copy `apps/playground/.env.example` to `.env` to point it at your own terrain, imagery or map
-style (`.env` is git-ignored).
+The playground runs on the libraries' source: `/` is the React gallery, `/vanilla.html` the three.js one.
 
 ## Run the checks
 
@@ -39,26 +35,23 @@ so there is no need to run the whole suite locally again and again.
 
 ```sh
 pnpm typecheck
-pnpm test:changed                       # the unit tests your branch's changes reach (pnpm test runs them all, about 20 s)
+pnpm test:changed                       # the unit tests your branch's changes reach (pnpm test runs them all)
 pnpm validate:skills && pnpm check:examples   # when you touched a skill or a public name it mentions
 pnpm build
 ```
 
 ### Browser checks (rendering changes)
 
-The WebGPU browser checks are local only. Run them when you change anything that renders. They select themselves: a
-check runs again only when a line it ran last time changed, so a fix round reruns the one check you are fixing.
+The browser checks are local only. Run them when you change anything that draws, and look at the pictures they leave in
+`apps/playground/test-results/`.
 
 ```sh
 npm i -g playwright@1.63.0 && npx playwright@1.63.0 install chromium   # once
-pnpm dev &
-NODE_PATH="$(npm root -g)" node apps/playground/tests/run.mjs --list    # what would run, and why
-NODE_PATH="$(npm root -g)" xvfb-run -a node apps/playground/tests/run.mjs && node apps/playground/tests/assert-results.mjs
+NODE_PATH="$(npm root -g)" xvfb-run -a node apps/playground/tests/run.mjs        # all of them, about half a minute
+NODE_PATH="$(npm root -g)" xvfb-run -a node apps/playground/tests/run.mjs line   # those with "line" in their name
 ```
 
-They need a headed Chromium (on Linux without a display, `xvfb-run`). `run.mjs labels` runs one area, `run.mjs
-labels/top-down` one check. With a GPU, set `BROWSER_CHECKS_GPU=1` to run them about four times faster. Do not use
-`--all` for a fix round; AGENTS.md explains when it is needed.
+They need a headed Chromium (on Linux without a display, `xvfb-run`). With a GPU, set `BROWSER_CHECKS_GPU=1`.
 
 ## Pull requests
 
@@ -68,7 +61,7 @@ labels/top-down` one check. With a GPU, set `BROWSER_CHECKS_GPU=1` to run them a
   none. See [.changeset/README.md](.changeset/README.md); only the maintainer releases.
 - **Keep the skills current**: the agent skills in `packages/*/skills/` are part of the public API. When you change a
   public name, a default, a prop or a behaviour, update the skills that mention it.
-- Public exports get doc comments: the docs site's reference pages are generated from them.
+- Public exports get doc comments with an example.
 - Errors and warnings say how to fix the problem.
 - Describe what changed and how you checked it (tests, browser checks, screenshots for visual changes).
 

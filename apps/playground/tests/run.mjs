@@ -15,7 +15,7 @@ const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '-
 const RESULTS = fileURLToPath(new URL('../test-results/', import.meta.url))
 const BLUE = [37, 125, 224]
 const ORANGE = [244, 114, 48]
-const SCENES = ['line', 'area', 'scatter', 'bars', 'heatmap', 'polar', 'shapes', 'shared']
+const SCENES = ['line', 'area', 'scatter', 'bars', 'heatmap', 'polar', 'shapes', 'custom', 'shared']
 /** Both backends run the same shaders: more than this apart, as a mean per channel out of 255, is a bug in one. */
 const LARGEST_DIFFERENCE = 1.5
 
