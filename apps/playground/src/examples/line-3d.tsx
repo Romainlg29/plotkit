@@ -1,6 +1,12 @@
 import { PointSeries } from '@plotkit/core'
-import { Axes3D, Chart3D, Line3D, Scatter3D, useInstance } from '@plotkit/react'
-import { useEffect } from 'react'
+import {
+  Axes3D,
+  Chart3D,
+  Line3D,
+  Scatter3D,
+  useAnimationFrame,
+  useInstance,
+} from '@plotkit/react'
 
 const STEPS_PER_FRAME = 4
 const STEP = 0.006
@@ -10,6 +16,30 @@ const STARTS = [
   { color: '#257de0', start: [1, 1, 20] },
   { color: '#f47230', start: [1, 1.001, 20] },
 ] as const
+
+/** Returns what adds the next points of a path. */
+const createWalk = (
+  start: readonly [number, number, number],
+  trail: PointSeries,
+  head: PointSeries,
+) => {
+  let [x, y, z] = start
+
+  return (): void => {
+    for (let i = 0; i < STEPS_PER_FRAME; i++) {
+      const towardX = 10 * (y - x)
+      const towardY = x * (28 - z) - y
+      const towardZ = x * y - (8 / 3) * z
+
+      x += towardX * STEP
+      y += towardY * STEP
+      z += towardZ * STEP
+      trail.append(x, y, z)
+    }
+
+    head.append(x, y, z)
+  }
+}
 
 const Path = ({
   color,
@@ -22,31 +52,9 @@ const Path = ({
   const trail = useInstance(() => new PointSeries({ capacity: 2048 }), [])
   const head = useInstance(() => new PointSeries({ capacity: 1 }), [])
 
-  useEffect(() => {
-    let [x, y, z] = start
-    let request = requestAnimationFrame(function step() {
-      for (let i = 0; i < STEPS_PER_FRAME; i++) {
-        const [towardX, towardY, towardZ] = [
-          10 * (y - x),
-          x * (28 - z) - y,
-          x * y - (8 / 3) * z,
-        ]
+  const walk = useInstance(() => createWalk(start, trail, head), [start, trail, head])
 
-        x += towardX * STEP
-        y += towardY * STEP
-        z += towardZ * STEP
-        trail.append(x, y, z)
-      }
-
-      head.append(x, y, z)
-      request = requestAnimationFrame(step)
-    })
-
-    return () => {
-      cancelAnimationFrame(request)
-      trail.clear()
-    }
-  }, [trail, head, start])
+  useAnimationFrame(walk)
 
   return (
     <>

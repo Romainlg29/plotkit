@@ -38,7 +38,8 @@ from the interactions, so a finger still scrolls the page in the directions that
 ## What a frame does
 
 1. A view, a series or an option changes. Its plot marks itself, or only the mark concerned, as stale and asks for a frame.
-   There is one `requestAnimationFrame` for the page, and none while nothing changes.
+   There is one `requestAnimationFrame` for the page, and none while nothing changes. Callbacks of `PlotCanvas.onFrame` run
+   first, for every canvas, so what they change is drawn in the same frame even on a canvas that shares a view.
 2. `Plot.prepare` lays the plot out (axes say how much margin they need) and calls `update` on the stale marks.
 3. A mark checks whether the points it uploaded still cover the view. Usually they do, and it writes 16 numbers: the scale and
    offset from positions to pixels, and the area to clip to. The GPU does the rest.

@@ -67,7 +67,8 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 ### Live data
 
 Give a `capacity` and append: the oldest samples make room for the newest, and every mark that draws the series updates in the
-next frame. Append as often as you like; do not put samples in React state.
+next frame. Append as often as you like; do not put samples in React state. To compute samples at each frame, use `useAnimationFrame`
+of `@plotkit/react`, or `canvas.onFrame` of `@plotkit/three`.
 
 ```ts
 import { AxisView, SampleSeries } from '@plotkit/core'

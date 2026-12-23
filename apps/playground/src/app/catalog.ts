@@ -117,6 +117,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Live',
     entries: [
       entry('live-signal', 'Live signal', '20,000 samples a second.'),
+      entry('live-scene', 'Live in a 3D scene', 'A plot on a panel, fed by the useFrame of React Three Fiber.'),
       entry('live-million', 'A live million', 'A million samples a second, as a line and as points.', { isHeavy: true }),
     ],
   },

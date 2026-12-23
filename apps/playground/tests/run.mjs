@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url'
 
 import { createServer } from 'vite'
 
+import { countColor, readPixels } from './pixels.mjs'
+
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
 const RESULTS = fileURLToPath(new URL('../test-results/', import.meta.url))
@@ -51,38 +53,6 @@ const LARGEST_DIFFERENCE = 1.5
 
 const check = (condition, message) => {
   if (!condition) throw new Error(message)
-}
-
-/** The pixels of a screenshot, decoded by the browser that took it. */
-const readPixels = async (page, png) => {
-  const base64 = await page.evaluate(
-    async source => {
-      const image = await createImageBitmap(await (await fetch(source)).blob())
-      const canvas = new OffscreenCanvas(image.width, image.height)
-      const context = canvas.getContext('2d')
-
-      context.drawImage(image, 0, 0)
-      const { data } = context.getImageData(0, 0, image.width, image.height)
-      let text = ''
-
-      for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192))
-
-      return btoa(text)
-    },
-    `data:image/png;base64,${png.toString('base64')}`,
-  )
-
-  return Buffer.from(base64, 'base64')
-}
-
-const countColor = (pixels, [red, green, blue]) => {
-  let count = 0
-
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (Math.abs(pixels[i] - red) + Math.abs(pixels[i + 1] - green) + Math.abs(pixels[i + 2] - blue) < 24) count++
-  }
-
-  return count
 }
 
 const pictures = new Map()
@@ -284,6 +254,46 @@ checks.set('idle', async page => {
   check(frames.join() === '0,1', `expected no frame at rest and one for 50 changes, got ${frames}`)
 })
 
+checks.set('animation', async page => {
+  await openScene(page, 'line', 'webgpu')
+  const readCounts = () => page.evaluate(() => ({ ...globalThis.counts }))
+
+  await page.evaluate(() => {
+    const [canvas] = canvases.values()
+    const { render } = canvas
+    const [plot] = canvas.plots.keys()
+
+    globalThis.counts = { calls: 0, renders: 0 }
+    canvas.render = function () {
+      counts.renders++
+      render.call(this)
+    }
+    globalThis.stop = canvas.onFrame(seconds => {
+      counts.calls++
+      plot.x.setRange(seconds, 500 + seconds)
+    })
+  })
+  await page.waitForTimeout(500)
+  const { calls, renders } = await readCounts()
+
+  check(calls > 3 && Math.abs(calls - renders) <= 1, `expected one picture for each call, got ${renders} for ${calls}`)
+  // Far below the page: out of view
+  await page.locator('.chart').evaluate(chart => (chart.style.marginTop = '4000px'))
+  await page.waitForTimeout(300)
+  const hidden = await readCounts()
+
+  await page.waitForTimeout(300)
+  check((await readCounts()).calls === hidden.calls, 'the callback runs while the canvas is off screen')
+  await page.locator('.chart').evaluate(chart => (chart.style.marginTop = '0'))
+  await page.waitForTimeout(300)
+  check((await readCounts()).calls > hidden.calls, 'the callback did not start again')
+  await page.evaluate(() => stop())
+  const stopped = await readCounts()
+
+  await page.waitForTimeout(300)
+  check((await readCounts()).calls === stopped.calls, 'the callback runs after it was stopped')
+})
+
 checks.set('react-linked', async page => {
   await page.goto('/?example=linked&view=chart')
   await page.waitForTimeout(1200)
@@ -352,6 +362,8 @@ for (const name of [
   'live-surface',
   'million-3d&points=20000',
   'scene',
+  'live-scene',
+  'line-3d',
   'candlesticks',
   'three-keys',
 ]) {

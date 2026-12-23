@@ -25,7 +25,7 @@ const staticCalls = new Map([
 ])
 const taskFile = /(?:Tasks?|Worker|\.worker)\.[cm]?[jt]sx?$/
 const hotTag = /^\*[\s\S]*@hot\b/
-const frameHooks = new Set(['useFrame', 'onBeforeRender', 'onAfterRender'])
+const frameHooks = new Set(['useFrame', 'useAnimationFrame', 'onFrame', 'onBeforeRender', 'onAfterRender'])
 
 const calleeName = callee =>
   callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' && !callee.computed ? callee.property.name : undefined
@@ -68,7 +68,7 @@ const isFrameCallback = node => {
 
 export const noAllocationInHotCode = defineRule(
   'no-allocation-in-hot-code',
-  'Hot code (`@hot`, `useFrame`, `onBeforeRender`, worker tasks) allocates nothing per call.',
+  'Hot code (`@hot`, `useFrame`, `useAnimationFrame`, `onFrame`, `onBeforeRender`, worker tasks) allocates nothing per call.',
   (context, path) => {
     const { sourceCode } = context
     const hotComments = sourceCode.getAllComments().filter(comment => comment.type === 'Block' && hotTag.test(comment.value))

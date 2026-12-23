@@ -1,8 +1,8 @@
 'use client'
 
-import { SampleSeries } from '@plotkit/core'
-import { Area, Line, Plot, PlotCanvas, useAxisView, useInstance } from '@plotkit/react'
-import { useEffect } from 'react'
+import { type AxisView, SampleSeries } from '@plotkit/core'
+import { Area, Line, Plot, PlotCanvas, useAnimationFrame, useAxisView, useInstance } from '@plotkit/react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 const SAMPLES_PER_SECOND = 250_000
 const SECONDS_SHOWN = 4
@@ -36,41 +36,46 @@ const createSender = (series: SampleSeries, phase: number, base: number) => {
   }
 }
 
-/** The landing's background: two live lines, still for readers who asked for less motion. */
-export default function HeroChart({ onReady }: { onReady: (isReady: boolean) => void }) {
-  const lines = useInstance(() => LINES.map(line => ({ ...line, series: new SampleSeries({ capacity: SAMPLES_PER_SECOND * SECONDS_SHOWN }) })), [])
-  const time = useAxisView({ domain: [0, SECONDS_SHOWN], clamp: false })
+interface LiveLine {
+  readonly series: SampleSeries
+  readonly send: (until: number) => void
+}
+
+/** Moves the lines, for readers who did not ask for less motion. */
+const Motion = ({ lines, time, onReady }: { lines: readonly LiveLine[]; time: AxisView; onReady: (isReady: boolean) => void }) => {
+  const [isMoving] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const show = (seconds: number): void => {
+    for (const { send } of lines) send(Math.floor((SECONDS_SHOWN + seconds) * SAMPLES_PER_SECOND))
+
+    time.setRange(seconds, SECONDS_SHOWN + seconds)
+  }
+  const showFirst = useEffectEvent(() => show(0))
 
   useEffect(() => {
-    const senders = lines.map(({ series, phase, base }) => createSender(series, phase, base))
-    let seconds = SECONDS_SHOWN
-    let previous = performance.now()
-    let request = 0
-    const show = () => {
-      for (const send of senders) send(Math.floor(seconds * SAMPLES_PER_SECOND))
-
-      time.setRange(seconds - SECONDS_SHOWN, seconds)
-    }
-    const step = (now: number) => {
-      // A tab that was hidden goes on from where it was
-      seconds += Math.min(0.1, Math.max(0, now - previous) / 1000)
-      previous = now
-      show()
-      request = requestAnimationFrame(step)
-    }
-
-    show()
+    showFirst()
     onReady(true)
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) request = requestAnimationFrame(step)
+  }, [onReady])
+  useAnimationFrame(show, { enabled: isMoving })
 
-    return () => {
-      cancelAnimationFrame(request)
-      for (const { series } of lines) series.clear()
-    }
-  }, [lines, onReady, time])
+  return null
+}
+
+/** The landing's background: two live lines, still for readers who asked for less motion. */
+export default function HeroChart({ onReady }: { onReady: (isReady: boolean) => void }) {
+  const lines = useInstance(
+    () =>
+      LINES.map(line => {
+        const series = new SampleSeries({ capacity: SAMPLES_PER_SECOND * SECONDS_SHOWN })
+
+        return { ...line, series, send: createSender(series, line.phase, line.base) }
+      }),
+    [],
+  )
+  const time = useAxisView({ domain: [0, SECONDS_SHOWN], clamp: false })
 
   return (
     <PlotCanvas>
+      <Motion lines={lines} time={time} onReady={onReady} />
       <Plot x={time} y={[0, 1]} interactive={false} margin={0}>
         {lines.map(({ series, color, phase }) => (
           <Area key={phase} data={series} fill={color} opacity={0.2} baseOpacity={0} />

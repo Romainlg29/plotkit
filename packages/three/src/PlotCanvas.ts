@@ -3,6 +3,7 @@ import { OrthographicCamera, Scene } from 'three'
 import type { Plot } from './Plot.js'
 import { createColorReader } from './plotColors.js'
 import { PlotPointer } from './PlotPointer.js'
+import { type FrameCallback, FrameLoop } from './rendering/FrameLoop.js'
 import { cancelFrame, scheduleFrame } from './rendering/frameScheduler.js'
 import { watchPageTheme } from './rendering/pageTheme.js'
 import { acquireRenderer, type PlotBackend, type PlotRenderer, type RendererKind, releaseRenderer } from './rendering/PlotRenderer.js'
@@ -55,6 +56,7 @@ export class PlotCanvas {
   protected pixelRatio = 1
   protected isVisible = true
   protected needsRender = true
+  protected readonly frameLoop = new FrameLoop()
 
   constructor({ container, label, maximumPixelRatio = 2, backend = 'auto' }: PlotCanvasOptions = {}) {
     this.maximumPixelRatio = maximumPixelRatio
@@ -174,6 +176,23 @@ export class PlotCanvas {
     if (this.renderer !== null && this.isVisible) scheduleFrame(this)
   }
 
+  /**
+   * Calls `callback` before each frame, while the canvas is on screen, until the function it returns is called. Change views, series
+   * or options in it: the canvas draws them in the same frame, and draws nothing when nothing changed.
+   *
+   * @example
+   * ```ts
+   * import { SampleSeries } from '@plotkit/core'
+   * import { Chart, LineMark } from '@plotkit/three'
+   * const signal = new SampleSeries({ capacity: 1000 })
+   * const chart = new Chart({ container: document.querySelector<HTMLElement>('#chart')! }).add(new LineMark({ data: signal }))
+   * const stop = chart.canvas.onFrame(seconds => signal.append(seconds, Math.sin(seconds)))
+   * ```
+   */
+  onFrame(callback: FrameCallback): () => void {
+    return this.frameLoop.add(callback)
+  }
+
   /** Draws now if something changed. The canvas calls it once per frame at most; call it to have the picture at once. */
   render(): void {
     const { renderer, width, height } = this
@@ -223,10 +242,15 @@ export class PlotCanvas {
     return this.rendererKind === 'depth' || [...this.plots.keys()].some(plot => plot.needsDepth) ? 'depth' : 'flat'
   }
 
+  protected updateFrameLoop(): void {
+    this.frameLoop.setCanDraw(this.renderer !== null && this.isVisible)
+  }
+
   protected releaseGpu(): void {
     this.renderer?.release(this.element)
     this.renderer = null
     this.rendererKind = null
+    this.updateFrameLoop()
     releaseRenderer(this)
   }
 
@@ -260,6 +284,7 @@ export class PlotCanvas {
         }
 
         this.renderer = renderer
+        this.updateFrameLoop()
         this.invalidate()
       },
       (error: unknown) => {
@@ -270,11 +295,13 @@ export class PlotCanvas {
 
   protected readonly onLost = (): void => {
     this.renderer = null
+    this.updateFrameLoop()
     if (this.container !== null) this.connect()
   }
 
   protected readonly onVisibility = (entries: IntersectionObserverEntry[]): void => {
     this.isVisible = entries.at(-1)?.isIntersecting ?? true
+    this.updateFrameLoop()
     if (this.isVisible && this.needsRender) this.invalidate()
   }
 

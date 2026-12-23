@@ -1,4 +1,4 @@
-import { SampleSeries } from '@plotkit/core'
+import { type AxisView, SampleSeries } from '@plotkit/core'
 import {
   Axes,
   Axis,
@@ -7,10 +7,11 @@ import {
   Plot,
   PlotCanvas,
   Scatter,
+  useAnimationFrame,
   useAxisView,
   useInstance,
 } from '@plotkit/react'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 
 const parameters = new URLSearchParams(location.search)
 /** How many points are on screen, and how many arrive each second. */
@@ -46,61 +47,69 @@ const createSender = (series: SampleSeries) => {
   }
 }
 
+/** Sends samples at each frame to the plots of the canvas, and keeps the newest in view. */
+const Source = ({ series, x }: { series: SampleSeries; x: AxisView }) => {
+  const send = useInstance(() => createSender(series), [series])
+
+  useAnimationFrame(seconds => {
+    send(seconds)
+    x.setRange(seconds - SECONDS_SHOWN, seconds)
+  })
+
+  return null
+}
+
+const describeRate = (rate: number, points: number): string =>
+  `${Math.round(rate)} frames a second, ${points.toLocaleString('en')} points`
+
+const FrameRate = ({ series }: { series: SampleSeries }) => {
+  const readout = useRef<HTMLOutputElement>(null)
+  const frames = useRef(0)
+  const counted = useRef(0)
+
+  useAnimationFrame(seconds => {
+    frames.current++
+    if (seconds - counted.current < 1) return
+
+    const rate = frames.current / (seconds - counted.current)
+
+    readout.current!.textContent = describeRate(rate, series.length)
+    frames.current = 0
+    counted.current = seconds
+  })
+
+  return <output ref={readout} className="readout" />
+}
+
 export default function Example() {
   const series = useInstance(() => new SampleSeries({ capacity: POINTS }), [])
   const x = useAxisView({ domain: [-SECONDS_SHOWN, 0], clamp: false })
-  const readout = useRef<HTMLOutputElement>(null)
-
-  useEffect(() => {
-    series.clear()
-    const send = createSender(series)
-    const started = performance.now()
-    let counted = started
-    let frames = 0
-    let request = requestAnimationFrame(function step(now) {
-      const seconds = Math.max(0, now - started) / 1000
-
-      send(seconds)
-      x.setRange(seconds - SECONDS_SHOWN, seconds)
-      frames++
-      if (now - counted >= 1000) {
-        readout.current!.textContent = `${Math.round((frames * 1000) / (now - counted))} frames a second, ${series.length.toLocaleString('en')} points`
-        frames = 0
-        counted = now
-      }
-
-      request = requestAnimationFrame(step)
-    })
-
-    return () => cancelAnimationFrame(request)
-  }, [series, x])
 
   return (
-    <>
-      <PlotCanvas label="A million samples a second">
-        <Plot
-          x={x}
-          y={[-1.4, 1.4]}
-          interactive={false}
-          region={{ height: 0.46 }}
-          margin={MARGIN}
-        >
-          <Grid />
-          <Line data={series} stroke="#257de0" />
-          <Axis edge="left" />
-        </Plot>
-        <Plot
-          x={x}
-          y={[-1.4, 1.4]}
-          interactive={false}
-          region={{ top: 0.48 }}
-          margin={MARGIN}
-        >
-          <Axes x="Time (s)" />
-          <Scatter data={series} radius={0.75} fill="#f47230" opacity={0.3} />
-        </Plot>
-      </PlotCanvas>
-      <output ref={readout} className="readout" />
-    </>
+    <PlotCanvas label="A million samples a second">
+      <Source series={series} x={x} />
+      <Plot
+        x={x}
+        y={[-1.4, 1.4]}
+        interactive={false}
+        region={{ height: 0.46 }}
+        margin={MARGIN}
+      >
+        <Grid />
+        <Line data={series} stroke="#257de0" />
+        <Axis edge="left" />
+      </Plot>
+      <Plot
+        x={x}
+        y={[-1.4, 1.4]}
+        interactive={false}
+        region={{ top: 0.48 }}
+        margin={MARGIN}
+      >
+        <Axes x="Time (s)" />
+        <Scatter data={series} radius={0.75} fill="#f47230" opacity={0.3} />
+      </Plot>
+      <FrameRate series={series} />
+    </PlotCanvas>
   )
 }
