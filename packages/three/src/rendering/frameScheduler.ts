@@ -3,11 +3,20 @@ export interface FrameTask {
   render(): void
 }
 
+/** Something that moves at every frame, before the page's canvases draw. */
+export interface FrameAnimation {
+  advance(milliseconds: number): void
+}
+
 const pending = new Set<FrameTask>()
+const animations = new Set<FrameAnimation>()
 let request: number | null = null
 
-const renderPending = (): void => {
-  request = null
+const runFrame = (milliseconds: number): void => {
+  // Asked for first: what the animations change is then drawn in this frame, not in the next
+  request = animations.size > 0 ? requestAnimationFrame(runFrame) : null
+  for (const animation of animations) animation.advance(milliseconds)
+
   const tasks = [...pending]
 
   pending.clear()
@@ -22,10 +31,25 @@ const renderPending = (): void => {
  */
 export const scheduleFrame = (task: FrameTask): void => {
   pending.add(task)
-  request ??= requestAnimationFrame(renderPending)
+  request ??= requestAnimationFrame(runFrame)
 }
 
 /** @internal */
 export const cancelFrame = (task: FrameTask): void => {
   pending.delete(task)
+}
+
+/** @internal */
+export const startAnimation = (animation: FrameAnimation): void => {
+  animations.add(animation)
+  request ??= requestAnimationFrame(runFrame)
+}
+
+/** @internal */
+export const stopAnimation = (animation: FrameAnimation): void => {
+  animations.delete(animation)
+  if (animations.size > 0 || pending.size > 0 || request === null) return
+
+  cancelAnimationFrame(request)
+  request = null
 }

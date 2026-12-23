@@ -11,20 +11,18 @@ export const mount = (container: HTMLElement): (() => void) => {
 
   chart.add(new Axes3DMark({ x: 'x', y: 'y' }), new SurfaceMark({ data: water, ramp: viridis, valueRange: [-0.6, 0.6] }))
 
-  let request = requestAnimationFrame(function ripple(now) {
+  chart.canvas.onFrame(seconds => {
     for (let i = 0; i < values.length; i++) {
-      const distance = Math.hypot((i % SIZE) - SIZE / 2, Math.floor(i / SIZE) - SIZE / 2)
+      const columnsAway = (i % SIZE) - SIZE / 2
+      const rowsAway = Math.floor(i / SIZE) - SIZE / 2
+      const distance = Math.sqrt(columnsAway ** 2 + rowsAway ** 2)
 
-      values[i] = (Math.sin(distance / 4 - now / 250) * 8) / (distance + 12)
+      values[i] = (Math.sin(distance / 4 - seconds * 4) * 8) / (distance + 12)
     }
 
-    // The surface draws at the next frame
+    // The surface draws in this frame
     water.setValues(values)
-    request = requestAnimationFrame(ripple)
   })
 
-  return () => {
-    cancelAnimationFrame(request)
-    chart.dispose()
-  }
+  return () => chart.dispose()
 }

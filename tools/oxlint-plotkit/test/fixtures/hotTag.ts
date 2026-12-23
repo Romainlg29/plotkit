@@ -33,3 +33,7 @@ export const Component = () => {
 
 /** @hot */
 export const slow = (x: number, y: number): number => Math.hypot(x, y)
+
+export const animate = (canvas: { onFrame(callback: () => number[]): void }): void => {
+  canvas.onFrame(() => [1])
+}

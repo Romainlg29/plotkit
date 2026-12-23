@@ -15,6 +15,7 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/Chart.ts'
   - 'Romainlg29/plotkit:packages/three/src/Plot.ts'
   - 'Romainlg29/plotkit:packages/three/src/PlotCanvas.ts'
+  - 'Romainlg29/plotkit:packages/three/src/rendering/FrameLoop.ts'
   - 'Romainlg29/plotkit:packages/three/src/PlotEvents.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/Mark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/BarMark.ts'
@@ -252,6 +253,26 @@ plot.addEventListener('plotpointerup', () => {
   isDragging = false
 })
 ```
+
+### Something at each frame
+
+Data that arrives by itself needs no loop: append it, and the chart draws. To compute it at each frame, use the canvas's:
+
+```ts
+import { SampleSeries } from '@plotkit/core'
+import type { Chart } from '@plotkit/three'
+
+declare const chart: Chart
+declare const signal: SampleSeries
+
+export const stop = chart.canvas.onFrame((seconds, deltaSeconds) => {
+  signal.append(seconds, Math.sin(seconds * 3))
+  if (deltaSeconds > 0) chart.plot.x.setRange(seconds - 10, seconds)
+})
+```
+
+What it changes is drawn in the same frame. It is not called, and its clock stands still, while the canvas is off screen or the tab
+hidden. `deltaSeconds` is at most 0.1. Call `stop()` to end it.
 
 ### In a scene of your own
 

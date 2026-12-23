@@ -1,6 +1,7 @@
 export { Anchor, type AnchorProps, Tooltip, type TooltipProps } from './Anchor.js'
 export { Chart, type ChartProps } from './Chart.js'
 export { usePlot, usePlotCanvas } from './contexts.js'
+export { useAnimationFrame, type AnimationFrameOptions } from './useAnimationFrame.js'
 export { createMarkComponent, type MarkComponent, type MarkProps } from './createMarkComponent.js'
 export { createInteractionComponent, type InteractionComponent } from './createInteractionComponent.js'
 export { type CursorValue, type NearestSample, useAxisRange, useAxisView, useCursor, useCursorValue, useHit, useNearestSample, useOrbitView } from './hooks.js'

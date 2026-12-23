@@ -17,6 +17,7 @@ sources:
   - 'Romainlg29/plotkit:packages/react/src/marks.ts'
   - 'Romainlg29/plotkit:packages/react/src/interactions.ts'
   - 'Romainlg29/plotkit:packages/react/src/hooks.ts'
+  - 'Romainlg29/plotkit:packages/react/src/useAnimationFrame.ts'
   - 'Romainlg29/plotkit:packages/react/src/Anchor.tsx'
   - 'Romainlg29/plotkit:packages/react/src/fiber/ScenePlot.tsx'
 requires:
@@ -243,6 +244,40 @@ export const Live = ({ listen }: { listen: (onSample: (seconds: number, value: n
 }
 ```
 
+### At each frame
+
+`useAnimationFrame` is Fiber's `useFrame` for a chart on a page. Call it in a component inside the chart; what it changes is drawn
+in the same frame.
+
+```tsx
+import { SampleSeries } from '@plotkit/core'
+import { Axes, Chart, Line, useAnimationFrame, useInstance, usePlot } from '@plotkit/react'
+
+const Signal = () => {
+  const plot = usePlot()
+  const series = useInstance(() => new SampleSeries({ capacity: 1000 }), [])
+
+  useAnimationFrame(seconds => {
+    series.append(seconds, Math.sin(seconds * 3))
+    plot.x.setRange(seconds - 10, seconds)
+  })
+
+  return <Line data={series} />
+}
+
+export const Animated = () => (
+  <Chart x={{ domain: [0, 10], clamp: false }} y={[-1, 1]} interactive={false}>
+    <Axes />
+    <Signal />
+  </Chart>
+)
+```
+
+- `seconds` counts from the first call, and the second argument is the time since the last one, at most 0.1.
+- It stops, and so does its clock, while the chart is off screen or the tab hidden. Receive a socket's samples in an effect instead.
+- `useAnimationFrame(callback, { enabled: false })` pauses it: for a button, or for readers who prefer reduced motion.
+- Never set React state in it. Allocate nothing either: it runs 60 times a second or more.
+
 ### A threshold to drag
 
 ```tsx
@@ -290,6 +325,9 @@ export const Panel = ({ values }: { values: Float32Array }) => (
   </Canvas>
 )
 ```
+
+To animate it, append to its series in Fiber's own `useFrame`, from a component inside `<ScenePlot>`. `useAnimationFrame` is for charts
+on a page, and throws there.
 
 The pointer moves its cursor there. Panning and zooming are for charts on a page: in a scene they belong to the camera.
 

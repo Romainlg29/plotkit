@@ -66,7 +66,7 @@ the rules above that a machine can check:
   fails; put the long explanation in a skill or `docs/DESIGN.md` and leave a one-line pointer.
 - `no-filler-comments`: no "This function", "Here we", "Note that", "Simply", "Basically", "It's important", "Step 1" openings,
   no banner lines (`// -----`), no emoji.
-- `no-allocation-in-hot-code`: in a function tagged `/** @hot */` and in a `useFrame` or `onBeforeRender` callback, no object or array
+- `no-allocation-in-hot-code`: in a function tagged `/** @hot */` and in a `useFrame`, `useAnimationFrame`, `onFrame` or `onBeforeRender` callback, no object or array
   literals, spread, closures, array methods with callbacks, `new Vector3` and the other math types, template strings,
   `Math.hypot` or `push`. Tag every function that runs per sample or per frame `@hot`.
 
