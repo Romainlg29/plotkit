@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createServer } from 'vite'
 
+import { addControlChecks } from './controls.mjs'
 import { countColor, readPixels } from './pixels.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -307,6 +308,8 @@ checks.set('react-linked', async page => {
 
   check(countColor(pixels, BLUE) > 300 && countColor(pixels, ORANGE) > 300, 'a chart is missing')
 })
+
+addControlChecks(checks, { check, photograph })
 
 checks.set('react-drag', async page => {
   await page.goto('/?example=drag-limit&view=chart')
