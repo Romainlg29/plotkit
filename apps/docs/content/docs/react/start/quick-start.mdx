@@ -1,0 +1,125 @@
+---
+title: Quick start
+description: 'A chart with axes, a tooltip and live data, piece by piece.'
+---
+
+## 1. A line
+
+```tsx
+import { Line, Plot, PlotCanvas } from '@plotkit/react'
+
+export const Load = ({ values }: { values: Float32Array }) => (
+  <PlotCanvas label="Load over a day" style={{ height: 300 }}>
+    <Plot x={[0, values.length - 1]} y={[0, 100]}>
+      <Line data={values} stroke="#257de0" width={2} />
+    </Plot>
+  </PlotCanvas>
+)
+```
+
+- `<PlotCanvas>` fills its parent. Give it a height, or give its parent one. `label` is what a screen reader says.
+- `<Plot>` holds the axes: `x` and `y` are the lowest and the highest value. It already pans and zooms.
+- `data` takes an array of numbers, `{ x, y }`, or pairs. For values that are not in an array yet, see step 4.
+
+## 2. Axes, a grid and an area
+
+Marks paint in order, so the grid comes first.
+
+```tsx
+import { Area, Axis, Grid, Line, Plot, PlotCanvas } from '@plotkit/react'
+
+export const Load = ({ values }: { values: Float32Array }) => (
+  <PlotCanvas label="Load over a day" style={{ height: 300 }}>
+    <Plot x={[0, values.length - 1]} y={[0, 100]}>
+      <Grid lines="y" />
+      <Area data={values} fill="var(--accent)" opacity={0.3} baseOpacity={0} />
+      <Line data={values} stroke="var(--accent)" width={2} />
+      <Axis edge="bottom" title="Time (s)" />
+      <Axis edge="left" format={value => `${value}%`} />
+    </Plot>
+  </PlotCanvas>
+)
+```
+
+The plot makes room for its axes. Text takes the CSS `color` and `font-family` around the canvas, and colours can be CSS
+variables, so dark mode needs nothing more.
+
+## 3. A tooltip
+
+```tsx
+import { Crosshair, Line, Plot, PlotCanvas, Tooltip, useCursorValue } from '@plotkit/react'
+
+const Value = ({ values }: { values: Float32Array }) => {
+  const cursor = useCursorValue()
+
+  return cursor === null ? null : <strong>{values[Math.round(cursor.x)]?.toFixed(1)}</strong>
+}
+
+export const Load = ({ values }: { values: Float32Array }) => (
+  <PlotCanvas label="Load over a day" style={{ height: 300 }}>
+    <Plot x={[0, values.length - 1]} y={[0, 100]}>
+      <Line data={values} />
+      <Crosshair lines="x" />
+      <Tooltip className="tooltip">
+        <Value values={values} />
+      </Tooltip>
+    </Plot>
+  </PlotCanvas>
+)
+```
+
+`<Tooltip>` is your own HTML, unstyled, that follows the pointer. `useCursorValue` renders its component at each move, so keep
+that component small.
+
+## 4. Live data
+
+Keep the samples in a `SampleSeries`, outside React's state, and append to it.
+
+```tsx
+import { SampleSeries } from '@plotkit/core'
+import { Line, Plot, PlotCanvas, useAxisView, useInstance } from '@plotkit/react'
+import { useEffect } from 'react'
+
+export const Live = ({ listen }: { listen: (onSample: (seconds: number, value: number) => void) => () => void }) => {
+  const series = useInstance(() => new SampleSeries({ capacity: 100_000 }), [])
+  const time = useAxisView({ domain: [0, 10], clamp: false })
+
+  useEffect(
+    () =>
+      listen((seconds, value) => {
+        series.append(seconds, value)
+        time.setRange(seconds - 10, seconds)
+      }),
+    [listen, series, time],
+  )
+
+  return (
+    <PlotCanvas label="Live" style={{ height: 300 }}>
+      <Plot x={time} y={[-1, 1]} gestures="none">
+        <Line data={series} />
+      </Plot>
+    </PlotCanvas>
+  )
+}
+```
+
+[Live signal](../examples/live-signal.mdx) does this with a million samples a second.
+
+## Without React
+
+```ts
+import { AxisMark, GridMark, LineMark, Plot, PlotCanvas } from '@plotkit/three'
+
+declare const values: Float32Array
+const plot = new Plot({ x: [0, values.length - 1], y: [0, 100] })
+
+plot.add(new GridMark(), new LineMark({ data: values, stroke: '#257de0' }), new AxisMark({ edge: 'bottom' }), new AxisMark({ edge: 'left' }))
+new PlotCanvas({ container: document.querySelector<HTMLElement>('#chart')!, label: 'Load over a day' }).add(plot)
+```
+
+More in [Draw charts with three.js](../../three/guides/draw-charts.md).
+
+## If nothing shows
+
+- The canvas has no height: `<PlotCanvas>` fills its parent, and a parent without a height is 0 pixels tall.
+- The values are outside the plot: `x` and `y` are not read from the data. `series.readYRange()` gives them for a `SampleSeries`.

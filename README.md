@@ -4,6 +4,9 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 
 ![The playground: a line of a million samples, an area, a scatter, bars, a heatmap and a polar plot](docs/images/gallery.webp)
 
+**[Read the docs](https://romainlg29.github.io/plotkit/)**, with live examples, or
+[try the playground](https://romainlg29.github.io/plotkit/playground/).
+
 - **Fast.** A pan or a zoom writes a few numbers to the GPU, whatever the size of the data: panning a chart of a million samples
   costs the CPU well under a tenth of a millisecond ([measured](docs/DESIGN.md#measured)). A chart at rest costs nothing.
 - **Live.** Append to a stream of a million samples at every frame: about half a millisecond of the CPU for 20,000 more.

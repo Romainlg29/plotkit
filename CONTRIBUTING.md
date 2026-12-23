@@ -24,6 +24,7 @@ Node 22 or later and pnpm (the version is pinned in `package.json` under `packag
 ```sh
 pnpm install
 pnpm dev     # the playground on http://localhost:5173
+pnpm --filter docs dev   # the docs on http://localhost:3000
 ```
 
 The playground runs on the libraries' source: `/` is the React gallery, `/vanilla.html` the three.js one.

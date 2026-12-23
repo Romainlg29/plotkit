@@ -1,5 +1,5 @@
 // Typechecks the documentation's examples against the workspace source, every package in one run (`pnpm check:examples`):
-// each `@example` block in the JSDoc and each TypeScript or JavaScript fence of the skills. Both come to a few seconds because
+// each `@example` block in the JSDoc and each TypeScript or JavaScript fence of the skills and of the docs' own pages. Both come to a few seconds because
 // three.js and the library are read once, not once per package.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -166,8 +166,12 @@ const kinds = [
   },
   {
     name: 'skills',
-    label: 'skill examples',
-    listFiles: folder => listFiles(join(packagesDirectory, folder, 'skills'), path => path.endsWith('.md')),
+    label: 'skill and docs examples',
+    // The docs' pages go with React, which installs every package. Their guides are the skills
+    listFiles: folder => [
+      ...listFiles(join(packagesDirectory, folder, 'skills'), path => path.endsWith('.md')),
+      ...(folder === 'react' ? listFiles(join(workspaceDirectory, 'apps/docs/content'), path => path.endsWith('.mdx')) : []),
+    ],
     readExamples: readSkillExamples,
     compilerOptions: {
       strict: false,

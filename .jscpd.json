@@ -14,7 +14,10 @@
     "**/test/**",
     "**/tests/**",
     "**/*.test.*",
-    "**/skills/**"
+    "**/skills/**",
+    "apps/docs/content/**",
+    "apps/docs/examples/**",
+    "apps/docs/.source/**"
   ],
   "reporters": ["json"],
   "output": "node_modules/.cache/jscpd",

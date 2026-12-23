@@ -1,0 +1,49 @@
+'use client'
+
+import dynamic from 'next/dynamic'
+import { type ComponentType, type FC, useEffect, useRef } from 'react'
+
+const Loading = () => <div className="example-fallback">Starting…</div>
+
+// Browser only: three/webgpu has nothing to render on the server
+const load = (module: () => Promise<{ default: ComponentType }>): ComponentType => dynamic(module, { ssr: false, loading: Loading })
+
+/** An example without React: a `mount` function that fills an element and returns its clean-up. */
+const loadVanilla = (module: () => Promise<{ mount: (container: HTMLElement) => () => void }>): ComponentType =>
+  load(async () => {
+    const { mount } = await module()
+
+    const Mounted = () => {
+      const container = useRef<HTMLDivElement>(null)
+
+      useEffect(() => mount(container.current!), [])
+
+      return <div ref={container} className="size-full" />
+    }
+
+    return { default: Mounted }
+  })
+
+/** Every live example, by its file in examples/. */
+const EXAMPLES = {
+  'first-chart.tsx': load(() => import('@/examples/first-chart')),
+  'linked-charts.tsx': load(() => import('@/examples/linked-charts')),
+  'live-signal.tsx': load(() => import('@/examples/live-signal')),
+  'pick-points.tsx': load(() => import('@/examples/pick-points')),
+  'drag-a-limit.tsx': load(() => import('@/examples/drag-a-limit')),
+  'grouped-bars.tsx': load(() => import('@/examples/grouped-bars')),
+  'waterfall.tsx': load(() => import('@/examples/waterfall')),
+  'polar-plot.tsx': load(() => import('@/examples/polar-plot')),
+  'in-a-scene.tsx': load(() => import('@/examples/in-a-scene')),
+  'without-react.ts': loadVanilla(() => import('@/examples/without-react')),
+  'error-bars.ts': loadVanilla(() => import('@/examples/error-bars')),
+} satisfies Record<string, ComponentType>
+
+export type ExampleFile = keyof typeof EXAMPLES
+
+/** One live example. */
+export const Live: FC<{ file: ExampleFile }> = ({ file }) => {
+  const Example = EXAMPLES[file]
+
+  return <Example />
+}

@@ -8,6 +8,7 @@
     },
     "apps/playground": {
       "entry": ["src/main.tsx", "tests/*.mjs"]
-    }
+    },
+    "apps/docs": {}
   }
 }

@@ -1,0 +1,184 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+/* Monochrome, shadcn's neutral dark theme: the charts carry the colour */
+.dark {
+  --color-fd-background: oklch(0.145 0 0);
+  --color-fd-foreground: oklch(0.985 0 0);
+  --color-fd-card: oklch(0.205 0 0);
+  --color-fd-popover: oklch(0.205 0 0);
+  --color-fd-muted: oklch(0.269 0 0);
+  --color-fd-accent: oklch(0.269 0 0);
+  --color-fd-muted-foreground: oklch(0.708 0 0);
+  --color-fd-primary: oklch(0.95 0 0);
+  --color-fd-primary-foreground: oklch(0.18 0 0);
+  --color-fd-border: oklch(1 0 0 / 10%);
+  --color-fd-ring: oklch(0.556 0 0);
+}
+
+:root {
+  --radius: 0.625rem;
+  /* The examples' marks, on each theme's background */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+}
+
+.dark {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* The live examples: a sized box the example's canvas fills */
+
+.example {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  padding: 0.75rem;
+  background: var(--color-fd-background);
+  /* The charts' axes and text take these */
+  color: var(--color-fd-muted-foreground);
+  font-family: var(--font-sans);
+}
+
+@media (max-width: 640px) {
+  .example {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+.example canvas {
+  display: block;
+  touch-action: none;
+}
+
+.example-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 0.9rem;
+}
+
+/* A line of text over an example */
+.example-panel,
+.example-tooltip {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.4rem;
+  background: var(--color-fd-popover);
+  color: var(--color-fd-foreground);
+  font: 12px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.example-panel {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.1rem;
+}
+
+.example-panel:empty,
+.example-tooltip:empty {
+  display: none;
+}
+
+/* The landing's hero: live data along the bottom, the title over it */
+
+.hero {
+  position: relative;
+  display: flex;
+  /* The whole screen under the top bar */
+  min-height: calc(100svh - 3.5rem);
+  overflow: hidden;
+}
+
+.hero-chart {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+.hero-chart[data-ready='true'] {
+  opacity: 1;
+}
+
+.hero-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 48rem;
+  margin: 14svh auto auto;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.hero-eyebrow {
+  color: var(--color-fd-muted-foreground);
+  font: 500 0.75rem var(--font-mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.hero-title {
+  font-size: clamp(2.25rem, 6vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.hero-text {
+  max-width: 36rem;
+  color: var(--color-fd-muted-foreground);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.hero-button {
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 999px;
+  background: var(--color-fd-background);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.hero-button:hover {
+  background: var(--color-fd-accent);
+}
+
+.hero-button-primary,
+.hero-button-primary:hover {
+  border-color: transparent;
+  background: var(--color-fd-foreground);
+  color: var(--color-fd-background);
+}

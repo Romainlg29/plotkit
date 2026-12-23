@@ -1,0 +1,27 @@
+---
+title: Overview
+description: 'Data, scales, views and gestures, with no renderer.'
+---
+
+`@plotkit/core` holds what a chart knows before anything is drawn. It imports nothing, so it also runs in a worker or on a
+server.
+
+## Installation
+
+It comes with the others: see [Installation](../react/start/installation.mdx).
+
+## What it holds
+
+| Export | What it is for |
+| --- | --- |
+| `SampleSeries` | Samples from arrays, or a live stream that keeps the newest ones. |
+| `GridData` | The values of a heatmap, a row at a time if need be. |
+| `AxisView` | The part of an axis on screen. Share it to link plots. |
+| `Cursor` | What the reader points at. Share it too. |
+| `linearScale`, `logarithmicScale`, `createTimeScale` | How values spread over an axis. |
+| `viridis`, `inferno`, `blueToRed` | Colour ramps. |
+
+## Next
+
+- [Views and data](./guides/views-and-data.md): large arrays, live data, gaps, scales and zoom limits.
+- [Reference](./reference/core.md): every export.

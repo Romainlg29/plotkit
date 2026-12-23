@@ -84,4 +84,4 @@ A scatter draws every point, so its limit is the GPU. The first draw of a long l
 
 - Trails that fade over time (phosphor persistence). A `HeatmapMark` fed with rows shows history in the meantime.
 - Building the pyramid of very long series in a worker.
-- Bindings for other frameworks, and a documentation site.
+- Bindings for other frameworks.

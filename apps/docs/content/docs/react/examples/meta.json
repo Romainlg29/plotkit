@@ -1,0 +1,4 @@
+{
+  "title": "Examples",
+  "pages": ["live-signal", "linked-charts", "pick-points", "drag-a-limit", "grouped-bars", "waterfall", "polar-plot", "in-a-scene"]
+}

@@ -8,6 +8,8 @@ import { plotkitAliases } from '../../packages/vitest.aliases.ts'
 const page = (name: string): string => fileURLToPath(new URL(name, import.meta.url))
 
 export default defineConfig({
+  // GitHub Pages serves it beside the docs, under /<repository>/playground/
+  base: process.env.PLAYGROUND_BASE ?? '/',
   plugins: [react()],
   build: { rolldownOptions: { input: { react: page('index.html'), vanilla: page('vanilla.html') } } },
   // The libraries' source, with no build to wait for

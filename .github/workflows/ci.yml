@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The pull request's merge commit and its base, for the changeset step to compare
+          # The pull request's merge commit and its base, for the changeset and docs steps to compare
           fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1, version from packageManager
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -34,8 +34,20 @@ jobs:
       # changes nothing for users
       - if: github.event_name == 'pull_request'
         run: pnpm changeset status --since=HEAD^1
-      # tsrs, every package and the playground
+      # tsrs, every package and both apps. Before the docs build: both write apps/docs/.next
       - run: pnpm typecheck
+      # The docs site, beside the steps below: built when the pull request changes it or a dependency, otherwise the pages
+      # from the skills and doc comments are only generated. On main, pages.yml builds it. The conditions are in the script
+      # because a `wait` step takes no `if`
+      - id: docs
+        background: true
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- apps/docs pnpm-lock.yaml 'packages/*/package.json' .github/workflows; then
+            pnpm --filter docs generate
+          else
+            pnpm --filter docs build
+          fi
       # oxfmt: the one formatter; run `pnpm format` to fix
       - run: pnpm format:check
       # oxlint, type-aware, zero warnings (.oxlintrc.json)
@@ -53,3 +65,5 @@ jobs:
           # Every example in the skills and every @example in the JSDoc, typechecked against the source
           - run: pnpm check:examples
           - run: pnpm build
+      - name: Wait for the docs
+        wait: docs

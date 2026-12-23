@@ -18,6 +18,11 @@ architectural change.
   React Three Fiber scene; nothing else imports Fiber.
 - `apps/playground`: Vite app on the libraries' source. `/` is the React gallery (`?example=<name>`), `/vanilla.html` the
   three.js one (`?scene=<name>`, `&backend=webgl2`). `tests/run.mjs` drives both in Chromium.
+- `apps/docs`: the docs site (Next.js and Fumadocs, a static export to GitHub Pages with the playground under `/playground/`).
+  Pages are MDX in `content/docs/<package>/`; live examples are self-contained files in `examples/`, registered in
+  `components/live.tsx` and shown with `<Example file="…" />` (a Preview and a Code tab). They import the libraries' source.
+  Two scripts write the rest before each build, not committed: `scripts/guides.ts` the Guides, from the packages' skills (add a
+  new skill to its `SECTIONS`), and `scripts/reference.ts` the Reference, from the entry points and their doc comments.
 - `tools/oxlint-plotkit`: the local oxlint plugin with the rules no published plugin has (listed under Lint).
 
 An import goes one way: `react` → `three` → `core` (lint enforces it). A binding for another framework is another package on
@@ -102,6 +107,7 @@ pnpm test        # a few seconds, every package in one run; `pnpm test:changed` 
 pnpm validate:skills   # the skills' frontmatter, size and links
 pnpm check:examples    # every @example in the JSDoc and every example in the skills typechecks
 pnpm build
+pnpm --filter docs build   # when you change apps/docs, a skill or a doc comment; `pnpm --filter docs dev` serves it
 xvfb-run -a node apps/playground/tests/run.mjs   # starts its own server; add names to run some: `run.mjs line gestures`
 pnpm benchmark         # what a frame costs the CPU, on the built packages
 ```
@@ -117,7 +123,7 @@ wrong, compare with `npx -p typescript@7 tsc --noEmit` in the package's folder.
 
 ## Documenting exports
 
-Every export of a package's entry points has a JSDoc description, and every function, class and component a fenced
+The docs' build fails for an export that misses this. Every export of a package's entry points has a JSDoc description, and every function, class and component a fenced
 `@example` that compiles on its own (imports from the public paths, `declare const` for what the app owns; mark a fence
 `no-check` only when it cannot). An export that is not part of the entry points says `@internal` instead of an example.
 
