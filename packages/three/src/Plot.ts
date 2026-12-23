@@ -8,18 +8,20 @@ import {
   InteractionArea,
   type InteractionAxes,
 } from '@plotkit/core'
-import { type EventListener, type Intersection, LinearSRGBColorSpace, Matrix4, Object3D, Plane, Ray, type Raycaster, Vector3 } from 'three'
+import { type EventListener, type Intersection, LinearSRGBColorSpace, Object3D, type Raycaster } from 'three'
 import type { Renderer } from 'three/webgpu'
 
 import { fitViews, releaseViews } from './fitViews.js'
+import { hitRectangle } from './hitRectangle.js'
 import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
 import type { Mark, MarkHost, PlotPlace } from './marks/Mark.js'
-import type { Overlay, OverlayStage } from './overlays/Overlay.js'
+import type { OverlayStage } from './overlays/Overlay.js'
 import { PlotOverlays } from './overlays/PlotOverlays.js'
 import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
+import { isInteraction, isMark, isOverlay, type PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'
 import { growMargin, placeArea, placeCircle, type PolarProjection } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
@@ -55,9 +57,6 @@ export interface PlotOptions {
   /** The CSS font family of text. Default: the container's. */
   font?: string
 }
-
-/** What a plot holds: marks and other three.js objects, interactions, and HTML that follows it. */
-export type PlotPart = Object3D | Interaction | Overlay
 
 /** What a plot takes from the page around it. */
 export interface PlotTheme {
@@ -95,12 +94,6 @@ const NO_INTERACTIONS: readonly Interaction[] = []
 const DEFAULT_INTERACTIONS: readonly Interaction[] = /* @__PURE__ */ createDefaultInteractions()
 /** Over every mark, and under nothing. */
 const SELECTION_LAYER = 1000
-
-const isMark = (object: object): object is Mark => (object as { isPlotMark?: boolean }).isPlotMark === true
-
-const isOverlay = (object: object): object is Overlay => (object as { isPlotOverlay?: boolean }).isPlotOverlay === true
-
-const isInteraction = (object: object): object is Interaction => (object as { isPlotInteraction?: boolean }).isPlotInteraction === true
 
 /**
  * Marks drawn over a pair of views. It is a three.js object, one unit per pixel, y up from its bottom left corner: put it on
@@ -231,6 +224,16 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     this.resetMargin()
     this.watchViews()
     this.invalidate()
+  }
+
+  /** Remembers the margins, which only grow while the reader pans: after a picture at another size, the plot stands as before. @internal */
+  keepLayout(): () => void {
+    const margin = { ...this.automaticMargin }
+
+    return () => {
+      Object.assign(this.automaticMargin, margin)
+      this.invalidate()
+    }
   }
 
   /** What the page around the plot looks like. A `PlotCanvas` passes on its container's style. */
@@ -420,7 +423,10 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       }
 
       super.add(object)
-      if (isMark(object)) object.connect(this)
+      if (isMark(object)) {
+        object.connect(this)
+        this.added.push(...object.interactions)
+      }
     }
 
     this.resetMargin()
@@ -445,6 +451,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       if (isMark(object) && object.parent === this) {
         object.disconnect()
         this.staleMarks.delete(object)
+        this.remove(...object.interactions)
       }
 
       super.remove(object)
@@ -468,16 +475,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
   /** Hits the plot's rectangle, so that a scene can point at it: `intersection.uv` times its size is a place on it. */
   override raycast(raycaster: Raycaster, intersects: Intersection[]): void {
-    const { width, height } = this.size
-    const ray = new Ray().copy(raycaster.ray).applyMatrix4(new Matrix4().copy(this.matrixWorld).invert())
-    const point = ray.intersectPlane(new Plane(new Vector3(0, 0, 1), 0), new Vector3())
-
-    if (point === null || point.x < 0 || point.x > width || point.y < 0 || point.y > height) return
-
-    point.applyMatrix4(this.matrixWorld)
-    const distance = raycaster.ray.origin.distanceTo(point)
-
-    if (distance >= raycaster.near && distance <= raycaster.far) intersects.push({ distance, point, object: this })
+    hitRectangle(this, this.size, raycaster, intersects)
   }
 
   /** Lets go of shared views, and disposes every mark and overlay. */

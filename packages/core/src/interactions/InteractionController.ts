@@ -166,6 +166,8 @@ export class InteractionController implements KeyListener {
     const y = event.offsetY
 
     this.hovered = { x, y }
+    if (this.pointers.size === 0) this.showCursor(x, y)
+
     if (pointer === undefined || this.target === null) return
 
     const other = this.findOtherPointer(event.pointerId)
@@ -175,6 +177,20 @@ export class InteractionController implements KeyListener {
 
     pointer.x = x
     pointer.y = y
+  }
+
+  /** Says what a press would do. It stays as it is while something is dragged. */
+  protected showCursor(x: number, y: number): void {
+    const { style } = this.element
+    const target = this.findTarget(x, y)
+    let cursor = ''
+
+    for (const interaction of target?.interactions ?? []) {
+      cursor = interaction.readCursor?.({ area: target!.area, x, y }) ?? ''
+      if (cursor !== '') break
+    }
+
+    if (style.cursor !== cursor) style.cursor = cursor
   }
 
   protected pinch(

@@ -19,6 +19,7 @@ export {
   type DragZoomOptions,
   type PointerButton,
 } from './interactions/drag.js'
+export { DragRange, type DragRangeOptions } from './interactions/range.js'
 export { Interaction, type InteractionDrag, type InteractionOptions, type InteractionPinch, type InteractionPoint } from './interactions/Interaction.js'
 export { type AxisSelection, InteractionArea, type InteractionAreaOptions, type InteractionAxes } from './interactions/InteractionArea.js'
 export { createOrbitInteractions, DragOrbit, type DragOrbitOptions, KeyOrbit, type KeyOrbitOptions } from './interactions/orbit.js'

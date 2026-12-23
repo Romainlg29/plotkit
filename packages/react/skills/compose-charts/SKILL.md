@@ -3,7 +3,7 @@ name: compose-charts
 description: >
   Use when building charts in a React app with plotkit: line, area, scatter, bar, stacked, pie, candlestick, box plot,
   violin, waterfall, histogram, heatmap, polar, gauge, treemap, sunburst, Sankey, network, org chart, funnel, map or real-time charts, zoom and pan bound to keys, linked charts, tooltips and crosshairs, HTML
-  over a chart, dragging a threshold, dark mode, server rendering, or a chart in a React Three Fiber scene.
+  over a chart, dragging a threshold, an overview slider (range selector, minimap, brush), saving a chart as an image, dark mode, server rendering, or a chart in a React Three Fiber scene.
 metadata:
   purpose: 'Documents @plotkit/react: Chart, PlotCanvas, Plot, the mark and interaction components, hooks, Tooltip, Anchor and ScenePlot.'
   type: framework
@@ -71,6 +71,7 @@ class, style or `data-theme` on the page's root, so dark mode needs nothing more
 | `<Density>` | How many points are in each place, for millions that would hide each other |
 | `<Heatmap>`, `<Contours>` | A `GridData` as colours, and lines of equal value |
 | `<Band>`, `<Rule>`, `<Polygon>`, `<Label>`, `<Labels>` | Ranges, limits, shapes and texts |
+| `<RangeSlider>` | Handles over a small chart of all the data, which move the view of another |
 | `<Axes>`, `<Grid>`, `<Axis>`, `<PolarAxis>`, `<Crosshair>` | What frames the data |
 
 ## Core patterns
@@ -210,6 +211,32 @@ export const Linked = ({ rows }: { rows: { name: string; values: Float32Array }[
 }
 ```
 
+### Overview slider
+
+```tsx
+import { Axes, Chart, Line, RangeSlider, useAxisView } from '@plotkit/react'
+
+// The same side margins line the two areas up
+const margin = { left: 48, right: 16 }
+
+export const Explore = ({ values }: { values: Float32Array }) => {
+  const x = useAxisView()
+
+  return (
+    <>
+      <Chart x={x} margin={margin} style={{ height: 300 }}><Axes /><Line data={values} /></Chart>
+      <Chart margin={{ ...margin, top: 4, bottom: 4 }} style={{ height: 60 }}>
+        <Line data={values} />
+        {/* The view of the other chart: this one keeps its own, which shows everything */}
+        <RangeSlider view={x} />
+      </Chart>
+    </>
+  )
+}
+```
+
+Drag an edge or the range, press elsewhere to go there, double click to show everything; the arrows, `+` and `-` work too.
+
 ### Tooltip
 
 `useNearestSample` and `useCursorValue` render their component on each move: call them in a small component inside the
@@ -331,6 +358,32 @@ export const Threshold = () => {
   )
 }
 ```
+
+### Save it as an image
+
+`canvasRef` is the canvas of a chart. Its `toBlob` lays the chart out at any size, with text as large as on the page.
+
+```tsx
+import { Chart, Line } from '@plotkit/react'
+import type { PlotCanvas } from '@plotkit/three'
+import { useRef } from 'react'
+
+export const Shareable = ({ values, share }: { values: Float32Array; share: (image: Blob) => void }) => {
+  const canvas = useRef<PlotCanvas>(null)
+  const makeImage = async () => {
+    if (canvas.current !== null) share(await canvas.current.toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' }))
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => void makeImage()}>Share</button>
+      <Chart canvasRef={canvas}><Line data={values} /></Chart>
+    </>
+  )
+}
+```
+
+HTML over the chart, such as `<Tooltip>` and `<Anchor>`, is not in the picture; `<Label>` is.
 
 ### In a React Three Fiber scene
 

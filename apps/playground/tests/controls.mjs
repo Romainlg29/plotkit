@@ -23,4 +23,25 @@ export const addControlChecks = (checks, { check, photograph }) => {
 
     check(after.x - before.x > 100, `the button did not follow its value: ${before.x} to ${after.x}`)
   })
+
+  for (const name of ['range-slider', 'three-range-slider']) {
+    checks.set(name, async page => {
+      await page.goto(`/?example=${name}&view=chart`)
+      await page.waitForTimeout(1500)
+      const box = await page.locator('canvas').last().boundingBox()
+      const y = box.y + box.height / 2
+      const readPicture = () => page.locator('canvas').first().screenshot()
+      const before = await readPicture()
+      const right = box.x + box.width - 18
+
+      // From the end of the data, or into the range
+      await page.mouse.move(right, y)
+      await page.mouse.down()
+      await page.mouse.move(right - 250, y, { steps: 4 })
+      await page.mouse.up()
+      await page.waitForTimeout(300)
+      check(!before.equals(await readPicture()), 'the slider did not move the other chart')
+      await photograph(page, name)
+    })
+  }
 }

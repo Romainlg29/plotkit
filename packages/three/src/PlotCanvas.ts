@@ -20,6 +20,27 @@ export interface PlotCanvasOptions {
   backend?: 'auto' | 'webgl2'
 }
 
+/** How `PlotCanvas.toBlob` draws a picture. */
+export interface PlotImageOptions {
+  /** `'image/png'`, `'image/jpeg'` or `'image/webp'`. Default: `'image/png'`. */
+  type?: string
+  /**
+   * How large the chart is laid out, in CSS pixels: a larger one gets more ticks, and text keeps its size. One alone keeps the proportions.
+   * Default: as on the page.
+   */
+  width?: number
+  height?: number
+  /** Pixels of the image per CSS pixel: 3 makes the same picture sharper, for print. Default: as on the page. */
+  pixelRatio?: number
+  /** Any CSS colour behind the chart. Default: none, or white in a JPEG, which has no transparency. */
+  background?: string
+  /** From 0 to 1, for JPEG and WebP. Default: the browser's. */
+  quality?: number
+}
+
+/** The largest side of an image that every GPU can draw. */
+const LARGEST_IMAGE = 8192
+
 /** Draws a little before a canvas scrolls into view. */
 const VISIBILITY_MARGIN = '200px'
 
@@ -206,17 +227,33 @@ export class PlotCanvas {
     this.renderWith(renderer)
   }
 
-  /** The picture as an image file, drawn anew. */
-  toBlob(type = 'image/png'): Promise<Blob> {
-    if (this.renderer === null || this.width === 0) {
-      return Promise.reject(new Error('PlotCanvas: attach it to an element with a size, and wait for its first frame, before toBlob().'))
-    }
-
-    this.renderWith(this.renderer)
-
-    return new Promise((resolve, reject) => {
-      this.element.toBlob(blob => (blob === null ? reject(new Error(`PlotCanvas: the browser cannot write ${type}.`)) : resolve(blob)), type)
+  /**
+   * The picture as an image file, drawn anew: as it is on the page, or at a size of its own. HTML over the canvas, such as a tooltip, is
+   * not part of it.
+   *
+   * @example
+   * ```ts
+   * import type { PlotCanvas } from '@plotkit/three'
+   * const saveImage = async (canvas: PlotCanvas) => {
+   *   const link = document.createElement('a')
+   *   link.href = URL.createObjectURL(await canvas.toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' }))
+   *   link.download = 'chart.png'
+   *   link.click()
+   *   URL.revokeObjectURL(link.href)
+   * }
+   * ```
+   */
+  async toBlob(options: string | PlotImageOptions = {}): Promise<Blob> {
+    const { type = 'image/png', background, quality, ...size } = typeof options === 'string' ? { type: options } : options
+    const picture = this.drawPicture(size, background ?? (type === 'image/jpeg' ? '#ffffff' : null))
+    const blob = await new Promise<Blob | null>(resolve => {
+      picture.toBlob(resolve, type, quality)
     })
+
+    // For a type it does not know, a browser writes a PNG
+    if (blob?.type !== type) throw new Error(`PlotCanvas: the browser cannot write ${type}. Use 'image/png', which every one can.`)
+
+    return blob
   }
 
   /** Detaches the canvas and disposes its plots with their marks. */
@@ -225,6 +262,61 @@ export class PlotCanvas {
     for (const plot of [...this.plots.keys()]) {
       this.remove(plot)
       plot.dispose()
+    }
+  }
+
+  /** Lays the plots out at another size, draws them on a canvas of their own, and puts them back. */
+  protected drawPicture(options: Pick<PlotImageOptions, 'width' | 'height' | 'pixelRatio'>, background: string | null): HTMLCanvasElement {
+    const { renderer, width: shownWidth, height: shownHeight, pixelRatio: shownRatio } = this
+
+    if (renderer === null) throw new Error('PlotCanvas: attach it to an element, and wait for its first frame, before toBlob().')
+
+    const proportions = shownWidth / shownHeight
+    const width = options.width ?? (options.height === undefined ? shownWidth : options.height * proportions)
+    const height = options.height ?? (options.width === undefined ? shownHeight : options.width / proportions)
+    const { pixelRatio = shownRatio } = options
+    const picture = document.createElement('canvas')
+
+    picture.width = Math.round(width * pixelRatio)
+    picture.height = Math.round(height * pixelRatio)
+    if (!(width > 0) || !(height > 0) || !(pixelRatio > 0) || Math.max(picture.width, picture.height) > LARGEST_IMAGE) {
+      throw new Error(
+        `PlotCanvas: cannot draw an image of ${width} by ${height} at ${pixelRatio} pixels each. Give toBlob() sides from 1 to ${LARGEST_IMAGE} pixels.`,
+      )
+    }
+
+    const context = picture.getContext('2d')
+
+    if (context === null) throw new Error('PlotCanvas: the browser has no memory left for an image. Ask toBlob() for a smaller one.')
+
+    if (background !== null) {
+      const [red, green, blue, alpha] = createColorReader(this.element)(background)
+
+      context.fillStyle = `rgb(${red * 255} ${green * 255} ${blue * 255} / ${alpha})`
+      context.fillRect(0, 0, picture.width, picture.height)
+    }
+
+    const restores = [...this.plots.keys()].map(plot => plot.keepLayout())
+
+    try {
+      this.setSize(width, height, pixelRatio)
+      this.preparePlots(renderer)
+      renderer.renderOnce(this.scene, this.camera, picture)
+    } finally {
+      this.setSize(shownWidth, shownHeight, shownRatio)
+      for (const restore of restores) restore()
+    }
+
+    // Now, or HTML that follows the plot would stand in the picture's places until the next frame
+    this.render()
+
+    return picture
+  }
+
+  /** Text that fills the glyph atlas asks for another round. */
+  protected preparePlots(renderer: PlotRenderer): void {
+    for (const plot of this.plots.keys()) {
+      for (let round = 0; round < 3 && plot.needsPrepare; round++) plot.prepare(renderer.renderer)
     }
   }
 
@@ -332,6 +424,13 @@ export class PlotCanvas {
 
     if (width === this.width && height === this.height && pixelRatio === this.pixelRatio) return false
 
+    this.setSize(width, height, pixelRatio)
+    this.invalidate()
+
+    return true
+  }
+
+  protected setSize(width: number, height: number, pixelRatio: number): void {
     this.width = width
     this.height = height
     this.pixelRatio = pixelRatio
@@ -339,10 +438,6 @@ export class PlotCanvas {
     this.camera.top = Math.max(1, height)
     this.camera.updateProjectionMatrix()
     for (const plot of this.plots.keys()) this.placePlot(plot)
-
-    this.invalidate()
-
-    return true
   }
 
   /** On whole device pixels, so that lines of one pixel stay one pixel. */

@@ -4,7 +4,7 @@ description: >
   Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, stacked, pie,
   candlestick, box plot, violin, waterfall, histogram, heatmap, contour, polar, gauge, treemap, sunburst, Sankey, network,
   org chart, funnel or map charts, zoom and pan bound to keys, several plots on one
-  canvas, crosshairs, tooltips and HTML at a value, dragging a handle, a chart inside a 3D scene, or a page with many fast charts.
+  canvas, crosshairs, tooltips and HTML at a value, dragging a handle, an overview slider (range selector, minimap, brush), saving a chart as an image, a chart inside a 3D scene, or a page with many fast charts.
 metadata:
   purpose: 'Documents @plotkit/three: Chart, Plot, PlotCanvas, the marks, interactions, pointer events and drawing in a scene.'
   type: framework
@@ -22,6 +22,8 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/marks/TreemapMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/SankeyMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/ShapeMark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks/RangeSliderMark.ts'
+  - 'Romainlg29/plotkit:packages/core/src/interactions/range.ts'
   - 'Romainlg29/plotkit:packages/three/src/overlays/Tooltip.ts'
   - 'Romainlg29/plotkit:packages/three/src/overlays/Anchor.ts'
   - 'Romainlg29/plotkit:packages/core/src/interactions/defaults.ts'
@@ -75,6 +77,7 @@ when something changes. Never write a render loop for it. Call `chart.dispose()`
 | `ShapeMark` | Many filled shapes with holes in one draw, as the countries of a map |
 | `SegmentMark` | Separate lines, each from a point to another |
 | `BandMark`, `RuleMark` | A shaded range, a line at one value |
+| `RangeSliderMark` | Handles over a small chart of all the data, which move the view of another |
 | `PolygonMark` | A filled shape |
 | `LabelMark` | Texts at values |
 | `AxesMark` | A grid, an axis at the bottom and one on the left. Add it first |
@@ -260,6 +263,26 @@ bottom.add(new LineMark({ data: heat }), new AxisMark({ edge: 'bottom' }))
 canvas.add(top, bottom)
 ```
 
+### An overview slider
+
+```ts
+import type { SampleSeries } from '@plotkit/core'
+import { AxesMark, Chart, LineMark, RangeSliderMark } from '@plotkit/three'
+
+declare const [top, bottom, data]: [HTMLElement, HTMLElement, SampleSeries]
+// The same side margins line the two areas up
+const margin = { left: 48, right: 16 }
+export const detail = new Chart({ container: top, margin }).add(new AxesMark(), new LineMark({ data }))
+export const overview = new Chart({ container: bottom, margin: { ...margin, top: 4, bottom: 4 } })
+
+overview.add(new LineMark({ data }), new RangeSliderMark({ view: detail.plot.x }))
+```
+
+Give it the view of the detail, never the overview's own, and give the two plots different views. Dragging an edge or the range moves
+the detail, a press outside brings the range there, a double click shows everything, and the arrows, `+` and `-` do it with keys. It
+brings its interaction, `DragRange` of `@plotkit/core`, which replaces the overview's zoom and pan. `axis: 'y'` slides along y. To start
+on a part, call `detail.plot.x.setRange(start, end)` on a view with a `domain`.
+
 ### Polar
 
 ```ts
@@ -326,6 +349,21 @@ export const stop = chart.canvas.onFrame((seconds, deltaSeconds) => {
 
 What it changes is drawn in the same frame. It is not called, and its clock stands still, while the canvas is off screen or the tab
 hidden. A frame counts for at most 0.1 seconds. `onFrame(callback, { fps: 30 })` calls it less often. Call `stop()` to end it.
+
+### Save it as an image
+
+```ts
+import type { Chart } from '@plotkit/three'
+
+declare const chart: Chart
+// As on the page, or laid out at a size of its own: more room gets more ticks, and text keeps its size
+export const asShown = chart.canvas.toBlob()
+export const forAPost = chart.canvas.toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' })
+export const forPrint = chart.canvas.toBlob({ pixelRatio: 4, background: 'white' })
+```
+
+The background is transparent without one. `type: 'image/jpeg'` and `quality` make a JPEG. HTML over the canvas, such as a tooltip, is
+not in the picture: use a `LabelMark` for text that should be. Call it after the first frame, on a canvas on the page.
 
 ### In a scene of your own
 
