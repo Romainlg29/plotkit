@@ -129,6 +129,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Interactions',
     entries: [
       entry('key-bindings', 'Your own keys', 'Zoom, pan and reset are components: bind each to any key.'),
+      entry('range-slider', 'Overview slider', 'All of the data in a small chart, with handles for the part shown.'),
       entry('select-range', 'Select a range', 'Drag over one chart to set what the other shows.'),
       entry('linked', 'Linked charts', 'One view and one cursor for two charts.'),
       entry('drag-limit', 'A limit to drag', 'Take the pointer for a drag of your own.'),
@@ -143,6 +144,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     entries: [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
       entry('three-tooltip', 'A tooltip', 'HTML at the pointer, and a button at a value.', { kind: 'three' }),
+      entry('three-range-slider', 'An overview slider', 'One chart that moves the view of another.', { kind: 'three' }),
       entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),
       entry('three-keys', 'An interaction of your own', 'Double click to leave a pin.', { kind: 'three' }),
       entry('three-surface', 'A surface', 'A 3D chart with the classes alone.', { kind: 'three' }),

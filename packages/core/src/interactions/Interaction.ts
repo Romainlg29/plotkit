@@ -84,6 +84,9 @@ export abstract class Interaction<Options extends InteractionOptions = Interacti
   /** A key went down with the pointer over the plot, at `point`, or the focus on it (null). It checks the key itself. */
   keyDown?(event: KeyboardEvent, area: InteractionArea, point: InteractionPoint | null): boolean
 
+  /** The CSS cursor of the pointer at a point, for what a press would do there; null to leave it to another interaction. */
+  readCursor?(point: InteractionPoint): string | null
+
   /** The axes to move for an event at a point: its own, less those the point is not about. */
   protected axesAt({ area, x, y }: InteractionPoint): InteractionAxes | 'none' {
     return intersectAxes(this.options.axes ?? 'both', area.axesAt(x, y))

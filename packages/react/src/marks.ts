@@ -37,6 +37,8 @@ import {
   type PolarAxisMarkOptions,
   PolygonMark,
   type PolygonMarkOptions,
+  RangeSliderMark,
+  type RangeSliderMarkOptions,
   RuleMark,
   type RuleMarkOptions,
   ScatterMark,
@@ -152,6 +154,26 @@ export const Bars = /* @__PURE__ */ createMarkComponent('Bars', (options: BarMar
  * ```
  */
 export const Band = /* @__PURE__ */ createMarkComponent('Band', (options: BandMarkOptions) => new BandMark(options))
+
+/**
+ * Shows which part of the data another chart shows, with handles to change it. Put it in a small chart of the same data, and
+ * give it the view of the other: drag an edge or the range, press elsewhere to go there, double click to show everything.
+ *
+ * @example
+ * ```tsx
+ * import { Chart, Line, RangeSlider, useAxisView } from '@plotkit/react'
+ * const Explore = ({ values }: { values: Float32Array }) => {
+ *   const x = useAxisView()
+ *   return (
+ *     <>
+ *       <Chart x={x} style={{ height: 300 }}><Line data={values} /></Chart>
+ *       <Chart style={{ height: 60 }}><Line data={values} /><RangeSlider view={x} /></Chart>
+ *     </>
+ *   )
+ * }
+ * ```
+ */
+export const RangeSlider = /* @__PURE__ */ createMarkComponent('RangeSlider', (options: RangeSliderMarkOptions) => new RangeSliderMark(options))
 
 /**
  * A line across the plot at one value.

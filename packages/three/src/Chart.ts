@@ -1,4 +1,5 @@
-import { Plot, type PlotOptions, type PlotPart } from './Plot.js'
+import { Plot, type PlotOptions } from './Plot.js'
+import type { PlotPart } from './plotParts.js'
 import { PlotCanvas, type PlotCanvasOptions } from './PlotCanvas.js'
 
 const dropUndefined = (options: { [Name in keyof PlotCanvasOptions]: PlotCanvasOptions[Name] | undefined }): PlotCanvasOptions =>
