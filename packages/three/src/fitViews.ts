@@ -66,12 +66,13 @@ export const fitViews = (plot: ViewedPlot, marks: readonly Mark[]): void => {
   const ranges = new Map<AxisView, [number, number]>()
 
   for (const [i, mark] of marks.entries()) {
-    const extent: MarkExtent | null = mark.readExtent()
+    const { x = plot.x, y = plot.y } = used[i]!
+    const extent: MarkExtent | null = mark.readExtent({ x: x.scale, y: y.scale })
 
     if (extent === null) continue
 
-    include(ranges, used[i]!.x ?? plot.x, extent.x, extent.xPadding ?? X_PADDING)
-    include(ranges, used[i]!.y ?? plot.y, extent.y, extent.yPadding ?? Y_PADDING)
+    include(ranges, x, extent.x, extent.xPadding ?? X_PADDING)
+    include(ranges, y, extent.y, extent.yPadding ?? Y_PADDING)
     if (plot.z !== undefined) include(ranges, plot.z, extent.z, extent.zPadding ?? Y_PADDING)
   }
 

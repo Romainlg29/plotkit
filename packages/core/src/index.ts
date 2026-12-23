@@ -1,5 +1,6 @@
 export { AxisView, type AxisViewListener, type AxisViewOptions } from './AxisView.js'
 export { BandWindow, type BandWindowRequest } from './BandWindow.js'
+export { type BusinessTimeOptions, createBusinessTimeScale } from './businessTime.js'
 export { parseColor, type ColorChannels } from './color.js'
 export { blueToRed, categoryColors, type ColorRamp, type ColorScaleOptions, createColorScale, createRampTable, inferno, viridis } from './colorRamp.js'
 export { accumulate, type ColumnName, pickColumns, type RunningTotals, stackLayers, type StackLayer } from './columns.js'
@@ -36,7 +37,16 @@ export { PinchZoom, type PinchZoomOptions, WheelPan, type WheelPanOptions, Wheel
 export { OrbitView, type Direction, type OrbitViewOptions } from './OrbitView.js'
 export { PointSeries, type PointData, type PointSeriesOptions, toPointSeries } from './PointSeries.js'
 export { SampleSeries, type NumberList, type SampleSeriesOptions } from './SampleSeries.js'
-export { createCategoryScale, createTimeScale, linearScale, logarithmicScale, type Domain, type Scale } from './scale.js'
+export {
+  createCategoryScale,
+  createSymmetricLogarithmicScale,
+  createTimeScale,
+  type Domain,
+  linearScale,
+  logarithmicScale,
+  offsetPosition,
+  type Scale,
+} from './scale.js'
 export { SeriesWindow, type SeriesWindowRequest } from './SeriesWindow.js'
 export {
   type BoxSummary,
@@ -50,8 +60,9 @@ export {
   type Slice,
   summarizeBox,
 } from './summaries.js'
-export { linearTicks, logarithmicTicks, type Ticks } from './ticks.js'
-export { timeTicks, type TimeZoneName } from './timeTicks.js'
+export { linearTicks, logarithmicTicks, symmetricLogarithmicTicks, type Ticks } from './ticks.js'
+export { timeTicks } from './timeTicks.js'
+export type { TimeZoneName } from './WallClock.js'
 export { toSampleSeries, type SampleData } from './toSampleSeries.js'
 export { type FlowBand, type FlowLayoutOptions, type FlowNode, layoutFlows } from './flows.js'
 export { type LinkedNode, type NodeLink, resolveLinks, type ResolvedLink } from './links.js'

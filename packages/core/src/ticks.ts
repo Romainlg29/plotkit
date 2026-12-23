@@ -113,3 +113,56 @@ export const logarithmicTicks = (start: number, end: number, count: number): Tic
 
   return { values, format: formatPower }
 }
+
+/** How far from zero the first power stands, as a part of the step between two ticks. */
+const SMALLEST_GAP = 0.3
+
+const listPowers = (from: number, to: number, mantissas: readonly number[], stride: number): number[] => {
+  const powers: number[] = []
+
+  for (let exponent = Math.ceil(from / stride - 1e-9) * stride; 10 ** exponent <= to * (1 + 1e-9); exponent += stride) {
+    for (const mantissa of mantissas) powers.push(mantissa * 10 ** exponent)
+  }
+
+  return powers
+}
+
+/**
+ * Zero and powers of ten on both sides of it, for a scale that is even up to `threshold` and logarithmic past it. Where the
+ * axis shows less than a power of ten, linear ticks.
+ *
+ * @example
+ * ```ts
+ * import { symmetricLogarithmicTicks } from '@plotkit/core'
+ * console.log(symmetricLogarithmicTicks(-100, 100, 5, 1).values) // [-100, -10, -1, 0, 1, 10, 100]
+ * ```
+ */
+export const symmetricLogarithmicTicks = (start: number, end: number, count: number, threshold: number): Ticks => {
+  const low = Math.min(start, end)
+  const high = Math.max(start, end)
+  const place = (value: number): number => Math.sign(value) * Math.log10(1 + Math.abs(value) / threshold)
+  const span = place(high) - place(low)
+
+  if (!(span > 0) || !Number.isFinite(span)) return NO_TICKS
+
+  if (span < 1) return linearTicks(low, high, count)
+
+  const largest = Math.max(Math.abs(low), Math.abs(high))
+  const most = Math.max(3, count * 1.5)
+  let values: number[] = []
+
+  for (let attempt = 0; attempt === 0 || values.length > most; attempt++) {
+    // Fewer each time: the steps between powers first, then every other power
+    const candidates = listPowers(Math.log10(threshold), largest, attempt === 0 ? [1, 2, 5] : [1], Math.max(1, attempt))
+    // One too close to zero would write over it
+    const powers = candidates.filter(value => place(value) >= (span / count) * SMALLEST_GAP)
+
+    values = [...powers.map(value => -value).toReversed(), 0, ...powers].filter(
+      value => value >= low - Math.abs(low) * 1e-9 && value <= high + Math.abs(high) * 1e-9,
+    )
+  }
+
+  if (values.length < 2) return linearTicks(low, high, count)
+
+  return { values, format: value => (value === 0 ? '0' : `${value < 0 ? MINUS_SIGN : ''}${formatPower(Math.abs(value))}`) }
+}
