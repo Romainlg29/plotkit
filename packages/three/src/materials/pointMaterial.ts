@@ -1,14 +1,19 @@
-import { attribute, clamp, float, length, max, min, mix, positionGeometry, select, step, varying } from 'three/tsl'
+import { attribute, clamp, float, length, max, min, mix, positionGeometry, select, step, varying, vec4 } from 'three/tsl'
 import type { Node } from 'three/webgpu'
 
 import { meshUniforms } from '../nodes/meshUniforms.js'
 import { clipToArea, projectPosition, screenPixelSize, writeColor } from '../nodes/plotNodes.js'
 import { createPlotMaterial, shareMaterial } from './createPlotMaterial.js'
+import { readRampColor } from './rampAtlas.js'
 
 /** Where the symbols go, in plot pixels, and what multiplies their radius. */
 interface PointPlacement {
   readonly center: Node<'vec2'>
   readonly scale: Node<'float'>
+  /** Default: each point's own. */
+  readonly color?: Node<'vec4'>
+  /** 0 for a point to leave out. Default: 1. */
+  readonly isShown?: Node<'float'>
 }
 
 /**
@@ -17,19 +22,22 @@ interface PointPlacement {
  *
  * @internal
  */
-export const createPointNodes = ({ center, scale }: PointPlacement) => {
+export const createPointNodes = ({ center, scale, color: ownColor = attribute<'vec4'>('color', 'vec4'), isShown = float(1) }: PointPlacement) => {
   const { paint, style, detail } = meshUniforms
   const size = attribute<'float'>('size', 'float')
   const radius = style.x.mul(size).mul(scale)
   // The corners of a diamond as large as the circle lie further out
   const reach = select(style.y.sub(2).abs().lessThan(0.5), Math.SQRT2, 1)
-  const offset = positionGeometry.xy.mul(reach.mul(radius).add(style.z.mul(0.5)).add(1)).mul(step(0, size))
+  const offset = positionGeometry.xy
+    .mul(reach.mul(radius).add(style.z.mul(0.5)).add(1))
+    .mul(step(0, size))
+    .mul(isShown)
   const pixels = center.add(offset)
 
   const point = varying(pixels)
   const flatOffset = varying(offset)
   const flatRadius = varying(radius)
-  const color = varying(attribute<'vec4'>('color', 'vec4'))
+  const color = varying(ownColor)
   const pixelSize = screenPixelSize(point)
   const away = flatOffset.abs()
   const square = max(away.x, away.y)
@@ -58,10 +66,19 @@ export const createPointNodes = ({ center, scale }: PointPlacement) => {
 
 /**
  * Symbols around points. `style`: the radius in pixels (times each point's own, below 0 for none), the symbol (0 circle, 1 square, 2 diamond, 3 triangle,
- * 4 cross, 5 dash) and the outline's width, whose colour is `detail`. `paint` multiplies each point's colour.
+ * 4 cross, 5 dash), the outline's width, whose colour is `detail`, and the row of the ramp that colours by `value`, below 0 for none. `paint`
+ * multiplies each point's colour. A `value` outside the last two of `valueRange` hides its point.
  */
 export const readPointMaterial = shareMaterial(() => {
-  const { pixels, color, alpha } = createPointNodes({ center: projectPosition(attribute<'vec2'>('center', 'vec2')), scale: float(1) })
+  const { style, valueRange } = meshUniforms
+  const value = attribute<'float'>('value', 'float')
+  const rampColor = readRampColor(max(style.w, 0), value.sub(valueRange.x).mul(valueRange.y))
+  const { pixels, color, alpha } = createPointNodes({
+    center: projectPosition(attribute<'vec2'>('center', 'vec2')),
+    scale: float(1),
+    color: attribute<'vec4'>('color', 'vec4').mul(select(style.w.lessThan(0), vec4(1), rampColor)),
+    isShown: step(valueRange.z, value).mul(step(value, valueRange.w)),
+  })
 
   return createPlotMaterial('point', pixels, writeColor(color, alpha))
 })

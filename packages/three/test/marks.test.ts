@@ -1,4 +1,4 @@
-import { AxisView, GridData, KeyZoom, toSampleSeries, WheelZoom } from '@plotkit/core'
+import { AxisView, createBusinessTimeScale, GridData, KeyZoom, toSampleSeries, WheelZoom } from '@plotkit/core'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -28,6 +28,19 @@ const show = (options: PlotOptions, ...marks: Mark[]): Plot => {
 
   return plot
 }
+
+describe('a business time axis', () => {
+  it('shows the bars at both of its ends whole', () => {
+    const DAY = 86_400_000
+    // Monday 21 December 2026: half of its bar lies on the Sunday that is left out
+    const monday = Date.UTC(2026, 11, 21)
+    const scale = createBusinessTimeScale({ timeZone: 'utc' })
+    const { x } = show({ x: { scale } }, new BarMark({ data: { x: [0, 1, 2].map(day => monday + day * DAY), y: [1, 2, 3] } }))
+
+    expect(x.toFraction(monday)).toBeCloseTo(0.4 / 2.8, 3)
+    expect(x.toFraction(monday + 2 * DAY)).toBeCloseTo(2.4 / 2.8, 3)
+  })
+})
 
 describe('a plot without x or y', () => {
   it('fits what its marks draw, with room above', () => {

@@ -22,6 +22,8 @@ const SCENES = [
   'line',
   'area',
   'scatter',
+  'values',
+  'density',
   'bars',
   'heatmap',
   'polar',
@@ -48,7 +50,7 @@ const SCENES = [
   'space-stream',
 ]
 /** Scenes whose colours are a ramp's, or mixed with what is behind. */
-const RAMP_SCENES = new Set(['heatmap', 'contours', 'surface', 'space-clear', 'space-stream'])
+const RAMP_SCENES = new Set(['density', 'heatmap', 'contours', 'surface', 'space-clear', 'space-stream'])
 /** Both backends run the same shaders: more than this apart, as a mean per channel out of 255, is a bug in one. */
 const LARGEST_DIFFERENCE = 1.5
 
@@ -368,6 +370,8 @@ for (const name of [
   'live-scene',
   'line-3d',
   'candlesticks',
+  'business-time',
+  'through-zero',
   'three-keys',
 ]) {
   const [example] = name.split('&')

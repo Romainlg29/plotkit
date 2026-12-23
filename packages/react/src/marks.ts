@@ -17,6 +17,8 @@ import {
   type ContourMarkOptions,
   CrosshairMark,
   type CrosshairMarkOptions,
+  DensityMark,
+  type DensityMarkOptions,
   ErrorBarMark,
   type ErrorBarMarkOptions,
   GridMark,
@@ -206,6 +208,19 @@ export const Rule = /* @__PURE__ */ createMarkComponent('Rule', (options: RuleMa
  * ```
  */
 export const Polygon = /* @__PURE__ */ createMarkComponent('Polygon', (options: PolygonMarkOptions) => new PolygonMark(options))
+
+/**
+ * How many samples there are in each place, as colours: for a scatter so dense that its points hide each other.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Density } from '@plotkit/react'
+ * const noise = () => Math.random() + Math.random() + Math.random()
+ * const points = { x: Float32Array.from({ length: 1e6 }, noise), y: Float32Array.from({ length: 1e6 }, noise) }
+ * const chart = <Chart><Axes /><Density data={points} /></Chart>
+ * ```
+ */
+export const Density = /* @__PURE__ */ createMarkComponent('Density', (options: DensityMarkOptions) => new DensityMark(options))
 
 /**
  * A grid of values as colours.

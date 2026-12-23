@@ -28,6 +28,8 @@ export class PlotMesh extends Mesh<BufferGeometry, NodeMaterial> {
   /** Two more groups of numbers whose meaning is the material's. */
   readonly style = new Vector4()
   readonly detail = new Vector4()
+  /** For marks coloured or filtered by a number: that of the ramp's first colour, 1 over the range, then the lowest and the highest shown. */
+  readonly valueRange = new Vector4()
 
   constructor(geometry: BufferGeometry, material: NodeMaterial) {
     super(geometry, material)

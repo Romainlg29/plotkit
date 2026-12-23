@@ -3,7 +3,7 @@ name: views-and-data
 description: >
   Use when giving data to a plotkit chart or controlling what part of it shows: large arrays, evenly spaced samples, a live
   stream at thousands of samples a second, gaps, heatmap grids and rows that scroll, linear, logarithmic and time axes,
-  categories, rows from an API, stacks, histograms and box summaries, zoom limits, charts that pan and zoom together, a
+  a logarithmic axis through zero, time zones, axes that skip weekends, nights and holidays, categories, rows from an API, stacks, histograms and box summaries, zoom limits, charts that pan and zoom together, a
   shared cursor, or colour ramps.
 metadata:
   purpose: 'Documents @plotkit/core: SampleSeries, GridData, the data helpers, AxisView, scales, Cursor and colour ramps.'
@@ -23,6 +23,7 @@ sources:
   - 'Romainlg29/plotkit:packages/core/src/AxisView.ts'
   - 'Romainlg29/plotkit:packages/core/src/Cursor.ts'
   - 'Romainlg29/plotkit:packages/core/src/scale.ts'
+  - 'Romainlg29/plotkit:packages/core/src/businessTime.ts'
   - 'Romainlg29/plotkit:packages/core/src/colorRamp.ts'
 ---
 
@@ -55,6 +56,7 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 | `pickColumns(rows, { x: 'day', y: 'load' })` | The `data` of a mark from objects; dates become milliseconds |
 | `stackLayers([first, second])` | `{ data, base }` for each layer of stacked bars or areas |
 | `createHistogram(values, { bins: 40 })` | The `data` of a bar mark, and `binWidth` for its `barWidth` |
+| `new DensityGrid()` | How many samples are in each cell around a view; a density mark uses it by itself |
 | `estimateDensity(values)` | A smooth curve of how often values come; a violin mark calls it by itself |
 | `accumulate(changes, totals)` | Where the bars of a waterfall start and end |
 | `layoutTreemap`, `layoutSpans`, `layoutTree` | A tree as tiles, rings or an org chart, one entry per node of `listNodes(root)` |
@@ -63,6 +65,12 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 | `createColorScale({ domain, ramp })` | A function from a value to a CSS colour, for `fills` |
 | `summarizeBox(values)` | Quartiles, whiskers and outliers; a box plot mark calls it by itself |
 | `createSlices(values)` | Where each slice of a pie starts and ends, for its label |
+
+### A third number per sample
+
+`values` holds one more number for each sample, for a scatter to colour (`ramp`) or filter (`filterRange`) by:
+`new SampleSeries({ x, y, values })`, or `{ x, y, values }` as the `data` of a mark. A stream takes it as it comes:
+`append(x, y, value)` and `appendMany(x, y, values)`.
 
 ### Live data
 
@@ -93,7 +101,8 @@ millisecond of the CPU per frame:
 
 - A line or an area draws a few points per pixel, however many samples it keeps.
 - A scatter draws every sample, and sends the GPU only those appended. The GPU then sets the limit: past a few hundred
-  thousand, use a `radius` of 1 or less, or a line. `sizes` and `fills` are sent whole on every append, so leave them out.
+  thousand, use a `radius` of 1 or less, a line or a density mark. `sizes` and `fills` are sent whole on every append, so leave them out: to
+  colour a stream, append `values` and give the scatter a `ramp` with a `valueRange`.
 - For a whole array replaced each frame, write to it in place and call `touch()`: about 7 ms for a million samples.
 
 Keep x ascending. A series that goes back in x still draws, but every sample of it, whatever the zoom.
@@ -133,6 +142,33 @@ day.reset()
 - `[360, 0]` as a domain draws the axis the other way round.
 - `subscribe` and `getVersion` fit `useSyncExternalStore`.
 
+### Scales
+
+| Scale | For |
+| --- | --- |
+| `linearScale` | The default |
+| `logarithmicScale` | Values above zero that ratios compare |
+| `createSymmetricLogarithmicScale(threshold)` | The same through zero and below it: gains and losses, counts that reach none |
+| `createTimeScale(timeZone)` | Dates, on the reader's clock (`'local'`), `'utc'` or a place's: `'Europe/Paris'` |
+| `createBusinessTimeScale({ timeZone, days, hours, holidays })` | Dates without weekends, nights or holidays |
+| `createCategoryScale(names)` | Names in a row |
+
+```ts
+import { AxisView, createBusinessTimeScale, createSymmetricLogarithmicScale } from '@plotkit/core'
+
+// Daily prices: Friday, then Monday. Dates without a time are midnight in UTC
+export const days = new AxisView({ scale: createBusinessTimeScale({ timeZone: 'utc', holidays: ['2026-12-25'] }) })
+
+// Prices by the minute, while the exchange is open
+export const session = new AxisView({ scale: createBusinessTimeScale({ timeZone: 'America/New_York', hours: [9.5, 16] }) })
+
+// Even from -10 to 10, logarithmic past them
+export const change = new AxisView({ scale: createSymmetricLogarithmicScale(10) })
+```
+
+Make a scale once, outside a component: another one makes another view, and loses the reader's zoom. A sample at a time that is left
+out stands where the next open day starts, so `hours` is for data taken within them, not for daily rows at midnight.
+
 A `Cursor` is the value a reader points at. Plots that share one show it together.
 
 ## Common mistakes
@@ -140,5 +176,6 @@ A `Cursor` is the value a reader points at. Plots that share one show it togethe
 - **Making a new series or array on every update.** The chart then reads all of it again. Keep one `SampleSeries` and append.
 - **Reducing the data first.** Do not average or skip samples before drawing: a line already draws the extremes of each pixel,
   and averaging hides spikes.
-- **A logarithmic domain that starts at 0.** Zero has no place on it: start at the smallest value to show.
+- **A logarithmic domain that starts at 0.** Zero has no place on it: start at the smallest value to show, or use
+  `createSymmetricLogarithmicScale`.
 - **Synchronising two views with listeners.** Share one view.

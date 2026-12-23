@@ -145,6 +145,27 @@ export const counts = new Plot().add(new BarMark({ data: histogram, barWidth: hi
 
 In a polar plot a bar is a piece of a ring: the same options draw a wind rose.
 
+### Points coloured or filtered by a number
+
+```ts
+import { viridis } from '@plotkit/core'
+import { Plot, ScatterMark } from '@plotkit/three'
+
+declare const [x, y, temperatures]: Float32Array[]
+export const points = new ScatterMark({ data: { x: x!, y: y!, values: temperatures! }, radius: 2, ramp: viridis, valueRange: [-10, 40] })
+export const plot = new Plot().add(points)
+
+// For a slider: a few numbers go to the GPU, however many points there are
+export const showBetween = (low: number, high: number): void => points.setOptions({ filterRange: [low, high] })
+```
+
+Without a `ramp`, `filterRange` alone filters points of one `fill`. Points left out are not hit either. Prefer this to `fills`, which are
+sent whole at each change.
+
+When points hide each other, `new DensityMark({ data, ramp: viridis })` colours each place by how many there are, for millions of
+them, live or not. `cellSize` is in pixels, `scale: linearScale` spreads the colours evenly, and `density.readCount(x, y)` is for a
+tooltip.
+
 ### Trees, flows and maps
 
 ```ts

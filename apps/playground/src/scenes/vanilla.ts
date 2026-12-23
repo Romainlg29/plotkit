@@ -5,6 +5,7 @@ import {
   BandMark,
   BarMark,
   CrosshairMark,
+  DensityMark,
   GridMark,
   HeatmapMark,
   LabelMark,
@@ -89,6 +90,43 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
           new AxisMark({ edge: 'left' }),
         )
         canvas.add(plot)
+      },
+    },
+  ],
+  [
+    'values',
+    {
+      title: 'Coloured and filtered by a number',
+      build(canvas, [first]) {
+        const { x, y } = createClusters(20_000)
+        const values = x.map((value, i) => Math.hypot(value - 50, y[i]! - 50))
+
+        canvas.add(
+          new Plot({ x: [0, 100], y: [0, 100], region: { width: 0.5 } }).add(
+            new ScatterMark({ data: { x, y, values }, radius: 2, ramp: ['#257de0', '#f47230'], filterRange: [10, 60] }),
+          ),
+          new Plot({ x: [0, 100], y: [0, 100], region: { left: 0.5, width: 0.5 } }).add(
+            new ScatterMark({ data: { x, y }, values, radius: 2, ramp: viridis, valueRange: [0, 40] }),
+            new ScatterMark({ data: { x: [10, 50, 90], y: [95, 95, 95], values: [1, 2, 3] }, radius: 6, fill: first, filterRange: [2, 3] }),
+          ),
+        )
+      },
+    },
+  ],
+  [
+    'density',
+    {
+      title: 'How many points in each place',
+      build(canvas, colors) {
+        const data = createClusters(200_000)
+        const positive = { x: data.x.map(value => Math.max(1, value)), y: data.y }
+
+        canvas.add(
+          new Plot({ x: [0, 100], y: [0, 100], region: { width: 0.5 } }).add(new DensityMark({ data, ramp: [colors[0], colors[1]] })),
+          new Plot({ x: { domain: [1, 100], scale: logarithmicScale }, y: [100, 0], region: { left: 0.5, width: 0.5 } }).add(
+            new DensityMark({ data: positive, cellSize: 6 }),
+          ),
+        )
       },
     },
   ],

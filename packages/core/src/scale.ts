@@ -1,5 +1,6 @@
-import { linearTicks, logarithmicTicks, type Ticks } from './ticks.js'
-import { timeTicks, type TimeZoneName } from './timeTicks.js'
+import { linearTicks, logarithmicTicks, symmetricLogarithmicTicks, type Ticks } from './ticks.js'
+import { timeTicks } from './timeTicks.js'
+import { readClock, type TimeZoneName } from './WallClock.js'
 
 /** A range of data values, from the left (or bottom) of the plot to the right (or top). The first can be the larger one. */
 export type Domain = readonly [start: number, end: number]
@@ -27,7 +28,26 @@ export interface Scale {
   ticks(start: number, end: number, count: number): Ticks
   /** The domain of a view that is given none. Default: what its marks draw. */
   readonly domain?: Domain
+  /**
+   * The position some way from a value, for the edges of a bar. Default: that of `value + distance`. A scale that leaves values out says
+   * otherwise, or a bar next to a gap would lose its half in it.
+   */
+  offset?(value: number, distance: number): number
 }
+
+/**
+ * Where the edge of something `distance` away from its middle stands, such as a bar's: use it in a mark of your own in place of
+ * `scale.forward(value + distance)`, which goes wrong next to a weekend that is left out.
+ *
+ * @example
+ * ```ts
+ * import { linearScale, offsetPosition } from '@plotkit/core'
+ * const [left, right] = [offsetPosition(linearScale, 3, -0.4), offsetPosition(linearScale, 3, 0.4)]
+ * ```
+ * @hot
+ */
+export const offsetPosition = (scale: Scale, value: number, distance: number): number =>
+  scale.offset === undefined ? scale.forward(value + distance) : scale.offset(value, distance)
 
 /**
  *
@@ -68,7 +88,29 @@ export const logarithmicScale: Scale = {
 }
 
 /**
- * Dates as milliseconds since 1970 (`Date.now()`, `date.getTime()`), with ticks on round clock and calendar times.
+ * Logarithmic on both sides of zero, and even close to it: for values that go from large gains to large losses, or down to none
+ * at all. Below `threshold` differences count, above it ratios do. Choose the smallest size that matters.
+ *
+ * @example
+ * ```ts
+ * import { AxisView, createSymmetricLogarithmicScale } from '@plotkit/core'
+ * const change = new AxisView({ domain: [-10_000, 1_000_000], scale: createSymmetricLogarithmicScale(10) })
+ * ```
+ */
+export const createSymmetricLogarithmicScale = (threshold = 1): Scale => {
+  if (!(threshold > 0) || !Number.isFinite(threshold)) throw new Error(`createSymmetricLogarithmicScale: the threshold must be above 0, not ${threshold}.`)
+
+  return {
+    name: 'symmetric-logarithmic',
+    forward: value => Math.sign(value) * Math.log10(1 + Math.abs(value) / threshold),
+    inverse: position => Math.sign(position) * threshold * (10 ** Math.abs(position) - 1),
+    ticks: (start, end, count) => symmetricLogarithmicTicks(start, end, count, threshold),
+  }
+}
+
+/**
+ * Dates as milliseconds since 1970 (`Date.now()`, `date.getTime()`), with ticks on round clock and calendar times: the
+ * reader's, UTC, or those of a place such as `'Europe/Paris'`. To leave out nights and weekends, use `createBusinessTimeScale`.
  *
  * @example
  * ```ts
@@ -76,12 +118,17 @@ export const logarithmicScale: Scale = {
  * const day = new AxisView({ domain: [Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 2)], scale: createTimeScale('utc') })
  * ```
  */
-export const createTimeScale = (timeZone: TimeZoneName = 'local'): Scale => ({
-  name: `time-${timeZone}`,
-  forward: identity,
-  inverse: identity,
-  ticks: (start, end, count) => timeTicks(start, end, count, timeZone),
-})
+export const createTimeScale = (timeZone: TimeZoneName = 'local'): Scale => {
+  // Refuses an unknown zone here, not in the middle of a frame
+  readClock(timeZone)
+
+  return {
+    name: `time-${timeZone}`,
+    forward: identity,
+    inverse: identity,
+    ticks: (start, end, count) => timeTicks(start, end, count, timeZone),
+  }
+}
 
 /** Room for a category's name next to the usual room for a number: they are read one by one. */
 const NAMES_PER_TICK = 2

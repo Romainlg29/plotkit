@@ -20,6 +20,8 @@ export interface SampleSeriesOptions {
   x?: NumberList
   /** Read in place, never copied. A `NaN` breaks the line. */
   y?: NumberList
+  /** A third number per sample, such as a temperature or a time, for a mark to colour or filter by. Read in place, never copied. */
+  values?: NumberList
   /** The x of the first sample when `x` is left out. Default: 0. */
   start?: number
   /** The x between two samples when `x` is left out. Default: 1. */
@@ -32,6 +34,14 @@ export interface SampleSeriesOptions {
 const HIGHEST_INDEX = 2 ** 30
 /** A static series' index is its place in the array: `index & -1` is `index`. */
 const NO_WRAP = -1
+
+const checkLengths = (y: NumberList, others: { readonly x: NumberList | undefined; readonly values: NumberList | undefined }): void => {
+  for (const [name, list] of Object.entries(others)) {
+    if (list !== undefined && list.length !== y.length) {
+      throw new Error(`SampleSeries: ${name} has ${list.length} values and y has ${y.length}: give one of each per sample.`)
+    }
+  }
+}
 
 const isAscending = (values: NumberList): boolean => {
   for (let i = 1; i < values.length; i++) {
@@ -67,22 +77,36 @@ export class SampleSeries {
   readonly capacity: number | null
   protected x: NumberList | null
   protected y: NumberList
+  /** Null until a sample comes with one. */
+  protected values: NumberList | null = null
   protected start: number
   protected readonly step: number
   protected readonly mask: number
   protected pyramid: EnvelopePyramid | null = null
   protected isPyramidStale = false
+  /** The extremes of the values: a stream's range is asked for at every change. */
+  protected valuePyramid: EnvelopePyramid | null = null
   /** The ranges last read, and of which version: an automatic axis asks at every change. */
-  protected readonly knownRanges = { xVersion: -1, x: null as Domain | null, yVersion: -1, y: null as Domain | null }
+  protected readonly knownRanges = {
+    xVersion: -1,
+    x: null as Domain | null,
+    yVersion: -1,
+    y: null as Domain | null,
+    valueVersion: -1,
+    value: null as Domain | null,
+  }
+
   protected readonly listeners = new Set<() => void>()
 
-  constructor({ x, y, start = 0, step = 1, capacity }: SampleSeriesOptions) {
+  constructor({ x, y, values, start = 0, step = 1, capacity }: SampleSeriesOptions) {
     this.start = start
     this.step = step
     if (!(step > 0)) throw new Error(`SampleSeries: step must be above 0, not ${step}.`)
 
     if (capacity !== undefined) {
-      if (x !== undefined || y !== undefined) throw new Error('SampleSeries: give either arrays (x, y) or a capacity to append to, not both.')
+      const hasArrays = x !== undefined || y !== undefined || values !== undefined
+
+      if (hasArrays) throw new Error('SampleSeries: give either arrays (x, y, values) or a capacity to append to, not both.')
 
       if (!(capacity >= 1) || capacity > HIGHEST_INDEX / 4) throw new Error(`SampleSeries: capacity must be from 1 to ${HIGHEST_INDEX / 4}, not ${capacity}.`)
 
@@ -98,9 +122,9 @@ export class SampleSeries {
 
     if (y === undefined) throw new Error('SampleSeries: give the samples as y (and x), or a capacity to append to.')
 
-    if (x !== undefined && x.length !== y.length) throw new Error(`SampleSeries: x has ${x.length} values and y has ${y.length}: give one of each per sample.`)
-
+    checkLengths(y, { x, values })
     this.capacity = null
+    this.values = values ?? null
     this.mask = NO_WRAP
     this.x = x ?? null
     this.y = y
@@ -120,6 +144,16 @@ export class SampleSeries {
     return this.y[index & this.mask]!
   }
 
+  /** Whether samples have a third number. */
+  get hasValues(): boolean {
+    return this.values !== null
+  }
+
+  /** The third number of a sample; NaN when it has none. */
+  getValue(index: number): number {
+    return this.values === null ? Number.NaN : this.values[index & this.mask]!
+  }
+
   /** Where a sample is stored: it stays there until a stream overwrites it with the one `capacity` later. */
   getSlot(index: number): number {
     return index & this.mask
@@ -132,15 +166,18 @@ export class SampleSeries {
     return () => this.listeners.delete(listener)
   }
 
-  /** Adds one sample. Only for a series made with a `capacity`. */
-  append(x: number, y: number): void {
-    this.write(x, y)
+  /** Adds one sample, and a third number to colour or filter it by. Only for a series made with a `capacity`. */
+  append(x: number, y: number, value = Number.NaN): void {
+    if (!Number.isNaN(value)) this.makeValues()
+
+    this.write(x, y, value)
     this.commit(1)
   }
 
   /** Adds several samples and tells the marks once. Only for a series made with a `capacity`. */
-  appendMany(x: NumberList, y: NumberList): void {
-    if (x.length !== y.length) throw new Error(`SampleSeries: x has ${x.length} values and y has ${y.length}: give one of each per sample.`)
+  appendMany(x: NumberList, y: NumberList, values?: NumberList): void {
+    checkLengths(y, { x, values })
+    if (values !== undefined) this.makeValues()
 
     // Of more than the series keeps, only the last ones, numbered as if the others had been there
     const from = Math.max(0, y.length - this.requireCapacity())
@@ -150,7 +187,7 @@ export class SampleSeries {
       this.firstIndex = this.endIndex
     }
 
-    for (let i = from; i < y.length; i++) this.write(x[i]!, y[i]!)
+    for (let i = from; i < y.length; i++) this.write(x[i]!, y[i]!, values === undefined ? Number.NaN : values[i]!)
 
     this.commit(y.length - from)
   }
@@ -162,6 +199,7 @@ export class SampleSeries {
     this.endIndex = 0
     this.sorted = true
     this.pyramid = null
+    this.valuePyramid = null
     this.rewrites++
     this.changed()
   }
@@ -170,6 +208,7 @@ export class SampleSeries {
   touch(): void {
     this.sorted = this.x === null || this.capacity !== null || isAscending(this.x)
     this.isPyramidStale = true
+    this.valuePyramid = null
     this.rewrites++
     this.changed()
   }
@@ -238,6 +277,25 @@ export class SampleSeries {
     return knownRanges.y
   }
 
+  /** The lowest and highest third number, or null when no sample has one. */
+  readValueRange(): Domain | null {
+    const { knownRanges, version, values } = this
+
+    if (values === null) return null
+
+    if (knownRanges.valueVersion !== version) {
+      if (this.valuePyramid === null) {
+        this.valuePyramid = new EnvelopePyramid(this.capacity ?? this.length)
+        this.valuePyramid.insert({ values, mask: this.mask, from: this.firstIndex, to: this.endIndex })
+      }
+
+      knownRanges.value = this.findRange(this.valuePyramid, values)
+      knownRanges.valueVersion = version
+    }
+
+    return knownRanges.value
+  }
+
   protected findXRange(): Domain | null {
     if (this.length === 0) return null
 
@@ -247,9 +305,15 @@ export class SampleSeries {
   }
 
   protected findYRange(): Domain | null {
-    const level = this.readPyramid()?.levels.at(-1)
+    return this.findRange(this.readPyramid(), this.y)
+  }
 
-    if (level === undefined) return this.scanRange(index => this.getY(index), this.firstIndex, this.endIndex)
+  /** The lowest and highest of `source`, from the widest buckets of its pyramid. */
+  protected findRange(pyramid: EnvelopePyramid | null, source: NumberList): Domain | null {
+    const { mask } = this
+    const level = pyramid?.levels.at(-1)
+
+    if (level === undefined) return this.scanRange(index => source[index & mask]!, this.firstIndex, this.endIndex)
 
     let lowest = Infinity
     let highest = -Infinity
@@ -264,13 +328,13 @@ export class SampleSeries {
       const high = level.highest[bucket & level.mask]!
 
       if (low >= this.firstIndex && high >= this.firstIndex && low >> level.shift === bucket) {
-        include(this.getY(low))
-        include(this.getY(high))
+        include(source[low & mask]!)
+        include(source[high & mask]!)
       } else {
         // The oldest bucket of a stream, whose extreme is already forgotten or overwritten
         const from = Math.max(this.firstIndex, bucket << level.shift)
 
-        for (let index = from; index < Math.min(this.endIndex, (bucket + 1) << level.shift); index++) include(this.getY(index))
+        for (let index = from; index < Math.min(this.endIndex, (bucket + 1) << level.shift); index++) include(source[index & mask]!)
       }
     }
 
@@ -298,7 +362,12 @@ export class SampleSeries {
     return this.capacity
   }
 
-  protected write(x: number, y: number): void {
+  /** Samples there before the first value have none. */
+  protected makeValues(): void {
+    this.values ??= new Float64Array(this.requireCapacity()).fill(Number.NaN)
+  }
+
+  protected write(x: number, y: number, value: number): void {
     const capacity = this.requireCapacity()
 
     if (this.endIndex >= HIGHEST_INDEX) this.lowerIndices(capacity)
@@ -315,6 +384,8 @@ export class SampleSeries {
 
     xs[index & this.mask] = x
     ys[index & this.mask] = y
+    if (this.values !== null) (this.values as Float64Array)[index & this.mask] = value
+
     this.endIndex = index + 1
     if (this.length > capacity) this.firstIndex = this.endIndex - capacity
   }
@@ -323,6 +394,10 @@ export class SampleSeries {
   protected commit(count: number): void {
     if (!this.sorted) this.pyramid = null
     else if (this.pyramid !== null && !this.isPyramidStale) this.insertSamples(this.pyramid, this.endIndex - count)
+
+    if (this.valuePyramid !== null && this.values !== null) {
+      this.valuePyramid.insert({ values: this.values, mask: this.mask, from: this.endIndex - count, to: this.endIndex })
+    }
 
     this.changed()
   }
@@ -338,6 +413,7 @@ export class SampleSeries {
     this.firstIndex -= offset
     this.endIndex -= offset
     this.pyramid?.shiftIndices(offset)
+    this.valuePyramid?.shiftIndices(offset)
     this.rewrites++
   }
 

@@ -2,8 +2,8 @@
  * Times what a frame costs the CPU, on the built packages: run `pnpm build` first. No GPU takes part, so these are not frame
  * rates. `--json` prints the numbers alone.
  */
-import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
-import { Axes3DMark, AxisMark, GridMark, LineMark, Plot, Plot3D, Scatter3DMark, ScatterMark, SurfaceMark } from '../packages/three/dist/index.js'
+import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow, viridis } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
+import { Axes3DMark, AxisMark, DensityMark, GridMark, LineMark, Plot, Plot3D, Scatter3DMark, ScatterMark, SurfaceMark } from '../packages/three/dist/index.js'
 
 const FRAMES = 200
 const PIXELS = 1600
@@ -84,6 +84,32 @@ measure('A scatter of 1,000,000 points: pan and zoom', i => {
   points.prepare()
 })
 
+const coloured = new ScatterMark({ data: { x: createValues(1_000_000), y: createValues(1_000_000), values: createValues(1_000_000) }, ramp: viridis })
+const filtered = new Plot({ x: [-1, 2], y: [-1, 2], ink: '#000000' }).add(coloured)
+
+filtered.setSize(800, 400, 2)
+measure('A scatter of 1,000,000 points coloured by a number: filter', i => {
+  coloured.setOptions({ filterRange: [0, i / FRAMES] })
+  filtered.prepare()
+})
+
+const measureDensity = (name, step) => {
+  const density = new Plot({ x: [-1, 2], y: [-1, 2], ink: '#000000' }).add(
+    new DensityMark({ data: { x: createValues(1_000_000), y: createValues(1_000_000).map((value, i) => value * Math.cos(i)) } }),
+  )
+
+  density.setSize(800, 400, 2)
+  density.prepare()
+  density.x.zoomBy(2)
+  measure(`The density of 1,000,000 points: ${name}`, i => {
+    step(density, i)
+    density.prepare()
+  })
+}
+
+measureDensity('pan', ({ x }, i) => x.panBy(i % 80 < 40 ? 0.02 : -0.02))
+measureDensity('zoom', ({ x }, i) => x.zoomBy(i % 40 < 20 ? 1.05 : 1 / 1.05))
+
 const createSpace = mark => {
   const space = new Plot3D({ ink: '#000000' }).add(new Axes3DMark({ x: 'x', y: 'y', z: 'z' }), mark)
 
@@ -149,6 +175,7 @@ const measureLive = (name, MarkClass, shown) => {
 for (const [name, MarkClass] of [
   ['line', LineMark],
   ['scatter', ScatterMark],
+  ['density', DensityMark],
 ]) {
   for (const shown of [1_000_000, 1000]) measureLive(name, MarkClass, shown)
 }

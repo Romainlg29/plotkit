@@ -38,6 +38,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('streamgraph', 'Streamgraph', 'Layers around the middle.'),
       entry('sparklines', 'Sparklines', 'Small charts in the rows of a table.'),
       entry('time', 'Dates', 'Rows from an API on a time axis.'),
+      entry('through-zero', 'Through zero', 'A logarithmic axis for gains and losses.'),
       entry('second-axis', 'Two axes', 'Bars and a line, each with its own scale.'),
     ],
   },
@@ -56,6 +57,8 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Points and statistics',
     entries: [
       entry('scatter', 'Scatter', 'A hundred thousand points in two draws.'),
+      entry('density', 'Density', 'Two million points, as how many there are in each place.', { isHeavy: true }),
+      entry('filter', 'Filter', 'Half a million points coloured and filtered by a number, on the GPU.', { isHeavy: true }),
       entry('bubbles', 'Bubbles', 'A size and a colour for each point.'),
       entry('error-bars', 'Error bars', 'How far each value may be off.'),
       entry('histogram', 'Histogram', 'Twenty thousand values counted in ranges.'),
@@ -97,6 +100,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('heatmap', 'Heatmap and contours', 'A grid as colours, with lines of equal height.'),
       entry('spectrogram', 'Spectrogram', 'A new row 30 times a second.'),
       entry('candlesticks', 'Candlesticks', 'Prices over volume, moving together.'),
+      entry('business-time', 'Without weekends', 'Daily prices on an axis that skips weekends and holidays.'),
     ],
   },
   {

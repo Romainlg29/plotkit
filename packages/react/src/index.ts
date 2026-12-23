@@ -30,6 +30,7 @@ export {
   Candlesticks,
   Contours,
   Crosshair,
+  Density,
   ErrorBars,
   Funnel,
   Gauge,

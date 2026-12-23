@@ -53,6 +53,15 @@ made from the one below. A scatter has the same ring on the GPU, so it uploads t
 symbols therefore paint in slot order, and the newest can lie under older ones after the ring starts over. A stream seen through a
 narrow view would need new origins every few frames, so there the scatter writes only the samples around the view.
 
+**A number per point.** A scatter can colour and filter its points by a third number. The GPU holds that number, not the colour, so another
+ramp, range or filter writes four numbers on the mesh. Ramps are rows of one texture for the page, so marks of different ramps share a
+pipeline.
+
+**Too many points.** A density mark counts samples in cells of about two pixels, on the CPU: both backends draw the same, the highest count is
+known at once, and a tooltip can read a cell. The grid is two views wide and its cells stand still in the data, so a pan and most of a zoom
+only move a texture. It counts again when the view leaves the grid or cells are 1.4 times too large or small, which takes about 15 ms for a million samples in no order. A stream remembers the
+cell of each sample, and takes it away when it is forgotten.
+
 **Precision.** A date in milliseconds does not fit in 32 bits. Points are written as offsets from an origin near the view, and
 again once the view is far from it.
 
@@ -140,6 +149,9 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | Turn a surface of 1,000,000 values, with its axes | 0.15 ms |
 | A live scatter in space of 1,000,000 points, 20,000 more each frame | 0.45 ms |
 | Find which of 1,000,000 points in space the pointer is on | 7 ms |
+| Filter a scatter of 1,000,000 points by a number | about 8 µs |
+| Pan or zoom the density of 1,000,000 points, without counting again | about 8 µs |
+| A live density of 1,000,000 points, 20,000 more each frame | 1.9 ms |
 | First draw of 1,000,000 samples (once) | about 10 ms |
 | First draw of 10,000,000 samples (once) | about 100 ms |
 
