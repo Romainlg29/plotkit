@@ -4,7 +4,7 @@ description: >
   Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, stacked, pie,
   candlestick, box plot, violin, waterfall, histogram, heatmap, contour, polar, gauge, treemap, sunburst, Sankey, network,
   org chart, funnel or map charts, zoom and pan bound to keys, several plots on one
-  canvas, crosshairs, tooltips and HTML at a value, an overview slider (range selector, minimap, brush), dragging a handle, a chart inside a 3D scene, or a page with many fast charts.
+  canvas, crosshairs, tooltips and HTML at a value, dragging a handle, an overview slider (range selector, minimap, brush), saving a chart as an image, a chart inside a 3D scene, or a page with many fast charts.
 metadata:
   purpose: 'Documents @plotkit/three: Chart, Plot, PlotCanvas, the marks, interactions, pointer events and drawing in a scene.'
   type: framework
@@ -346,6 +346,21 @@ export const stop = chart.canvas.onFrame((seconds, deltaSeconds) => {
 
 What it changes is drawn in the same frame. It is not called, and its clock stands still, while the canvas is off screen or the tab
 hidden. A frame counts for at most 0.1 seconds. `onFrame(callback, { fps: 30 })` calls it less often. Call `stop()` to end it.
+
+### Save it as an image
+
+```ts
+import type { Chart } from '@plotkit/three'
+
+declare const chart: Chart
+// As on the page, or laid out at a size of its own: more room gets more ticks, and text keeps its size
+export const asShown = chart.canvas.toBlob()
+export const forAPost = chart.canvas.toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' })
+export const forPrint = chart.canvas.toBlob({ pixelRatio: 4, background: 'white' })
+```
+
+The background is transparent without one. `type: 'image/jpeg'` and `quality` make a JPEG. HTML over the canvas, such as a tooltip, is
+not in the picture: use a `LabelMark` for text that should be. Call it after the first frame, on a canvas on the page.
 
 ### In a scene of your own
 

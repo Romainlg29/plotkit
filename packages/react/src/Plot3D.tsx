@@ -1,4 +1,4 @@
-import { Plot3D as Plot3DInstance, type Plot3DOptions } from '@plotkit/three'
+import { type PlotCanvas as PlotCanvasInstance, Plot3D as Plot3DInstance, type Plot3DOptions } from '@plotkit/three'
 import type { ReactNode, Ref } from 'react'
 
 import { PlotContext } from './contexts.js'
@@ -42,7 +42,10 @@ export const Plot3D = ({ children, ref, onPointerDown, onPointerMove, onPointerU
 }
 
 /** The props of `<Chart3D>`: those of its plot and of its canvas. `ref` is the `Plot3D` of `@plotkit/three`. */
-export interface Chart3DProps extends Omit<Plot3DProps, 'region'>, Omit<PlotCanvasProps, 'children' | 'ref'> {}
+export interface Chart3DProps extends Omit<Plot3DProps, 'region'>, Omit<PlotCanvasProps, 'children' | 'ref'> {
+  /** The canvas, for `toBlob`: `ref` is the plot. */
+  canvasRef?: Ref<PlotCanvasInstance>
+}
 
 /**
  * A canvas with one 3D plot: the short way to a chart in space. Its axes fit what the marks draw, unless you give `x`, `y` or `z`.
@@ -60,8 +63,8 @@ export interface Chart3DProps extends Omit<Plot3DProps, 'region'>, Omit<PlotCanv
  * )
  * ```
  */
-export const Chart3D = ({ className, style, label, backend, maximumPixelRatio, ...plot }: Chart3DProps): ReactNode => (
-  <PlotCanvas className={className} style={style} label={label} backend={backend} maximumPixelRatio={maximumPixelRatio}>
+export const Chart3D = ({ className, style, label, backend, maximumPixelRatio, canvasRef, ...plot }: Chart3DProps): ReactNode => (
+  <PlotCanvas className={className} style={style} label={label} backend={backend} maximumPixelRatio={maximumPixelRatio} ref={canvasRef}>
     <Plot3D {...plot} />
   </PlotCanvas>
 )

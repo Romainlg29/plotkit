@@ -35,6 +35,19 @@ export class PlotRenderer {
     else this.renderAndCopy(scene, camera, surface)
   }
 
+  /** Draws one picture over what a 2D canvas holds, and keeps nothing for it. */
+  renderOnce(scene: Scene, camera: OrthographicCamera, picture: HTMLCanvasElement): void {
+    const { width, height } = picture
+    const { width: usualWidth, height: usualHeight } = this.renderer.domElement
+    const canvas = document.createElement('canvas')
+
+    this.render(scene, camera, { canvas, width, height })
+    // At once: the browser clears a WebGPU canvas after this task
+    picture.getContext('2d')?.drawImage(canvas, 0, 0)
+    if (this.backend === 'webgpu') this.release(canvas)
+    else if (usualWidth < width || usualHeight < height) this.ownTarget.setSize(Math.max(1, usualWidth), Math.max(1, usualHeight), false)
+  }
+
   /** Frees what belongs to one canvas. */
   release(canvas: HTMLCanvasElement): void {
     const target = this.targets.get(canvas)

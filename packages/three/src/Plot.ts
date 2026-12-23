@@ -8,10 +8,11 @@ import {
   InteractionArea,
   type InteractionAxes,
 } from '@plotkit/core'
-import { type EventListener, type Intersection, LinearSRGBColorSpace, Matrix4, Object3D, Plane, Ray, type Raycaster, Vector3 } from 'three'
+import { type EventListener, type Intersection, LinearSRGBColorSpace, Object3D, type Raycaster } from 'three'
 import type { Renderer } from 'three/webgpu'
 
 import { fitViews, releaseViews } from './fitViews.js'
+import { hitRectangle } from './hitRectangle.js'
 import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
 import type { Mark, MarkHost, PlotPlace } from './marks/Mark.js'
@@ -223,6 +224,16 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     this.resetMargin()
     this.watchViews()
     this.invalidate()
+  }
+
+  /** Remembers the margins, which only grow while the reader pans: after a picture at another size, the plot stands as before. @internal */
+  keepLayout(): () => void {
+    const margin = { ...this.automaticMargin }
+
+    return () => {
+      Object.assign(this.automaticMargin, margin)
+      this.invalidate()
+    }
   }
 
   /** What the page around the plot looks like. A `PlotCanvas` passes on its container's style. */
@@ -464,16 +475,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
   /** Hits the plot's rectangle, so that a scene can point at it: `intersection.uv` times its size is a place on it. */
   override raycast(raycaster: Raycaster, intersects: Intersection[]): void {
-    const { width, height } = this.size
-    const ray = new Ray().copy(raycaster.ray).applyMatrix4(new Matrix4().copy(this.matrixWorld).invert())
-    const point = ray.intersectPlane(new Plane(new Vector3(0, 0, 1), 0), new Vector3())
-
-    if (point === null || point.x < 0 || point.x > width || point.y < 0 || point.y > height) return
-
-    point.applyMatrix4(this.matrixWorld)
-    const distance = raycaster.ray.origin.distanceTo(point)
-
-    if (distance >= raycaster.near && distance <= raycaster.far) intersects.push({ distance, point, object: this })
+    hitRectangle(this, this.size, raycaster, intersects)
   }
 
   /** Lets go of shared views, and disposes every mark and overlay. */
