@@ -4,7 +4,7 @@ description: >
   Use when drawing charts with three.js and no framework, on WebGPU or WebGL2: line, area, scatter, bar, stacked, pie,
   candlestick, box plot, violin, waterfall, histogram, heatmap, contour, polar, gauge, treemap, sunburst, Sankey, network,
   org chart, funnel or map charts, zoom and pan bound to keys, several plots on one
-  canvas, crosshairs and tooltips, dragging a handle, a chart inside a 3D scene, or a page with many fast charts.
+  canvas, crosshairs, tooltips and HTML at a value, dragging a handle, a chart inside a 3D scene, or a page with many fast charts.
 metadata:
   purpose: 'Documents @plotkit/three: Chart, Plot, PlotCanvas, the marks, interactions, pointer events and drawing in a scene.'
   type: framework
@@ -22,6 +22,8 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/marks/TreemapMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/SankeyMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks/ShapeMark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/overlays/Tooltip.ts'
+  - 'Romainlg29/plotkit:packages/three/src/overlays/Anchor.ts'
   - 'Romainlg29/plotkit:packages/core/src/interactions/defaults.ts'
   - 'Romainlg29/plotkit:apps/playground/src/scenes/charts.ts'
 requires:
@@ -140,6 +142,23 @@ export const counts = new Plot().add(new BarMark({ data: histogram, barWidth: hi
 
 In a polar plot a bar is a piece of a ring: the same options draw a wind rose.
 
+### Points coloured or filtered by a number
+
+```ts
+import { viridis } from '@plotkit/core'
+import { Plot, ScatterMark } from '@plotkit/three'
+
+declare const [x, y, temperatures]: Float32Array[]
+export const points = new ScatterMark({ data: { x: x!, y: y!, values: temperatures! }, radius: 2, ramp: viridis, valueRange: [-10, 40] })
+export const plot = new Plot().add(points)
+
+// For a slider: a few numbers go to the GPU, however many points there are
+export const showBetween = (low: number, high: number): void => points.setOptions({ filterRange: [low, high] })
+```
+
+Without a `ramp`, `filterRange` alone filters points of one `fill`. Points left out are not hit either. Prefer this to `fills`, which are
+sent whole at each change.
+
 ### Trees, flows and maps
 
 ```ts
@@ -188,6 +207,33 @@ plot.addEventListener('plotclick', ({ hit }) => {
 })
 ```
 
+### Tooltips, and HTML at a value
+
+```ts
+import type { SampleSeries } from '@plotkit/core'
+import { Anchor, type Chart, Tooltip } from '@plotkit/three'
+
+declare const [chart, series, button]: [Chart, SampleSeries, HTMLButtonElement]
+chart.add(
+  // Follows the pointer. It has no style of its own: give it a class
+  new Tooltip({
+    className: 'tooltip',
+    content: ({ x }) => {
+      const index = series.findNearest(x)
+
+      return index === null ? null : `${series.getY(index).toFixed(1)} kW`
+    },
+  }),
+  // Stays at a value while the view moves, and hides outside the area
+  new Anchor({ x: 4, y: 9, content: button }),
+)
+```
+
+`content` gets `{ x, y, z, hit }` and returns a text, an element, or null to hide the tooltip. Text is never read as markup: build
+an element for more than one style. `hit` is what `plot.hit` is, for the row of a point or a slice. Without `content`, fill
+`tooltip.element` yourself. Both work in a `Plot3D`, and need a `PlotCanvas`: in a scene of your own they do not show. For
+other HTML that follows a plot, extend `Overlay`.
+
 ### Several plots on one canvas
 
 ```ts
@@ -220,7 +266,7 @@ plot.add(new GridMark(), new LineMark({ data, closed: true }), new PolarAxisMark
 
 `projection: 'polar'` takes the defaults. Names around the circle, `x: ['Speed', 'Range', 'Price']`, make a radar chart.
 
-### A readout, and a handle to drag
+### A readout elsewhere, and a handle to drag
 
 ```ts
 import { Plot, RuleMark } from '@plotkit/three'

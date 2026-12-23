@@ -8,11 +8,11 @@ import {
   OrbitView,
   type OrbitViewOptions,
 } from '@plotkit/core'
-import type { Object3D } from 'three'
 
 import { isMark3D, type Mark3D, type MarkHit } from './marks3d/Mark3D.js'
-import { Plot, type PlotAxis, type PlotHit, type PlotOptions, type PlotPoint, resolveView } from './Plot.js'
+import { Plot, type PlotHit, type PlotOptions, type PlotPart, type PlotPoint } from './Plot.js'
 import type { PlotFrame3D } from './PlotFrame.js'
+import { type PlotAxis, resolveView } from './plotViews.js'
 import { SpaceProjection } from './SpaceProjection.js'
 
 /** The options of a `Plot3D`. */
@@ -170,7 +170,7 @@ export class Plot3D extends Plot {
   }
 
   /** Adds marks made for space, and interactions, which then replace the default ones. */
-  override add(...objects: (Object3D | Interaction)[]): this {
+  override add(...objects: PlotPart[]): this {
     for (const object of objects) {
       if ((object as { isPlotMark?: boolean }).isPlotMark === true && !isMark3D(object)) {
         throw new Error('Plot3D: this mark draws on a flat plot. Use one made for space, such as Line3DMark for LineMark, or put it in a Plot.')

@@ -1,6 +1,7 @@
-import { SeriesWindow, toSampleSeries, type AxisView, type NumberList, type SampleData, type SampleSeries } from '@plotkit/core'
+import { SeriesWindow, toSampleSeries, type AxisView, type ColorRamp, type Domain, type NumberList, type SampleData, type SampleSeries } from '@plotkit/core'
 
 import { readPointMaterial } from '../materials/pointMaterial.js'
+import { readRampRow } from '../materials/rampAtlas.js'
 import { applyFrame } from '../nodes/applyFrame.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
@@ -8,6 +9,7 @@ import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readDevicePixels } from './frameSize.js'
 import { Mark, type MarkExtent, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { type SampleColors, writeColors } from './pointColors.js'
+import { SampleValues } from './SampleValues.js'
 
 /** The shape drawn at each sample. */
 export type ScatterSymbol = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'dash'
@@ -26,6 +28,14 @@ export interface ScatterMarkOptions extends ViewedMarkOptions {
   fill?: string
   /** A colour per sample, in place of `fill`. */
   fills?: SampleColors
+  /** Colours each sample by its value, from the first colour at the lowest to the last at the highest. `fills` go before it. */
+  ramp?: ColorRamp
+  /** The numbers `ramp` and `filterRange` read, in the order of the data. Default: the `values` of the data, which a stream appends to. */
+  values?: NumberList
+  /** The values of the ramp's first and last colours. Default: the lowest and highest. Set it for a stream, whose colours then stay. */
+  valueRange?: Domain
+  /** Shows only the samples whose value is from one number to another. Moving it costs nothing, whatever the size of the data. */
+  filterRange?: Domain
   /** Default: 1. */
   opacity?: number
   /** The outline's colour. Default: no outline. */
@@ -38,7 +48,7 @@ const SYMBOLS = { circle: 0, square: 1, diamond: 2, triangle: 3, cross: 4, dash:
 
 /**
  * A symbol at each sample. Panning and zooming move them on the GPU, and a stream sends it only the samples appended, so a
- * million stay smooth.
+ * million stay smooth. It can colour them by a third number, or show some of them, which the GPU does too.
  *
  * @example
  * ```ts
@@ -53,10 +63,12 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     { name: 'center', kind: 'vec2' },
     { name: 'size', kind: 'float' },
     { name: 'color', kind: 'color' },
+    { name: 'value', kind: 'float' },
   ])
 
   protected readonly mesh = new PlotMesh(this.buffers.geometry, readPointMaterial())
   protected readonly window = new SeriesWindow()
+  protected readonly values = new SampleValues()
   protected xView: AxisView | null = null
   protected writtenSizes: NumberList | undefined
   protected writtenFills: SampleColors | undefined
@@ -79,7 +91,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { options, mesh, window } = this
+    const { options, mesh, window, isRamped } = this
     const { x = frame.x, y = frame.y, radius = 3, symbol = 'circle', fills, fill = frame.ink, opacity = 1, stroke } = options
     const isRewritten = window.update({
       series: this.series,
@@ -87,30 +99,34 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
       y,
       pixels: readDevicePixels(frame),
       keepsPlaces: true,
-      keepsAll: options.sizes !== undefined || fills !== undefined,
+      keepsAll: options.sizes !== undefined || fills !== undefined || options.values !== undefined,
     })
 
     this.writeChanges(isRewritten, frame.readColor)
+    this.writeValues(isRewritten)
     this.xView = x
     mesh.visible = window.count > 0
 
-    const [red, green, blue, alpha] = fills === undefined ? frame.readColor(fill) : WHITE
+    const [red, green, blue, alpha] = fills === undefined && !isRamped ? frame.readColor(fill) : WHITE
 
     applyFrame(mesh, frame, { x, y, originX: window.originX, originY: window.originY })
     mesh.paint.set(red, green, blue, alpha * opacity)
-    mesh.style.set(radius, SYMBOLS[symbol], stroke === undefined ? 0 : (options.strokeWidth ?? 1), 0)
+    mesh.style.set(radius, SYMBOLS[symbol], stroke === undefined ? 0 : (options.strokeWidth ?? 1), isRamped ? readRampRow(options.ramp!) : -1)
     if (stroke !== undefined) mesh.detail.set(...frame.readColor(stroke))
   }
 
   /** The number of the sample drawn closest to a point of the plot in pixels, within `reach` of it; null when there is none. */
   findAt(xPixels: number, yPixels: number, reach = 12): number | null {
-    const { mesh, window } = this
+    const { mesh, window, values } = this
+    const { filterRange } = this.options
     const { projection, polar } = mesh
     const [from, to] = this.findColumn(xPixels, reach)
     let closest: number | null = null
     let shortest = reach * reach
 
     for (let index = from; index < to; index++) {
+      if (filterRange !== undefined && !values.isWithin(index, filterRange)) continue
+
       const place = window.getPlace(index)
       let x = window.points[place * 2]! * projection.x + projection.y
       let y = window.points[place * 2 + 1]! * projection.z + projection.w
@@ -157,6 +173,45 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     return [Math.max(start, series.findIndexAt(Math.min(...edges)) - 1), Math.min(end, series.findIndexAt(Math.max(...edges)) + 1)]
   }
 
+  /** Sends the values that the samples are coloured or filtered by: those of the samples just written, or all of them. */
+  protected writeValues(isRewritten: boolean): void {
+    const { series, window, buffers, values, mesh, options } = this
+
+    if (options.filterRange !== undefined || this.isRamped) {
+      const isOther = values.follow(series, options.values, buffers.floats('value'))
+
+      if (isOther || isRewritten) {
+        const [first, end] = window.drawnRange
+        // A list of values moves on as a stream forgets the oldest
+        const from = isOther || options.values !== undefined ? first : Math.max(first, window.writtenFrom)
+        const samples = { from, to: end, places: window }
+        const isWhole = end - from >= window.count
+
+        if (isWhole) values.chooseOrigin(samples)
+
+        values.write(samples)
+        if (isWhole) buffers.commit(window.count, VALUE_FIELD)
+        else this.commitPlaces(from, end, VALUE_FIELD)
+      }
+    }
+
+    values.applyTo(mesh.valueRange, options)
+  }
+
+  protected get isRamped(): boolean {
+    return this.options.ramp !== undefined && this.options.fills === undefined
+  }
+
+  /** Has the samples `from` to `to` sent, in one part, or two when a stream's room starts over between them. */
+  protected commitPlaces(from: number, to: number, fields: readonly string[]): void {
+    const { series, window, buffers } = this
+    const first = window.getPlace(from)
+    const untilEnd = Math.min(to - from, (series.capacity ?? window.count) - first)
+
+    buffers.commitPart(window.count, first, untilEnd, fields)
+    buffers.commitPart(window.count, 0, to - from - untilEnd, fields)
+  }
+
   protected writeChanges(isRewritten: boolean, readColor: ColorReader): void {
     const { sizes, fills } = this.options
     const isRestyled = sizes !== this.writtenSizes || fills !== this.writtenFills || (fills !== undefined && readColor !== this.writtenReader)
@@ -185,8 +240,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
 
     this.writePart(first, untilEnd)
     this.writePart(0, written - untilEnd)
-    buffers.commitPart(count, first, untilEnd, PLACE_FIELDS)
-    buffers.commitPart(count, 0, written - untilEnd, PLACE_FIELDS)
+    this.commitPlaces(writtenFrom, writtenTo, PLACE_FIELDS)
   }
 
   /** Makes room for what a stream will hold. Returns whether what was written is lost. */
@@ -246,5 +300,6 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
 
 const WHITE = [1, 1, 1, 1] as const
 const PLACE_FIELDS = ['center', 'size'] as const
+const VALUE_FIELD = ['value'] as const
 /** A size below 0 draws nothing. */
 const NO_SIZE = -1

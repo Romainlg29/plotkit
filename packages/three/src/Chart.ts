@@ -1,7 +1,4 @@
-import type { Interaction } from '@plotkit/core'
-import type { Object3D } from 'three'
-
-import { Plot, type PlotOptions } from './Plot.js'
+import { Plot, type PlotOptions, type PlotPart } from './Plot.js'
 import { PlotCanvas, type PlotCanvasOptions } from './PlotCanvas.js'
 
 const dropUndefined = (options: { [Name in keyof PlotCanvasOptions]: PlotCanvasOptions[Name] | undefined }): PlotCanvasOptions =>
@@ -22,15 +19,15 @@ export abstract class SinglePlotChart<PlotType extends Plot, Options extends Plo
     this.canvas.add(plot)
   }
 
-  /** Adds marks, which paint in this order, and interactions. */
-  add(...parts: (Object3D | Interaction)[]): this {
+  /** Adds marks, which paint in this order, interactions, and HTML that follows the plot. */
+  add(...parts: PlotPart[]): this {
     this.plot.add(...parts)
 
     return this
   }
 
-  /** Takes marks and interactions off, without disposing them. */
-  remove(...parts: (Object3D | Interaction)[]): this {
+  /** Takes parts off, without disposing them. */
+  remove(...parts: PlotPart[]): this {
     this.plot.remove(...parts)
 
     return this

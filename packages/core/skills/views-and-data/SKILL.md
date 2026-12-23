@@ -65,6 +65,12 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 | `summarizeBox(values)` | Quartiles, whiskers and outliers; a box plot mark calls it by itself |
 | `createSlices(values)` | Where each slice of a pie starts and ends, for its label |
 
+### A third number per sample
+
+`values` holds one more number for each sample, for a scatter to colour (`ramp`) or filter (`filterRange`) by:
+`new SampleSeries({ x, y, values })`, or `{ x, y, values }` as the `data` of a mark. A stream takes it as it comes:
+`append(x, y, value)` and `appendMany(x, y, values)`.
+
 ### Live data
 
 Give a `capacity` and append: the oldest samples make room for the newest, and every mark that draws the series updates in the
@@ -94,7 +100,8 @@ millisecond of the CPU per frame:
 
 - A line or an area draws a few points per pixel, however many samples it keeps.
 - A scatter draws every sample, and sends the GPU only those appended. The GPU then sets the limit: past a few hundred
-  thousand, use a `radius` of 1 or less, or a line. `sizes` and `fills` are sent whole on every append, so leave them out.
+  thousand, use a `radius` of 1 or less, or a line. `sizes` and `fills` are sent whole on every append, so leave them out: to
+  colour a stream, append `values` and give the scatter a `ramp` with a `valueRange`.
 - For a whole array replaced each frame, write to it in place and call `touch()`: about 7 ms for a million samples.
 
 Keep x ascending. A series that goes back in x still draws, but every sample of it, whatever the zoom.

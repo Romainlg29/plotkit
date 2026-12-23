@@ -1,14 +1,18 @@
 import { SampleSeries, type NumberList } from './SampleSeries.js'
 
-/** Data for a mark: a series, `x` and `y` arrays, y values alone (x is their index), or `[x, y]` pairs. */
-export type SampleData = SampleSeries | { readonly x: NumberList; readonly y: NumberList } | NumberList | readonly (readonly [x: number, y: number])[]
+/** Data for a mark: a series, `x` and `y` arrays (and `values`, a third number to colour or filter by), y values alone (x is their index), or `[x, y]` pairs. */
+export type SampleData =
+  | SampleSeries
+  | { readonly x: NumberList; readonly y: NumberList; readonly values?: NumberList }
+  | NumberList
+  | readonly (readonly [x: number, y: number])[]
 
 const converted = new WeakMap<object, SampleSeries>()
 
 const isPairs = (data: ArrayLike<unknown>): data is readonly (readonly [number, number])[] => data.length > 0 && typeof data[0] !== 'number'
 
 const convert = (data: Exclude<SampleData, SampleSeries>): SampleSeries => {
-  if (!('length' in data)) return new SampleSeries({ x: data.x, y: data.y })
+  if (!('length' in data)) return new SampleSeries(data.values === undefined ? { x: data.x, y: data.y } : { x: data.x, y: data.y, values: data.values })
 
   if (!isPairs(data)) return new SampleSeries({ y: data as NumberList })
 

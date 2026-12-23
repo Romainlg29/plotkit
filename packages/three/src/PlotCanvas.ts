@@ -117,6 +117,7 @@ export class PlotCanvas {
     }
     this.applyTheme()
     this.resize()
+    this.updateStage()
     this.connect()
   }
 
@@ -132,6 +133,7 @@ export class PlotCanvas {
     this.releaseGpu()
     this.element.remove()
     this.container = null
+    this.updateStage()
   }
 
   /** Adds plots. Give each a `region` to lay several out on one canvas. */
@@ -145,6 +147,7 @@ export class PlotCanvas {
     }
 
     this.applyTheme()
+    this.updateStage()
     if (this.rendererKind !== null && this.rendererKind !== this.wantedKind) {
       this.releaseGpu()
       this.connect()
@@ -162,6 +165,7 @@ export class PlotCanvas {
       if (!this.plots.delete(plot)) continue
 
       this.pointer?.forget(plot)
+      plot.setStage(null)
       this.scene.remove(plot)
     }
 
@@ -235,6 +239,14 @@ export class PlotCanvas {
     for (const plot of this.plots.keys()) plot.prepare(renderer.renderer)
 
     renderer.render(this.scene, this.camera, { canvas: this.element, width: Math.round(width * pixelRatio), height: Math.round(height * pixelRatio) })
+  }
+
+  /** Tells the plots where the HTML over them goes. */
+  protected updateStage(): void {
+    const { container } = this
+    const stage = container === null ? null : { container, readBox: (plot: Plot) => this.readBox(plot) }
+
+    for (const plot of this.plots.keys()) plot.setStage(stage)
   }
 
   /** A 3D plot needs more of its renderer; flat ones are drawn by either. */

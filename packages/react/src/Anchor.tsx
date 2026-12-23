@@ -1,61 +1,42 @@
-import { type CSSProperties, type ReactNode, useLayoutEffect, useMemo, useRef } from 'react'
+import { Anchor as AnchorInstance, type AnchorOptions, Tooltip as TooltipInstance, type Overlay } from '@plotkit/three'
+import { type CSSProperties, type ReactNode, type Ref, type RefObject, useImperativeHandle, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { usePlot, usePlotCanvas } from './contexts.js'
+import { useInstance } from './useInstance.js'
+import { useOptions } from './useOptions.js'
 
 const BASE: CSSProperties = { position: 'absolute', left: 0, top: 0, visibility: 'hidden', willChange: 'transform' }
 
-/** Moves an element with the plot, without rendering: `place` gives its point in pixels of the plot, or null to hide it. */
-const usePlacement = (place: () => readonly [x: number, y: number] | null, shift: (x: number, width: number) => string) => {
-  const canvas = usePlotCanvas()
+/** Gives an overlay the element React made for it, and keeps it on the plot around the component. */
+const useOverlay = <Instance extends Overlay>(overlay: Instance, ref: Ref<Instance> | undefined): RefObject<HTMLDivElement | null> => {
   const plot = usePlot()
   const element = useRef<HTMLDivElement>(null)
-  const latest = useRef({ place, shift })
 
+  // It stands on a page: this says so in a scene
+  usePlotCanvas()
+  useImperativeHandle(ref, () => overlay, [overlay])
   useLayoutEffect(() => {
-    latest.current = { place, shift }
-  })
-  useLayoutEffect(() => {
-    const move = (): void => {
-      const point = latest.current.place()
-      const target = element.current
+    if (element.current === null) return
 
-      if (target === null) return
-
-      target.style.visibility = point === null ? 'hidden' : 'visible'
-      if (point === null) return
-
-      const { left, top } = canvas.readBox(plot)
-
-      target.style.transform = `translate(${left + point[0]}px, ${top + point[1]}px) ${latest.current.shift(point[0], plot.layout.width)}`
-    }
-
-    plot.addEventListener('plotprepare', move)
-    const stop = plot.cursor.subscribe(move)
-
-    move()
+    overlay.setOptions({ element: element.current })
+    plot.add(overlay)
 
     return () => {
-      plot.removeEventListener('plotprepare', move)
-      stop()
+      plot.remove(overlay)
     }
-  })
+  }, [plot, overlay])
 
   return element
 }
 
 /** The props of `<Anchor>`. */
-export interface AnchorProps {
-  /** The value of each view it stands at. */
-  x: number
-  y: number
-  /** Its height, in a 3D plot. Default: the floor. */
-  z?: number
+export interface AnchorProps extends Pick<AnchorOptions, 'x' | 'y' | 'z'> {
   children?: ReactNode
   className?: string
   style?: CSSProperties
+  /** The `Anchor` of `@plotkit/three`. */
+  ref?: Ref<AnchorInstance>
 }
-
-const centerOnPoint = (): string => 'translate(-50%, -50%)'
 
 /**
  * HTML at a value of the plot, such as a button or a rich label. It follows pan and zoom without rendering again, and hides
@@ -73,10 +54,12 @@ const centerOnPoint = (): string => 'translate(-50%, -50%)'
  * )
  * ```
  */
-export const Anchor = ({ x, y, z, children, className, style }: AnchorProps): ReactNode => {
-  const plot = usePlot()
-  const element = usePlacement(() => plot.toVisiblePixels(x, y, z), centerOnPoint)
+export const Anchor = ({ children, className, style, ref, ...options }: AnchorProps): ReactNode => {
+  const anchor = useInstance(() => new AnchorInstance(options), [])
+  const element = useOverlay(anchor, ref)
   const box = useMemo(() => ({ ...BASE, ...style }), [style])
+
+  useOptions(anchor, options)
 
   return (
     <div ref={element} className={className} style={box}>
@@ -86,10 +69,10 @@ export const Anchor = ({ x, y, z, children, className, style }: AnchorProps): Re
 }
 
 /** The props of `<Tooltip>`. */
-export type TooltipProps = Omit<AnchorProps, 'x' | 'y' | 'z'>
-
-/** Beside the pointer, on the side with more room. */
-const standBeside = (x: number, width: number): string => (x > width / 2 ? 'translate(calc(-100% - 12px), -50%)' : 'translate(12px, -50%)')
+export interface TooltipProps extends Pick<AnchorProps, 'children' | 'className' | 'style'> {
+  /** The `Tooltip` of `@plotkit/three`. */
+  ref?: Ref<TooltipInstance>
+}
 
 /**
  * HTML that follows the pointer over the plot, and hides when it leaves. Read the values in a component inside it with
@@ -109,13 +92,9 @@ const standBeside = (x: number, width: number): string => (x > width / 2 ? 'tran
  * )
  * ```
  */
-export const Tooltip = ({ children, className, style }: TooltipProps): ReactNode => {
-  const plot = usePlot()
-  const element = usePlacement(() => {
-    const { cursor } = plot
-
-    return cursor.active && (cursor.source === null || cursor.source === plot) ? plot.toPixels(cursor.x, cursor.y, cursor.z) : null
-  }, standBeside)
+export const Tooltip = ({ children, className, style, ref }: TooltipProps): ReactNode => {
+  const tooltip = useInstance(() => new TooltipInstance(), [])
+  const element = useOverlay(tooltip, ref)
   const box = useMemo(() => ({ ...BASE, pointerEvents: 'none' as const, ...style }), [style])
 
   return (

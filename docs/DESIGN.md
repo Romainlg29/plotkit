@@ -53,6 +53,10 @@ made from the one below. A scatter has the same ring on the GPU, so it uploads t
 symbols therefore paint in slot order, and the newest can lie under older ones after the ring starts over. A stream seen through a
 narrow view would need new origins every few frames, so there the scatter writes only the samples around the view.
 
+**A number per point.** A scatter can colour and filter its points by a third number. The GPU holds that number, not the colour, so another
+ramp, range or filter writes four numbers on the mesh. Ramps are rows of one texture for the page, so marks of different ramps share a
+pipeline.
+
 **Precision.** A date in milliseconds does not fit in 32 bits. Points are written as offsets from an origin near the view, and
 again once the view is far from it.
 

@@ -93,6 +93,26 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     },
   ],
   [
+    'values',
+    {
+      title: 'Coloured and filtered by a number',
+      build(canvas, [first]) {
+        const { x, y } = createClusters(20_000)
+        const values = x.map((value, i) => Math.hypot(value - 50, y[i]! - 50))
+
+        canvas.add(
+          new Plot({ x: [0, 100], y: [0, 100], region: { width: 0.5 } }).add(
+            new ScatterMark({ data: { x, y, values }, radius: 2, ramp: ['#257de0', '#f47230'], filterRange: [10, 60] }),
+          ),
+          new Plot({ x: [0, 100], y: [0, 100], region: { left: 0.5, width: 0.5 } }).add(
+            new ScatterMark({ data: { x, y }, values, radius: 2, ramp: viridis, valueRange: [0, 40] }),
+            new ScatterMark({ data: { x: [10, 50, 90], y: [95, 95, 95], values: [1, 2, 3] }, radius: 6, fill: first, filterRange: [2, 3] }),
+          ),
+        )
+      },
+    },
+  ],
+  [
     'stream',
     {
       title: 'A stream of points',

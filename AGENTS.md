@@ -14,6 +14,7 @@ architectural change.
   - `src/Chart.ts`: a canvas with one plot. `src/Plot.ts`: marks over two views, a three.js object. `src/PlotCanvas.ts`: a canvas for plots, `src/PlotPointer.ts` its pointer.
   - `src/marks`: one class per mark, all extending `Mark`; those made of others extend `CompositeMark`.
   - `src/Plot3D.ts`: a `Plot` with a z view and an orbit. `src/SpaceProjection.ts` puts its box on screen. `src/marks3d`: its marks, extending `Mark3D`.
+  - `src/overlays`: HTML that follows a plot (`Tooltip`, `Anchor`), all extending `Overlay`.
   - `src/materials`: one shared TSL material per kind of mark. `src/nodes` (`@plotkit/three/nodes`): the parts for marks of an app's own.
   - `src/text`: the glyph atlas. `src/rendering`: the renderer every canvas of the page shares, and its frame scheduler.
 - `packages/react`: `@plotkit/react`, components and hooks that wrap those classes. `src/fiber` (`@plotkit/react/fiber`) puts a plot in a

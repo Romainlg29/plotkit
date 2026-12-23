@@ -57,6 +57,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'Points and statistics',
     entries: [
       entry('scatter', 'Scatter', 'A hundred thousand points in two draws.'),
+      entry('filter', 'Filter', 'Half a million points coloured and filtered by a number, on the GPU.', { isHeavy: true }),
       entry('bubbles', 'Bubbles', 'A size and a colour for each point.'),
       entry('error-bars', 'Error bars', 'How far each value may be off.'),
       entry('histogram', 'Histogram', 'Twenty thousand values counted in ranges.'),
@@ -136,6 +137,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'three.js',
     entries: [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
+      entry('three-tooltip', 'A tooltip', 'HTML at the pointer, and a button at a value.', { kind: 'three' }),
       entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),
       entry('three-keys', 'An interaction of your own', 'Double click to leave a pin.', { kind: 'three' }),
       entry('three-surface', 'A surface', 'A 3D chart with the classes alone.', { kind: 'three' }),
