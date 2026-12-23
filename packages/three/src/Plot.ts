@@ -1,16 +1,12 @@
 import {
   AxisView,
   type AxisSelection,
-  type AxisViewOptions,
-  createCategoryScale,
   createDefaultInteractions,
   Cursor,
   type DefaultInteractionOptions,
-  type Domain,
   type Interaction,
   InteractionArea,
   type InteractionAxes,
-  linearScale,
 } from '@plotkit/core'
 import { type EventListener, type Intersection, LinearSRGBColorSpace, Matrix4, Object3D, Plane, Ray, type Raycaster, Vector3 } from 'three'
 import type { Renderer } from 'three/webgpu'
@@ -19,9 +15,12 @@ import { fitViews, releaseViews } from './fitViews.js'
 import { BandMark, type BandMarkOptions } from './marks/BandMark.js'
 import { placeFraction } from './marks/framePosition.js'
 import type { Mark, MarkHost, PlotPlace } from './marks/Mark.js'
+import type { Overlay, OverlayStage } from './overlays/Overlay.js'
+import { PlotOverlays } from './overlays/PlotOverlays.js'
 import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
+import { type PlotAxis, resolveView } from './plotViews.js'
 import { growMargin, placeArea, placeCircle, type PolarProjection } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
 
@@ -32,12 +31,6 @@ export interface PlotRegion {
   width?: number
   height?: number
 }
-
-/**
- * The values along an axis: from one to another (`[0, 100]`), names in a row (`['Mon', 'Tue']`), the options of a view, or a
- * view shared with other plots, which then move together.
- */
-export type PlotAxis = AxisView | AxisViewOptions | Domain | readonly string[]
 
 /** The options of a `Plot`. */
 export interface PlotOptions {
@@ -62,6 +55,9 @@ export interface PlotOptions {
   /** The CSS font family of text. Default: the container's. */
   font?: string
 }
+
+/** What a plot holds: marks and other three.js objects, interactions, and HTML that follows it. */
+export type PlotPart = Object3D | Interaction | Overlay
 
 /** What a plot takes from the page around it. */
 export interface PlotTheme {
@@ -102,36 +98,9 @@ const SELECTION_LAYER = 1000
 
 const isMark = (object: object): object is Mark => (object as { isPlotMark?: boolean }).isPlotMark === true
 
+const isOverlay = (object: object): object is Overlay => (object as { isPlotOverlay?: boolean }).isPlotOverlay === true
+
 const isInteraction = (object: object): object is Interaction => (object as { isPlotInteraction?: boolean }).isPlotInteraction === true
-
-const isNames = (axis: PlotAxis): axis is readonly string[] => Array.isArray(axis) && typeof axis[0] === 'string'
-
-const readViewOptions = (axis: Exclude<PlotAxis, AxisView>): AxisViewOptions => {
-  if (isNames(axis)) return { scale: createCategoryScale(axis) }
-
-  return Array.isArray(axis) ? { domain: axis as unknown as Domain } : (axis as AxisViewOptions)
-}
-
-/**
- * The view an option asks for: the plot's own one so far, moved to the new domain, when it can still serve.
- * @example
- *
- * @internal
- */
-export const resolveView = (axis: PlotAxis = {}, previous: AxisView | null = null): AxisView => {
-  if (axis instanceof AxisView) return axis
-
-  const options = readViewOptions(axis)
-  const { domain, scale } = options
-
-  if (previous === null || (scale === undefined ? previous.scale !== linearScale : scale !== previous.scale)) return new AxisView(options)
-
-  if (domain === undefined) return previous.isAutomatic ? previous : new AxisView(options)
-
-  previous.setDomain(domain)
-
-  return previous
-}
 
 /**
  * Marks drawn over a pair of views. It is a three.js object, one unit per pixel, y up from its bottom left corner: put it on
@@ -163,6 +132,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   protected frame: PlotFrame
   protected stopViews: (() => void)[] = []
   protected readonly added: Interaction[] = []
+  protected readonly overlays = new PlotOverlays(this)
   /** Who listens to each pointer event. */
   protected readonly eventListeners = new Map<string, Set<unknown>>()
   /** What is being selected by dragging, over the data. */
@@ -239,7 +209,11 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     }
 
     // Marks that follow the plot's cursor follow the new one
-    if (this.cursor !== cursor) for (const mark of this.listMarks()) mark.connect(this)
+    if (this.cursor !== cursor) {
+      for (const mark of this.listMarks()) mark.connect(this)
+
+      this.overlays.reconnect()
+    }
 
     this.resetMargin()
     this.invalidate()
@@ -264,6 +238,11 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     this.theme = theme
     this.resetMargin()
     this.invalidate()
+  }
+
+  /** Where the HTML that follows the plot goes; null for nowhere. A `PlotCanvas` calls it. @internal */
+  setStage(stage: OverlayStage | null): void {
+    this.overlays.setStage(stage)
   }
 
   /** Calls `listener` whenever the plot should be drawn again. Returns a function that removes it. */
@@ -307,6 +286,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     } else for (const mark of staleMarks) mark.update(this.frame)
 
     this.dispatchEvent(PREPARE_EVENT)
+    this.overlays.follow()
   }
 
   /** Where values lie, in pixels from the plot's top left. A 3D plot also takes a height. */
@@ -426,11 +406,16 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     this.invalidate()
   }
 
-  /** Adds marks, which paint in this order, and interactions, which then replace the default ones. */
-  override add(...objects: (Object3D | Interaction)[]): this {
+  /** Adds marks, which paint in this order, interactions, which then replace the default ones, and HTML that follows the plot. */
+  override add(...objects: PlotPart[]): this {
     for (const object of objects) {
       if (isInteraction(object)) {
         this.added.push(object)
+        continue
+      }
+
+      if (isOverlay(object)) {
+        this.overlays.add(object)
         continue
       }
 
@@ -444,11 +429,16 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return this
   }
 
-  override remove(...objects: (Object3D | Interaction)[]): this {
+  override remove(...objects: PlotPart[]): this {
     for (const object of objects) {
       if (isInteraction(object)) {
         if (this.added.includes(object)) this.added.splice(this.added.indexOf(object), 1)
 
+        continue
+      }
+
+      if (isOverlay(object)) {
+        this.overlays.remove(object)
         continue
       }
 
@@ -490,7 +480,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     if (distance >= raycaster.near && distance <= raycaster.far) intersects.push({ distance, point, object: this })
   }
 
-  /** Lets go of shared views, and disposes every mark. */
+  /** Lets go of shared views, and disposes every mark and overlay. */
   override dispose(): void {
     for (const stop of this.stopViews) stop()
 
@@ -502,6 +492,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
       mark.dispose()
     }
 
+    this.overlays.dispose()
     this.listeners.clear()
   }
 

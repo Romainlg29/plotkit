@@ -135,6 +135,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'three.js',
     entries: [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
+      entry('three-tooltip', 'A tooltip', 'HTML at the pointer, and a button at a value.', { kind: 'three' }),
       entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),
       entry('three-keys', 'An interaction of your own', 'Double click to leave a pin.', { kind: 'three' }),
       entry('three-surface', 'A surface', 'A 3D chart with the classes alone.', { kind: 'three' }),
