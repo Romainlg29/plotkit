@@ -3,7 +3,20 @@
  * rates. `--json` prints the numbers alone.
  */
 import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow, viridis } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
-import { Axes3DMark, AxisMark, DensityMark, GridMark, LineMark, Plot, Plot3D, Scatter3DMark, ScatterMark, SurfaceMark } from '../packages/three/dist/index.js'
+import {
+  Axes3DMark,
+  AxisMark,
+  BarMark,
+  CandlestickMark,
+  DensityMark,
+  GridMark,
+  LineMark,
+  Plot,
+  Plot3D,
+  Scatter3DMark,
+  ScatterMark,
+  SurfaceMark,
+} from '../packages/three/dist/index.js'
 
 const FRAMES = 200
 const PIXELS = 1600
@@ -92,6 +105,29 @@ measure('A scatter of 1,000,000 points coloured by a number: filter', i => {
   coloured.setOptions({ filterRange: [0, i / FRAMES] })
   filtered.prepare()
 })
+
+const closes = createValues(1_000_000)
+const candles = {
+  x: closes.map((_value, i) => i),
+  open: closes.map((_value, i) => closes[Math.max(0, i - 1)]),
+  high: closes.map(value => value + 0.1),
+  low: closes.map(value => value - 0.1),
+  close: closes,
+}
+
+for (const [name, mark] of [
+  ['bars', new BarMark({ data: closes, fill: '#000000' })],
+  ['candles', new CandlestickMark({ data: candles })],
+]) {
+  const wide = new Plot({ x: [0, 999_999], y: [-1, 2] }).add(mark)
+
+  wide.setSize(800, 400, 2)
+  wide.x.zoomBy(4)
+  measure(`1,000,000 ${name}: pan`, i => {
+    wide.x.panBy(i % 80 < 40 ? 0.02 : -0.02)
+    wide.prepare()
+  })
+}
 
 const measureDensity = (name, step) => {
   const density = new Plot({ x: [-1, 2], y: [-1, 2], ink: '#000000' }).add(

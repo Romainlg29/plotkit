@@ -143,6 +143,7 @@ export const Stacked = () => (
 ```
 
 `createHistogram(values)` gives the `data` of `<Bars>` and its `binWidth`. `<BoxPlot data={groups}>` takes raw values.
+Bars and candles too narrow to see are drawn as one (`mergeBelow`), so a million of them pan at 60 fps.
 
 ### Points coloured or filtered by a number
 

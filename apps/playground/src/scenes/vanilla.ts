@@ -4,6 +4,7 @@ import {
   AxisMark,
   BandMark,
   BarMark,
+  CandlestickMark,
   CrosshairMark,
   DensityMark,
   GridMark,
@@ -125,6 +126,31 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
           new Plot({ x: [0, 100], y: [0, 100], region: { width: 0.5 } }).add(new DensityMark({ data, ramp: [colors[0], colors[1]] })),
           new Plot({ x: { domain: [1, 100], scale: logarithmicScale }, y: [100, 0], region: { left: 0.5, width: 0.5 } }).add(
             new DensityMark({ data: positive, cellSize: 6 }),
+          ),
+        )
+      },
+    },
+  ],
+  [
+    'many-bars',
+    {
+      title: 'More bars and candles than pixels',
+      build(canvas, [first, second]) {
+        const y = createSignal(200_000)
+        const close = Array.from(y, (value, i) => value + i / 40_000)
+        const data = {
+          x: close.map((_value, i) => i),
+          open: close.map((_value, i) => close[Math.max(0, i - 1)]!),
+          high: close.map(value => value + 0.1),
+          low: close.map(value => value - 0.1),
+          close,
+        }
+
+        canvas.add(
+          new Plot({ x: [0, 200_000], y: [-1.5, 1.5], region: { height: 0.3 } }).add(new BarMark({ data: y, fill: first })),
+          new Plot({ x: [0, 200_000], y: [-1.5, 1.5], region: { top: 0.3, height: 0.3 } }).add(new BarMark({ data: y, fill: second, opacity: 0.5 })),
+          new Plot({ x: [0, 200_000], y: [-2, 7], region: { top: 0.6, height: 0.4 } }).add(
+            new CandlestickMark({ data, rising: first, falling: second, mergeBelow: 6 }),
           ),
         )
       },

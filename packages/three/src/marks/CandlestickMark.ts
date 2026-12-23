@@ -1,8 +1,9 @@
-import type { NumberList } from '@plotkit/core'
+import { type NumberList, SampleGroups, SampleSeries } from '@plotkit/core'
 
-import { BarMark } from './BarMark.js'
+import type { PlotFrame } from '../PlotFrame.js'
+import { BarMark, findSmallestStep } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
-import type { ViewedMarkOptions } from './Mark.js'
+import type { MarkExtent, ViewedMarkOptions } from './Mark.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
 
 /** Prices over some periods, a list for each kind. */
@@ -27,13 +28,18 @@ export interface CandlestickMarkOptions extends ViewedMarkOptions {
   falling?: string
   /** The width of the lines to the high and the low, in pixels. Default: 1. */
   wickWidth?: number
+  /**
+   * Candles nearer to each other than this many pixels are drawn as one for all of their periods, as if the prices came in longer ones.
+   * 0 draws each. Default: 2.
+   */
+  mergeBelow?: number
 }
 
 const RISING = '#16a34a'
 const FALLING = '#dc2626'
 
 /**
- * Prices as candles: a body from open to close, on a line from low to high.
+ * Prices as candles: a body from open to close, on a line from low to high. Zoomed out, a candle stands for several periods.
  *
  * @example
  * ```ts
@@ -45,7 +51,12 @@ const FALLING = '#dc2626'
 export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
   protected readonly wicks: readonly [rising: SegmentMark, falling: SegmentMark]
   protected readonly bodies: BarMark
-  protected splitFor: CandlestickData | null = null
+  protected readonly groups = new SampleGroups()
+  protected highs = new SampleSeries({ y: [] })
+  protected lows = new SampleSeries({ y: [] })
+  protected usualWidth = 1
+  protected readFrom: CandlestickData | null = null
+  protected isStale = true
 
   constructor(options: CandlestickMarkOptions) {
     super(options)
@@ -53,26 +64,87 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
 
     this.wicks = [new SegmentMark({ data: { x: [], y: [] } }), new SegmentMark({ data: { x: [], y: [] } })]
     // A period that closes where it opened still shows as a line
-    this.bodies = new BarMark({ data: { x, y: close }, base: open, minimumLength: 1 })
+    this.bodies = new BarMark({ data: { x, y: close }, base: open, minimumLength: 1, mergeBelow: 0 })
     this.compose(...this.wicks, this.bodies)
   }
 
-  protected override optionsChanged(): void {
-    const { data, candleWidth, rising = RISING, falling = FALLING, wickWidth = 1, x, y } = this.options
-    const [risingWicks, fallingWicks] = this.wicks
-    const views = { x, y } as ViewedMarkOptions
-    const fills = Array.from(data.close, (close, i) => (close >= data.open[i]! ? rising : falling))
+  override readExtent(): MarkExtent {
+    const { highs, lows } = this
+    const [low, high] = [lows.readYRange(), highs.readYRange()]
+    const places = highs.readXRange()
+    const half = this.candleWidth / 2
 
-    if (data !== this.splitFor) {
-      this.splitFor = data
-      risingWicks.setOptions({ data: pickWicks(data, true) })
-      fallingWicks.setOptions({ data: pickWicks(data, false) })
-      this.bodies.setOptions({ data: { x: data.x, y: data.close }, base: data.open })
+    return { x: places === null ? null : [places[0] - half, places[1] + half], y: low === null || high === null ? null : [low[0], high[1]] }
+  }
+
+  override update(frame: PlotFrame): void {
+    const { x: view = frame.x, mergeBelow = 2 } = this.options
+    const areOther = this.groups.update({ series: this.highs, view, length: frame.right - frame.left, mergeBelow })
+
+    if (areOther || this.isStale) {
+      this.isStale = false
+      this.isUpdating = true
+      this.setParts(this.pickCandles())
+      this.isUpdating = false
     }
 
-    risingWicks.setOptions({ ...views, stroke: rising, width: wickWidth })
-    fallingWicks.setOptions({ ...views, stroke: falling, width: wickWidth })
-    this.bodies.setOptions({ ...views, fills, ...({ barWidth: candleWidth } as { barWidth?: number }) })
+    super.update(frame)
+  }
+
+  protected override optionsChanged(): void {
+    const { data } = this.options
+
+    this.isStale = true
+    if (data === this.readFrom) return
+
+    this.readFrom = data
+    this.highs = new SampleSeries({ x: data.x, y: data.high })
+    this.lows = new SampleSeries({ x: data.x, y: data.low })
+    this.usualWidth = findSmallestStep(this.highs) * 0.8
+  }
+
+  protected get candleWidth(): number {
+    return this.options.candleWidth ?? this.usualWidth
+  }
+
+  /** The candles that show, each of one period or of several: from the first's open to the last's close, over all they reached. */
+  protected pickCandles(): CandlestickData {
+    const { groups, lows } = this
+    const { x, open, high, low, close } = this.options.data
+
+    if (groups.size === 1 && groups.count === x.length) return this.options.data
+
+    const picked = { x: [] as number[], open: [] as number[], high: [] as number[], low: [] as number[], close: [] as number[] }
+
+    for (let group = 0; group < groups.count; group++) {
+      groups.select(group)
+      const { first, last, highest } = groups
+      const lowest = groups.findLowest(lows)
+
+      picked.x.push(x[(first + last) >> 1]!)
+      picked.open.push(open[first]!)
+      picked.high.push(highest < 0 ? Number.NaN : high[highest]!)
+      picked.low.push(lowest < 0 ? Number.NaN : low[lowest]!)
+      picked.close.push(close[last]!)
+    }
+
+    return picked
+  }
+
+  protected setParts(data: CandlestickData): void {
+    const { rising = RISING, falling = FALLING, wickWidth = 1, x, y } = this.options
+    const [risingWicks, fallingWicks] = this.wicks
+    const views = { x, y } as ViewedMarkOptions
+
+    risingWicks.setOptions({ ...views, data: pickWicks(data, true), stroke: rising, width: wickWidth })
+    fallingWicks.setOptions({ ...views, data: pickWicks(data, false), stroke: falling, width: wickWidth })
+    this.bodies.setOptions({
+      ...views,
+      data: { x: data.x, y: data.close },
+      base: data.open,
+      fills: Array.from(data.close, (close, i) => (close >= data.open[i]! ? rising : falling)),
+      barWidth: this.candleWidth * this.groups.size,
+    })
   }
 }
 
