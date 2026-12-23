@@ -1,7 +1,12 @@
 /**
- * An outline on the screen: what is inside it is selected.
+ * An outline on the screen, whose inside is selected: the `findInside` of a mark of your own is given one.
  *
- * @internal
+ * @example
+ * ```ts
+ * import { PixelOutline } from '@plotkit/three'
+ * const outline = new PixelOutline([0, 0, 100, 0, 100, 50])
+ * console.log(outline.contains(80, 20)) // true
+ * ```
  */
 export class PixelOutline {
   readonly left: number
