@@ -4,15 +4,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AxisView,
   createDefaultInteractions,
+  createOrbitInteractions,
+  DragOrbit,
   DragPan,
   DragSelect,
   DragZoom,
   Interaction,
   InteractionArea,
   InteractionController,
+  KeyOrbit,
   KeyPan,
   KeyReset,
   KeyZoom,
+  OrbitView,
   readTouchAction,
   WheelPan,
   WheelZoom,
@@ -20,12 +24,12 @@ import {
 
 const controllers: InteractionController[] = []
 
-const createPlot = (interactions: readonly Interaction[] = createDefaultInteractions()) => {
+const createPlot = (interactions: readonly Interaction[] = createDefaultInteractions(), orbit: OrbitView | null = null) => {
   const element = document.createElement('div')
   const showSelection = vi.fn()
   const x = new AxisView({ domain: [0, 100] })
   const y = new AxisView({ domain: [0, 100] })
-  const area = new InteractionArea({ x, y, left: 50, top: 0, right: 150, bottom: 100, showSelection })
+  const area = new InteractionArea({ x, y, left: 50, top: 0, right: 150, bottom: 100, showSelection, ...(orbit !== null && { orbit }) })
 
   x.setRange(40, 60)
   y.setRange(40, 60)
@@ -257,4 +261,64 @@ it('lets fingers scroll the page where no interaction needs them', () => {
   expect(readTouchAction(createDefaultInteractions())).toBe('none')
   expect(readTouchAction(createDefaultInteractions({ axes: 'x' }))).toBe('pan-y')
   expect(readTouchAction([new WheelZoom(), new DragPan({ keys: 'Space' })])).toBe('pan-x pan-y')
+})
+
+describe('in a 3D plot', () => {
+  it('turns with a drag, and moves with the right button', () => {
+    const orbit = new OrbitView({ azimuthDegrees: 0, elevationDegrees: 0 })
+    const { x, send } = createPlot(createOrbitInteractions(), orbit)
+
+    send('pointerdown', 100, 50, { pointerType: 'mouse' })
+    send('pointermove', 80, 60, { pointerType: 'mouse' })
+    send('pointerup', 80, 60, { pointerType: 'mouse' })
+    expect(orbit.azimuthDegrees).toBeGreaterThan(0)
+    expect(orbit.elevationDegrees).toBeGreaterThan(0)
+    expect(orbit.panX).toBe(0)
+
+    const { azimuthDegrees } = orbit
+
+    send('pointerdown', 100, 50, { pointerType: 'mouse', button: 2 })
+    send('pointermove', 120, 40, { pointerType: 'mouse', button: 2 })
+    send('pointerup', 120, 40, { pointerType: 'mouse', button: 2 })
+    expect([orbit.panX, orbit.panY]).toEqual([0.2, 0.1])
+    expect(orbit.azimuthDegrees).toBe(azimuthDegrees)
+    expect([x.start, x.end]).toEqual([40, 60])
+  })
+
+  it('zooms with the wheel that flat plots use, and along one axis when told so', () => {
+    const orbit = new OrbitView()
+    const whole = createPlot([new WheelZoom()], orbit)
+
+    whole.send('wheel', 100, 50, { deltaY: -200 })
+    expect(orbit.zoom).toBeGreaterThan(1)
+    expect(whole.x.end - whole.x.start).toBe(20)
+
+    const { zoom } = orbit
+    const along = createPlot([new WheelZoom({ axes: 'x' })], orbit)
+
+    along.send('wheel', 100, 50, { deltaY: -200 })
+    expect(orbit.zoom).toBe(zoom)
+    expect(along.x.end - along.x.start).toBeLessThan(20)
+    expect(along.y.end - along.y.start).toBe(20)
+  })
+
+  it('turns with the keys it is given', () => {
+    const orbit = new OrbitView({ azimuthDegrees: 0, elevationDegrees: 0 })
+
+    const { send } = createPlot([new KeyOrbit({ right: 'd', up: 'w', stepDegrees: 15 })], orbit)
+
+    send('pointermove', 100, 50)
+    press('d')
+    press('w')
+    press('x')
+    expect([orbit.azimuthDegrees, orbit.elevationDegrees]).toEqual([15, 15])
+  })
+
+  it('leaves a flat plot to the other interactions', () => {
+    const { x, send } = createPlot([new DragOrbit(), new DragPan()])
+
+    send('pointerdown', 100, 50)
+    send('pointermove', 110, 50)
+    expect(x.start).toBeLessThan(40)
+  })
 })

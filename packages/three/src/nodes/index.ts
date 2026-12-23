@@ -1,5 +1,7 @@
 export { applyFrame, applyPixelFrame, type MeshPlacement } from './applyFrame.js'
-export { InstanceBuffers, type InstanceField } from './InstanceBuffers.js'
+export { InstanceBuffers, type InstanceField, type InstanceShape } from './InstanceBuffers.js'
 export { meshUniforms } from './meshUniforms.js'
 export { clipToArea, projectPosition, screenPixelSize, toPlotSpace, writeColor } from './plotNodes.js'
 export { PlotMesh } from './PlotMesh.js'
+export { applyFrame3D, type MeshOrigin, PlotMesh3D } from './PlotMesh3D.js'
+export { isInBox, meshUniforms3D, placeInBox, projectBox, toClipSpace } from './spaceNodes.js'

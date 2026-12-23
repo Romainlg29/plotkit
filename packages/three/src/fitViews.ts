@@ -6,6 +6,8 @@ import type { Mark, MarkExtent } from './marks/Mark.js'
 interface ViewedPlot {
   readonly x: AxisView
   readonly y: AxisView
+  /** Only a 3D plot has one. */
+  readonly z?: AxisView
 }
 
 /** What a plot told each automatic view, to take it back from those it no longer uses. */
@@ -49,6 +51,8 @@ const include = (ranges: Map<AxisView, [number, number]>, view: AxisView, range:
   }
 }
 
+const hasAutomaticView = ({ x, y, z }: Partial<ViewedPlot>): boolean => [x, y, z].some(view => view?.isAutomatic === true)
+
 /**
  * Gives the views that have no domain of their own what the marks draw.
  *
@@ -57,7 +61,7 @@ const include = (ranges: Map<AxisView, [number, number]>, view: AxisView, range:
 export const fitViews = (plot: ViewedPlot, marks: readonly Mark[]): void => {
   const used = marks.map(mark => mark.views)
 
-  if (!plot.x.isAutomatic && !plot.y.isAutomatic && !used.some(({ x, y }) => x?.isAutomatic === true || y?.isAutomatic === true)) return
+  if (![plot, ...used].some(views => hasAutomaticView(views))) return
 
   const ranges = new Map<AxisView, [number, number]>()
 
@@ -68,6 +72,7 @@ export const fitViews = (plot: ViewedPlot, marks: readonly Mark[]): void => {
 
     include(ranges, used[i]!.x ?? plot.x, extent.x, extent.xPadding ?? X_PADDING)
     include(ranges, used[i]!.y ?? plot.y, extent.y, extent.yPadding ?? Y_PADDING)
+    if (plot.z !== undefined) include(ranges, plot.z, extent.z, extent.zPadding ?? Y_PADDING)
   }
 
   const previous = fitted.get(plot)

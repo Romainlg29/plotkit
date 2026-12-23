@@ -25,7 +25,8 @@ requires:
 
 # Draw charts with three.js
 
-A chart is marks in a plot. For data and axes, read `@plotkit/core#views-and-data`.
+A chart is marks in a plot. For data and axes, read `@plotkit/core#views-and-data`; for surfaces and points in space,
+`draw-3d-charts`.
 
 ## Setup
 

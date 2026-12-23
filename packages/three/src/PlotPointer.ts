@@ -1,4 +1,4 @@
-import { InteractionArea, InteractionController, type InteractionTarget, readTouchAction } from '@plotkit/core'
+import { InteractionController, type InteractionTarget, readTouchAction } from '@plotkit/core'
 
 import type { Plot } from './Plot.js'
 
@@ -17,12 +17,10 @@ const CLICK_PIXELS = 4
 
 const hasKeys = (plot: Plot): boolean => plot.interactions.some(interaction => interaction.keyDown !== undefined)
 
-const readTarget = ({ plot, left, top }: { plot: Plot; left: number; top: number }): InteractionTarget => {
-  const { layout, x, y, interactions, showSelection } = plot
-  const edges = { left: left + layout.left, top: top + layout.top, right: left + layout.right, bottom: top + layout.bottom }
-
-  return { area: new InteractionArea({ x, y, ...edges, polar: layout.polar !== null, showSelection }), interactions }
-}
+const readTarget = ({ plot, left, top }: { plot: Plot; left: number; top: number }): InteractionTarget => ({
+  area: plot.createInteractionArea(left, top),
+  interactions: plot.interactions,
+})
 
 /**
  * Turns the pointer over a canvas, and the keys pressed there, into its plots' cursors, events and interactions.
@@ -36,6 +34,7 @@ export class PlotPointer {
   protected captured: { plot: Plot; left: number; top: number } | null = null
   protected pressed: { plot: Plot; x: number; y: number } | null = null
   protected hovered: Plot | null = null
+  protected isPressed = false
   protected last: { x: number; y: number } | null = null
 
   constructor(plots: PlacedPlots) {
@@ -128,6 +127,7 @@ export class PlotPointer {
 
     this.captured = null
     this.pressed = null
+    this.track(event)
     if (placed === null) return
 
     this.dispatch('plotpointerup', placed, event)
@@ -150,6 +150,7 @@ export class PlotPointer {
 
   protected track(event: PointerEvent): void {
     this.last = { x: event.offsetX, y: event.offsetY }
+    this.isPressed = event.buttons > 0
     this.point(event.offsetX, event.offsetY)
   }
 
@@ -161,11 +162,9 @@ export class PlotPointer {
     if (placed === null) return
 
     const { plot, left, top } = placed
-    const point = plot.fromPixels(x - left, y - top)
 
     this.hovered = plot
-    if (point.isInside) plot.cursor.moveTo(point.x, point.y, plot)
-    else plot.cursor.leave()
+    plot.pointAt(x - left, y - top, this.isPressed)
   }
 
   protected leavePlot(): void {
@@ -175,6 +174,10 @@ export class PlotPointer {
 
   protected dispatch(type: PointerEventName, placed: { plot: Plot; left: number; top: number }, nativeEvent: PointerEvent): void {
     const { plot, left, top } = placed
+
+    // Looking for what is under the pointer takes a 3D plot some work
+    if (!plot.listensTo(type)) return
+
     const xPixels = nativeEvent.offsetX - left
     const yPixels = nativeEvent.offsetY - top
 

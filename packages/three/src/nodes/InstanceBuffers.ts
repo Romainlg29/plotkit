@@ -3,17 +3,27 @@ import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry } fr
 /** One value per instance: 1 to 4 floats, or a colour in four bytes. Its name is the shader attribute's. */
 export interface InstanceField {
   readonly name: string
-  readonly kind: 'float' | 'vec2' | 'vec4' | 'color'
+  readonly kind: 'float' | 'vec2' | 'vec3' | 'vec4' | 'color'
 }
 
-const COMPONENTS = { float: 1, vec2: 2, vec4: 4, color: 4 } as const
+/** What is drawn once per instance: corners, three numbers each, and the triangles between them. */
+export interface InstanceShape {
+  readonly positions: readonly number[]
+  readonly triangles: readonly number[]
+  /** The way each corner faces, three numbers each. */
+  readonly normals?: readonly number[]
+}
+
+const QUAD: InstanceShape = { positions: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], triangles: [0, 1, 2, 0, 2, 3] }
+
+const COMPONENTS = { float: 1, vec2: 2, vec3: 3, vec4: 4, color: 4 } as const
 
 const SMALLEST_CAPACITY = 16
 /** Parts waiting for a frame that never comes, such as a chart out of view, are sent as one past this many. */
 const MOST_PENDING_PARTS = 8
 
 /**
- * The geometry of an instanced quad: its corners from -1 to 1 in `position`, and arrays with a value per instance to write
+ * The geometry of an instanced quad, or of another shape: its corners from -1 to 1 in `position`, and arrays with a value per instance to write
  * to. The arrays only grow, and `commit` sends the GPU no more than what is used.
  *
  * @example
@@ -30,9 +40,11 @@ export class InstanceBuffers {
   geometry: InstancedBufferGeometry
   protected capacity = SMALLEST_CAPACITY
   protected readonly fields: readonly InstanceField[]
+  protected readonly shape: InstanceShape
 
-  constructor(fields: readonly InstanceField[]) {
+  constructor(fields: readonly InstanceField[], shape: InstanceShape = QUAD) {
     this.fields = fields
+    this.shape = shape
     this.geometry = this.createGeometry()
   }
 
@@ -99,8 +111,12 @@ export class InstanceBuffers {
   protected createGeometry(): InstancedBufferGeometry {
     const geometry = new InstancedBufferGeometry()
 
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
-    geometry.setIndex([0, 1, 2, 0, 2, 3])
+    const { positions, triangles, normals } = this.shape
+
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+    if (normals !== undefined) geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3))
+
+    geometry.setIndex([...triangles])
     geometry.instanceCount = 0
     for (const { name, kind } of this.fields) {
       const length = this.capacity * COMPONENTS[kind]

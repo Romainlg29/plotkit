@@ -91,13 +91,22 @@ export class PlotRenderer {
 
 const size = new Vector2()
 
-const createPlotRenderer = async (backend: PlotBackend): Promise<PlotRenderer> => {
+/**
+ * What a canvas needs of its renderer: `'flat'` for marks that paint in order, `'depth'` for those of a 3D plot, which hide each other and
+ * whose edges are smoothed with four samples per pixel.
+ *
+ * @internal
+ */
+export type RendererKind = 'flat' | 'depth'
+
+const createPlotRenderer = async (backend: PlotBackend, kind: RendererKind): Promise<PlotRenderer> => {
   const canvas = document.createElement('canvas')
 
   canvas.width = 1
   canvas.height = 1
-  // Edges are smoothed in the shaders and marks paint in order: neither samples nor depth are needed
-  const renderer = new WebGPURenderer({ canvas, alpha: true, antialias: false, depth: false, stencil: false, forceWebGL: backend === 'webgl2' })
+  // Edges of flat marks are smoothed in the shaders and they paint in order: neither samples nor depth are needed
+  const hasDepth = kind === 'depth'
+  const renderer = new WebGPURenderer({ canvas, alpha: true, antialias: hasDepth, depth: hasDepth, stencil: false, forceWebGL: backend === 'webgl2' })
 
   // Colours are written as sRGB, so three.js needs no second pass to convert them and blending matches the page's
   renderer.outputColorSpace = LinearSRGBColorSpace
@@ -114,12 +123,14 @@ const RELEASE_DELAY_MILLISECONDS = 2000
 /** Shares a renderer between those who hold it, and frees it a while after the last one lets go. */
 class SharedRenderer {
   protected readonly backend: PlotBackend
+  protected readonly kind: RendererKind
   protected readonly holders = new Map<object, () => void>()
   protected pending: Promise<PlotRenderer> | null = null
   protected releaseTimer: ReturnType<typeof setTimeout> | undefined
 
-  constructor(backend: PlotBackend) {
+  constructor(backend: PlotBackend, kind: RendererKind) {
     this.backend = backend
+    this.kind = kind
   }
 
   /** `onLost` runs when the device went away (a driver update, a sleeping laptop): ask again for another. */
@@ -144,7 +155,7 @@ class SharedRenderer {
 
   protected async create(): Promise<PlotRenderer> {
     try {
-      const created = await createPlotRenderer(this.backend)
+      const created = await createPlotRenderer(this.backend, this.kind)
 
       created.renderer.onDeviceLost = () => this.replace()
 
@@ -164,10 +175,14 @@ class SharedRenderer {
   }
 }
 
-const shared: Readonly<Record<PlotBackend, SharedRenderer>> = {
-  webgpu: /* @__PURE__ */ new SharedRenderer('webgpu'),
-  webgl2: /* @__PURE__ */ new SharedRenderer('webgl2'),
-}
+const createShared = (kind: RendererKind): Readonly<Record<PlotBackend, SharedRenderer>> => ({
+  webgpu: new SharedRenderer('webgpu', kind),
+  webgl2: new SharedRenderer('webgl2', kind),
+})
+
+const shared = { flat: /* @__PURE__ */ createShared('flat'), depth: /* @__PURE__ */ createShared('depth') } as const
+
+const KINDS = ['flat', 'depth'] as const
 
 let hasWebGpu: Promise<boolean> | null = null
 
@@ -187,16 +202,22 @@ const detectWebGpu = async (): Promise<boolean> => {
  *
  * @internal
  */
-export const acquireRenderer = async (holder: object, preference: 'auto' | 'webgl2', onLost: () => void): Promise<PlotRenderer> => {
-  if (preference === 'webgl2') return shared.webgl2.acquire(holder, onLost)
+export const acquireRenderer = async (
+  holder: object,
+  { preference, kind }: { preference: 'auto' | 'webgl2'; kind: RendererKind },
+  onLost: () => void,
+): Promise<PlotRenderer> => {
+  if (preference === 'webgl2') return shared[kind].webgl2.acquire(holder, onLost)
 
   hasWebGpu ??= detectWebGpu()
 
-  return shared[(await hasWebGpu) ? 'webgpu' : 'webgl2'].acquire(holder, onLost)
+  return shared[kind][(await hasWebGpu) ? 'webgpu' : 'webgl2'].acquire(holder, onLost)
 }
 
 /** @internal */
-export const releaseRenderer = (holder: object): void => {
-  shared.webgpu.release(holder)
-  shared.webgl2.release(holder)
+export const releaseRenderer = (holder: object, kind?: RendererKind): void => {
+  for (const name of kind === undefined ? KINDS : [kind]) {
+    shared[name].webgpu.release(holder)
+    shared[name].webgl2.release(holder)
+  }
 }

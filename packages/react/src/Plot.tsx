@@ -1,8 +1,9 @@
-import type { Plot as PlotInstance, PlotOptions } from '@plotkit/three'
-import { type ReactNode, type Ref, useLayoutEffect } from 'react'
+import { Plot as PlotInstance, type PlotOptions } from '@plotkit/three'
+import type { ReactNode, Ref } from 'react'
 
-import { PlotContext, usePlotCanvas } from './contexts.js'
-import { type PlotPointerProps, usePlotInstance } from './usePlotInstance.js'
+import { PlotContext } from './contexts.js'
+import { useCanvasPlot } from './useCanvasPlot.js'
+import type { PlotPointerProps } from './usePlotInstance.js'
 
 /** The props of `<Plot>`. */
 export interface PlotProps extends PlotOptions, PlotPointerProps {
@@ -11,6 +12,8 @@ export interface PlotProps extends PlotOptions, PlotPointerProps {
   /** The `Plot` of `@plotkit/three`. */
   ref?: Ref<PlotInstance>
 }
+
+const create = (options: PlotOptions): PlotInstance => new PlotInstance(options)
 
 /**
  * Marks over a pair of views, on the `<PlotCanvas>` around it. A new domain keeps the reader's zoom.
@@ -31,16 +34,7 @@ export interface PlotProps extends PlotOptions, PlotPointerProps {
  * ```
  */
 export const Plot = ({ children, ref, onPointerDown, onPointerMove, onPointerUp, onClick, ...options }: PlotProps): ReactNode => {
-  const canvas = usePlotCanvas()
-  const plot = usePlotInstance(options, { onPointerDown, onPointerMove, onPointerUp, onClick }, ref)
-
-  useLayoutEffect(() => {
-    canvas.add(plot)
-
-    return () => {
-      canvas.remove(plot)
-    }
-  }, [canvas, plot])
+  const plot = useCanvasPlot(create, options, { onPointerDown, onPointerMove, onPointerUp, onClick, ref })
 
   return <PlotContext value={plot}>{children}</PlotContext>
 }

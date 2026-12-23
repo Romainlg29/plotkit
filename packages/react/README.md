@@ -24,5 +24,6 @@ export const Chart = ({ values }: { values: Float32Array }) => (
 Every export has its documentation and an example in the types. For longer guides, read the skills this package ships:
 
 - [Compose charts](skills/compose-charts/SKILL.md)
+- [Compose 3D charts](skills/compose-3d-charts/SKILL.md)
 
 Part of [plotkit](https://github.com/Romainlg29/plotkit). MIT.

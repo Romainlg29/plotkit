@@ -34,9 +34,15 @@ const SCENES = [
   'candles',
   'contours',
   'symbols',
+  'surface',
+  'space-scatter',
+  'space-line',
+  'space-bars',
+  'space-clear',
+  'space-stream',
 ]
-/** Scenes whose colours are a ramp's. */
-const RAMP_SCENES = new Set(['heatmap', 'contours'])
+/** Scenes whose colours are a ramp's, or mixed with what is behind. */
+const RAMP_SCENES = new Set(['heatmap', 'contours', 'surface', 'space-clear', 'space-stream'])
 /** Both backends run the same shaders: more than this apart, as a mean per channel out of 255, is a bug in one. */
 const LARGEST_DIFFERENCE = 1.5
 
@@ -181,6 +187,72 @@ checks.set('keys', async page => {
   check((await readSpan()) < 3, 'the box did not zoom')
 })
 
+checks.set('orbit', async page => {
+  for (const backend of ['webgpu', 'webgl2']) {
+    await openScene(page, 'space-bars', backend)
+    const box = await page.locator('.chart').boundingBox()
+    const middle = [box.x + box.width / 2, box.y + box.height / 2]
+    const readOrbit = () =>
+      page.evaluate(() => {
+        const [plot] = canvases.get('space-bars').plots.keys()
+        const { azimuthDegrees, elevationDegrees, zoom, panX } = plot.orbit
+
+        return { azimuthDegrees, elevationDegrees, zoom, panX }
+      })
+
+    await page.mouse.move(...middle)
+    await page.keyboard.press('ArrowRight')
+    check((await readOrbit()).azimuthDegrees === 50, 'the key did not turn the plot')
+
+    await openScene(page, 'space-scatter', backend)
+    const readPlot = () =>
+      page.evaluate(() => {
+        const [plot] = canvases.get('space-scatter').plots.keys()
+
+        return { azimuth: plot.orbit.azimuthDegrees, zoom: plot.orbit.zoom, isActive: plot.cursor.active, z: plot.cursor.z, index: plot.hit?.index }
+      })
+    const left = [box.x + box.width * 0.3, middle[1]]
+
+    await page.mouse.move(...left)
+    await page.waitForTimeout(150)
+    const pointed = await readPlot()
+
+    check(pointed.isActive && Number.isFinite(pointed.z) && pointed.index >= 0, `no point is found: ${JSON.stringify(pointed)}`)
+    await page.mouse.down()
+    await page.mouse.move(left[0] - 50, left[1], { steps: 3 })
+    check((await readPlot()).azimuth === 50, 'a drag did not turn the plot')
+    await page.mouse.up()
+    await page.mouse.wheel(0, -500)
+    await page.waitForTimeout(150)
+    check((await readPlot()).zoom > 1.2, 'the wheel did not zoom the plot')
+    await photograph(page, `orbit-${backend}`)
+    await page.mouse.dblclick(...left)
+    check((await readPlot()).azimuth === 30 && (await readPlot()).zoom === 1, 'a double click did not reset the plot')
+  }
+})
+
+/** A flat canvas that is given a 3D plot moves to a device with a depth buffer, and draws both. */
+checks.set('adds-depth', async page => {
+  for (const backend of ['webgpu', 'webgl2']) {
+    await openScene(page, 'space-scatter', backend)
+    await page.evaluate(async () => {
+      const canvas = canvases.get('space-scatter')
+      const [space] = canvas.plots.keys()
+
+      canvas.remove(space)
+      await new Promise(resolve => {
+        setTimeout(resolve, 300)
+      })
+      canvas.add(space)
+    })
+    await page.waitForTimeout(400)
+    const pixels = await photograph(page, `adds-depth-${backend}`)
+
+    check(countColor(pixels, ORANGE) > 500, `${backend}: the flat plot is missing`)
+    check(countColor(pixels, BLUE) > 100, `${backend}: the 3D plot is missing`)
+  }
+})
+
 checks.set('idle', async page => {
   await openScene(page, 'line', 'webgpu')
   const frames = await page.evaluate(async () => {
@@ -270,7 +342,16 @@ checks.set('stream', async page => {
 })
 
 // A software rasteriser cannot keep up with the full million
-for (const name of ['live-signal', 'live-million&points=50000&rate=50000', 'spectrogram', 'scene', 'candlesticks', 'three-keys']) {
+for (const name of [
+  'live-signal',
+  'live-million&points=50000&rate=50000',
+  'spectrogram',
+  'live-surface',
+  'million-3d&points=20000',
+  'scene',
+  'candlesticks',
+  'three-keys',
+]) {
   const [example] = name.split('&')
 
   checks.set(`react-${example}`, async page => {
@@ -333,7 +414,7 @@ checks.set('examples', async page => {
   const links = await page.locator('.card').evaluateAll(cards => cards.map(card => card.getAttribute('href')))
 
   check(links.length > 20, `only ${links.length} examples`)
-  for (const link of links.filter(name => !/live-million/.test(name))) {
+  for (const link of links.filter(name => !/million/.test(name))) {
     await page.goto(`/${link}&view=chart`)
     await page.locator('canvas').first().waitFor()
     await page.waitForTimeout(500)
@@ -357,7 +438,7 @@ let failures = 0
 for (const [name, run] of checks) {
   if (wanted.length > 0 && !wanted.some(part => name.includes(part))) continue
 
-  const page = await browser.newPage({ baseURL: 'http://localhost:5199', viewport: { width: 640, height: 420 }, colorScheme: 'light' })
+  const page = await browser.newPage({ baseURL: server.resolvedUrls.local[0], viewport: { width: 640, height: 420 }, colorScheme: 'light' })
   const errors = []
 
   page.on('pageerror', error => errors.push(error.message))

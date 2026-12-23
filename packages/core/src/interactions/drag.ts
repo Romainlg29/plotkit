@@ -15,8 +15,12 @@ const BUTTONS = { left: 0, middle: 1, right: 2 } as const
 /** A shorter drag selects nothing: it was a click. */
 const FEWEST_PIXELS = 4
 
-/** What dragging interactions share: the button, and the finger they take from the page. */
-abstract class DragInteraction<Options extends DragOptions> extends Interaction<Options> {
+/**
+ * What dragging interactions share: the button, and the finger they take from the page.
+ *
+ * @internal
+ */
+export abstract class DragInteraction<Options extends DragOptions> extends Interaction<Options> {
   override get touchAxes(): InteractionAxes | 'none' {
     const { axes = 'both', button = 'left', keys } = this.options
 
@@ -68,7 +72,7 @@ abstract class AreaDrag<Options extends DragZoomOptions> extends DragInteraction
     const { area, x: startX, y: startY } = point
     const axes = this.axesAt(point)
 
-    if (axes === 'none' || area.polar || !this.hasButton(event)) return null
+    if (axes === 'none' || area.polar || area.orbit !== null || !this.hasButton(event)) return null
 
     let selection: AxisSelection | null = null
 

@@ -1,14 +1,17 @@
 import {
-  createDefaultInteractions,
   type DefaultInteractionOptions,
   DoubleClickReset as DoubleClickResetInteraction,
   type DoubleClickResetOptions,
+  DragOrbit as DragOrbitInteraction,
+  type DragOrbitOptions,
   DragPan as DragPanInteraction,
   type DragPanOptions,
   DragSelect as DragSelectInteraction,
   type DragSelectOptions,
   DragZoom as DragZoomInteraction,
   type DragZoomOptions,
+  KeyOrbit as KeyOrbitInteraction,
+  type KeyOrbitOptions,
   KeyPan as KeyPanInteraction,
   type KeyPanOptions,
   KeyReset as KeyResetInteraction,
@@ -176,6 +179,40 @@ export const KeyZoom = /* @__PURE__ */ createInteractionComponent('KeyZoom', (op
 export const KeyPan = /* @__PURE__ */ createInteractionComponent('KeyPan', (options: KeyPanOptions) => new KeyPanInteraction(options))
 
 /**
+ * Dragging turns a 3D plot. `button` and `keys` say with what.
+ *
+ * @example
+ * ```tsx
+ * import { Chart3D, DragOrbit, DragPan, Scatter3D } from '@plotkit/react'
+ * const chart = (
+ *   <Chart3D>
+ *     <Scatter3D data={[[1, 2, 3], [2, 1, 5]]} />
+ *     <DragPan />
+ *     <DragOrbit keys="Alt" />
+ *   </Chart3D>
+ * )
+ * ```
+ */
+export const DragOrbit = /* @__PURE__ */ createInteractionComponent('DragOrbit', (options: DragOrbitOptions) => new DragOrbitInteraction(options))
+
+/**
+ * Keys turn a 3D plot, the arrows unless you name others.
+ *
+ * @example
+ * ```tsx
+ * import { Chart3D, DefaultInteractions, KeyOrbit, Scatter3D } from '@plotkit/react'
+ * const chart = (
+ *   <Chart3D>
+ *     <Scatter3D data={[[1, 2, 3], [2, 1, 5]]} />
+ *     <DefaultInteractions />
+ *     <KeyOrbit left="a" right="d" up="w" down="s" />
+ *   </Chart3D>
+ * )
+ * ```
+ */
+export const KeyOrbit = /* @__PURE__ */ createInteractionComponent('KeyOrbit', (options: KeyOrbitOptions) => new KeyOrbitInteraction(options))
+
+/**
  * A key shows everything again.
  *
  * @example
@@ -192,7 +229,7 @@ export const KeyPan = /* @__PURE__ */ createInteractionComponent('KeyPan', (opti
 export const KeyReset = /* @__PURE__ */ createInteractionComponent('KeyReset', (options: KeyResetOptions) => new KeyResetInteraction(options))
 
 /**
- * What a plot does without any interaction: dragging pans, the wheel and two fingers zoom, a double click resets. Any
+ * What a plot does without any interaction: dragging pans (or turns, in 3D), the wheel and two fingers zoom, a double click resets. Any
  * interaction you add replaces them: put this one beside yours to keep them. `wheelKeys` leaves a plain wheel to the page.
  *
  * @example
@@ -211,8 +248,8 @@ export const DefaultInteractions = ({ axes = 'both', wheelKeys }: DefaultInterac
   const plot = usePlot()
   // A list written in place is another one at each render, but reads the same
   const interactions = useInstance(
-    () => createDefaultInteractions(wheelKeys === undefined ? { axes } : { axes, wheelKeys }),
-    [axes, typeof wheelKeys === 'object' ? wheelKeys.join(' ') : wheelKeys],
+    () => plot.createInteractions(wheelKeys === undefined ? { axes } : { axes, wheelKeys }),
+    [plot, axes, typeof wheelKeys === 'object' ? wheelKeys.join(' ') : wheelKeys],
   )
 
   useLayoutEffect(() => {

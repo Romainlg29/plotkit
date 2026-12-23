@@ -20,6 +20,7 @@ import {
 import { chartScenes } from './charts.ts'
 import { LollipopMark, RingMark } from './customMarks.ts'
 import { createClusters, createField, createSignal } from './data.ts'
+import { spaceScenes } from './space.ts'
 
 export interface VanillaScene {
   title: string
@@ -258,4 +259,5 @@ export const vanillaScenes: ReadonlyMap<string, VanillaScene> = new Map<string, 
     },
   ],
   ...chartScenes,
+  ...spaceScenes,
 ])

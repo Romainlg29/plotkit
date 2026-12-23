@@ -1,9 +1,10 @@
-import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
+import { isMark3D, type MarkHit } from '../marks3d/Mark3D.js'
+import type { PlotFrame, PlotFrame3D, PlotMargin } from '../PlotFrame.js'
 import { Mark, type MarkExtent, type MarkHost, type MarkOptions } from './Mark.js'
 
 /**
  * A mark made of others, which paint as one: extend it for a chart type of your own. Make the parts in the constructor, give
- * them to `compose`, and pass new options on to them in `optionsChanged`.
+ * them to `compose`, and pass new options on to them in `optionsChanged`. Made of 3D marks, it draws in a `Plot3D`.
  *
  * @example
  * ```ts
@@ -26,6 +27,11 @@ import { Mark, type MarkExtent, type MarkHost, type MarkOptions } from './Mark.j
  */
 export abstract class CompositeMark<Options extends MarkOptions = MarkOptions> extends Mark<Options> {
   protected readonly parts: Mark[] = []
+
+  /** Whether it belongs in a 3D plot, as its parts then do. @internal */
+  get isPlotMark3D(): boolean {
+    return this.parts.length > 0 && this.parts.every(part => isMark3D(part))
+  }
 
   /** Adds the parts, in the order they paint, and gives them their options. */
   protected compose(...parts: Mark[]): void {
@@ -52,6 +58,19 @@ export abstract class CompositeMark<Options extends MarkOptions = MarkOptions> e
     }
 
     return extent
+  }
+
+  /** What its parts have at a point of a 3D plot: the nearest. */
+  findHit(xPixels: number, yPixels: number, frame: PlotFrame3D): MarkHit | null {
+    let nearest: MarkHit | null = null
+
+    for (const part of this.parts) {
+      const hit = isMark3D(part) && part.visible ? part.findHit(xPixels, yPixels, frame) : null
+
+      if (hit !== null && (nearest === null || hit.depth > nearest.depth)) nearest = hit
+    }
+
+    return nearest
   }
 
   /** @internal */
@@ -91,4 +110,5 @@ const joinExtents = (first: MarkExtent, second: MarkExtent): MarkExtent => ({
   ...first,
   x: joinRanges(first.x, second.x) ?? null,
   y: joinRanges(first.y, second.y) ?? null,
+  z: joinRanges(first.z, second.z) ?? null,
 })

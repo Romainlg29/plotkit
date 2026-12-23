@@ -1,6 +1,6 @@
 import type { Object3DEventMap } from 'three'
 
-import type { Plot } from './Plot.js'
+import type { Plot, PlotHit } from './Plot.js'
 
 /** What a plot canvas tells a plot about the pointer: where it is in the plot's values and pixels. */
 export interface PlotPointerEvent {
@@ -8,6 +8,10 @@ export interface PlotPointerEvent {
   /** The values of the plot's views under the pointer. */
   readonly x: number
   readonly y: number
+  /** The height in a 3D plot; NaN in a flat one. */
+  readonly z: number
+  /** The mark of a 3D plot under the pointer, and which of its samples; null for none, and in a flat plot. */
+  readonly hit: PlotHit | null
   /** From the plot's top left. */
   readonly xPixels: number
   readonly yPixels: number

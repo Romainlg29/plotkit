@@ -5,7 +5,7 @@ import { createColorReader } from './plotColors.js'
 import { PlotPointer } from './PlotPointer.js'
 import { cancelFrame, scheduleFrame } from './rendering/frameScheduler.js'
 import { watchPageTheme } from './rendering/pageTheme.js'
-import { acquireRenderer, type PlotBackend, type PlotRenderer, releaseRenderer } from './rendering/PlotRenderer.js'
+import { acquireRenderer, type PlotBackend, type PlotRenderer, type RendererKind, releaseRenderer } from './rendering/PlotRenderer.js'
 
 /** The options of a `PlotCanvas`. */
 export interface PlotCanvasOptions {
@@ -46,6 +46,8 @@ export class PlotCanvas {
   protected readonly plots = new Map<Plot, () => void>()
   protected container: HTMLElement | null = null
   protected renderer: PlotRenderer | null = null
+  /** What the renderer asked for last can do. */
+  protected rendererKind: RendererKind | null = null
   protected pointer: PlotPointer | null = null
   protected detachContainer: (() => void) | null = null
   protected width = 0
@@ -125,9 +127,7 @@ export class PlotCanvas {
     this.pointer?.dispose()
     this.pointer = null
     cancelFrame(this)
-    this.renderer?.release(this.element)
-    this.renderer = null
-    releaseRenderer(this)
+    this.releaseGpu()
     this.element.remove()
     this.container = null
   }
@@ -143,6 +143,11 @@ export class PlotCanvas {
     }
 
     this.applyTheme()
+    if (this.rendererKind !== null && this.rendererKind !== this.wantedKind) {
+      this.releaseGpu()
+      this.connect()
+    }
+
     this.invalidate()
 
     return this
@@ -213,13 +218,42 @@ export class PlotCanvas {
     renderer.render(this.scene, this.camera, { canvas: this.element, width: Math.round(width * pixelRatio), height: Math.round(height * pixelRatio) })
   }
 
+  /** A 3D plot needs more of its renderer; flat ones are drawn by either. */
+  protected get wantedKind(): RendererKind {
+    return this.rendererKind === 'depth' || [...this.plots.keys()].some(plot => plot.needsDepth) ? 'depth' : 'flat'
+  }
+
+  protected releaseGpu(): void {
+    this.renderer?.release(this.element)
+    this.renderer = null
+    this.rendererKind = null
+    releaseRenderer(this)
+  }
+
   /** Waits for the page's renderer, unless the canvas was detached meanwhile. */
   protected connect(): void {
     const { container } = this
 
-    acquireRenderer(this, this.backendPreference, this.onLost).then(
+    // Plots added right after the canvas was made say which renderer it needs
+    queueMicrotask(() => {
+      if (this.container === container && container !== null && this.renderer === null) this.acquire(container)
+    })
+  }
+
+  protected acquire(container: HTMLElement): void {
+    const kind = this.wantedKind
+
+    this.rendererKind = kind
+    acquireRenderer(this, { preference: this.backendPreference, kind }, this.onLost).then(
       renderer => {
-        if (this.container !== container || container === null) {
+        // A 3D plot was added meanwhile
+        if (this.container === container && this.rendererKind !== kind) {
+          releaseRenderer(this, kind)
+
+          return
+        }
+
+        if (this.container !== container) {
           if (this.container === null) releaseRenderer(this)
 
           return

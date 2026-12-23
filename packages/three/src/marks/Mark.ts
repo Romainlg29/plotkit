@@ -20,9 +20,12 @@ export interface MarkHost {
 export interface MarkExtent {
   readonly x?: Domain | null
   readonly y?: Domain | null
-  /** Room to leave past the ends, as a fraction of the range; none past a 0. Default: 0 for x, 0.05 for y. */
+  /** The height, in a 3D plot. */
+  readonly z?: Domain | null
+  /** Room to leave past the ends, as a fraction of the range; none past a 0. Default: 0 for x, 0.05 for y and z. */
   readonly xPadding?: number
   readonly yPadding?: number
+  readonly zPadding?: number
 }
 
 /** Options every mark takes. */

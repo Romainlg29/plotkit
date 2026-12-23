@@ -1,4 +1,5 @@
-import { AxisView, type AxisViewOptions, Cursor, type SampleData, toSampleSeries } from '@plotkit/core'
+import { AxisView, type AxisViewOptions, Cursor, OrbitView, type OrbitViewOptions, type SampleData, toSampleSeries } from '@plotkit/core'
+import { Plot3D, type PlotHit } from '@plotkit/three'
 import { use, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 import { PlotContext } from './contexts.js'
@@ -29,6 +30,26 @@ export const useAxisView = (options: AxisViewOptions = {}): AxisView => {
 
   return view
 }
+
+/**
+ * Where 3D plots are seen from, to share between them so that they turn together, or to turn from a button. The options are where
+ * it starts, and are read once.
+ *
+ * @example
+ * ```tsx
+ * import { Chart3D, Scatter3D, useOrbitView } from '@plotkit/react'
+ * const Cloud = ({ points }: { points: [number, number, number][] }) => {
+ *   const orbit = useOrbitView({ azimuthDegrees: 45 })
+ *   return (
+ *     <>
+ *       <button onClick={() => orbit.turnTo(0, 90)}>From above</button>
+ *       <Chart3D orbit={orbit}><Scatter3D data={points} /></Chart3D>
+ *     </>
+ *   )
+ * }
+ * ```
+ */
+export const useOrbitView = (options: OrbitViewOptions = {}): OrbitView => useInstance(() => new OrbitView(options), [])
 
 /**
  * The part of an axis on screen, as `[start, end]`. The component renders again each time it moves: keep it small.
@@ -67,8 +88,8 @@ export const useAxisRange = (view: AxisView): readonly [start: number, end: numb
  */
 export const useCursor = (): Cursor => useInstance(() => new Cursor(), [])
 
-/** Where the reader points, in the plot's values; null when they do not. */
-export type CursorValue = { readonly x: number; readonly y: number } | null
+/** Where the reader points, in the plot's values; null when they do not. `z` is NaN in a flat plot. */
+export type CursorValue = { readonly x: number; readonly y: number; readonly z: number } | null
 
 const IDLE_CURSOR = /* @__PURE__ */ new Cursor()
 
@@ -94,7 +115,30 @@ export const useCursorValue = (cursor?: Cursor): CursorValue => {
 
   useSyncExternalStore(source.subscribe, source.getVersion, IDLE_CURSOR.getVersion)
 
-  return source.active ? { x: source.x, y: source.y } : null
+  return source.active ? { x: source.x, y: source.y, z: source.z } : null
+}
+
+/**
+ * What the reader points at in the 3D plot around the component, for a tooltip: `index` finds the row it came from, and `mark` tells
+ * which mark it is of. It renders again when the pointer moves: keep it small.
+ *
+ * @example
+ * ```tsx
+ * import { Chart3D, Scatter3D, Tooltip, useHit } from '@plotkit/react'
+ * const cities = [{ name: 'Brest', at: [0, 1, 4] as const }, { name: 'Lyon', at: [3, 0, 9] as const }]
+ * const points = cities.map(city => city.at)
+ * const Name = () => <>{cities[useHit()?.index ?? 0]?.name}</>
+ * const chart = <Chart3D><Scatter3D data={points} radius={8} /><Tooltip><Name /></Tooltip></Chart3D>
+ * ```
+ */
+export const useHit = (): PlotHit | null => {
+  const plot = use(PlotContext)
+
+  if (!(plot instanceof Plot3D)) throw new Error('useHit() must sit inside <Plot3D> or <Chart3D>. In a flat plot, use useNearestSample().')
+
+  useSyncExternalStore(plot.cursor.subscribe, plot.cursor.getVersion, IDLE_CURSOR.getVersion)
+
+  return plot.hit
 }
 
 /** The sample closest to the pointer; null when the reader does not point, or there is none. */

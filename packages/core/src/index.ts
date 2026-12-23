@@ -19,6 +19,7 @@ export {
 } from './interactions/drag.js'
 export { Interaction, type InteractionDrag, type InteractionOptions, type InteractionPinch, type InteractionPoint } from './interactions/Interaction.js'
 export { type AxisSelection, InteractionArea, type InteractionAreaOptions, type InteractionAxes } from './interactions/InteractionArea.js'
+export { createOrbitInteractions, DragOrbit, type DragOrbitOptions, KeyOrbit, type KeyOrbitOptions } from './interactions/orbit.js'
 export { InteractionController, type InteractionControllerOptions, type InteractionTarget, readTouchAction } from './interactions/InteractionController.js'
 export type { KeyBinding, KeyCombination } from './interactions/keys.js'
 export {
@@ -32,6 +33,8 @@ export {
   type KeyZoomOptions,
 } from './interactions/press.js'
 export { PinchZoom, type PinchZoomOptions, WheelPan, type WheelPanOptions, WheelZoom, type WheelZoomOptions } from './interactions/wheel.js'
+export { OrbitView, type Direction, type OrbitViewOptions } from './OrbitView.js'
+export { PointSeries, type PointData, type PointSeriesOptions, toPointSeries } from './PointSeries.js'
 export { SampleSeries, type NumberList, type SampleSeriesOptions } from './SampleSeries.js'
 export { createCategoryScale, createTimeScale, linearScale, logarithmicScale, type Domain, type Scale } from './scale.js'
 export { SeriesWindow, type SeriesWindowRequest } from './SeriesWindow.js'

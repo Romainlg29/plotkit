@@ -2,8 +2,8 @@
  * Times what a frame costs the CPU, on the built packages: run `pnpm build` first. No GPU takes part, so these are not frame
  * rates. `--json` prints the numbers alone.
  */
-import { AxisView, SampleSeries, SeriesWindow } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
-import { AxisMark, GridMark, LineMark, Plot, ScatterMark } from '../packages/three/dist/index.js'
+import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
+import { Axes3DMark, AxisMark, GridMark, LineMark, Plot, Plot3D, Scatter3DMark, ScatterMark, SurfaceMark } from '../packages/three/dist/index.js'
 
 const FRAMES = 200
 const PIXELS = 1600
@@ -82,6 +82,42 @@ points.setSize(800, 400, 2)
 measure('A scatter of 1,000,000 points: pan and zoom', i => {
   points.x.zoomBy(i % 40 < 20 ? 1.2 : 1 / 1.2)
   points.prepare()
+})
+
+const createSpace = mark => {
+  const space = new Plot3D({ ink: '#000000' }).add(new Axes3DMark({ x: 'x', y: 'y', z: 'z' }), mark)
+
+  space.setSize(800, 600, 2)
+  space.prepare()
+
+  return space
+}
+
+const cloudOf = count => ({ x: createValues(count), y: createValues(count).reverse(), z: createValues(count).map((value, i) => value * Math.cos(i)) })
+const cloud = createSpace(new Scatter3DMark({ data: cloudOf(1_000_000), fill: '#000000' }))
+const surface = createSpace(new SurfaceMark({ data: new GridData({ columns: 1000, rows: 1000, values: createValues(1_000_000) }) }))
+
+measure('3D: a scatter of 1,000,000 points and its axes: turn', () => {
+  cloud.orbit.turnBy(1)
+  cloud.prepare()
+})
+measure('3D: a surface of 1,000,000 values and its axes: turn', () => {
+  surface.orbit.turnBy(1)
+  surface.prepare()
+})
+measure('3D: finding which of 1,000,000 points is pointed at', i => cloud.fromPixels(300 + (i % 200), 300))
+measure('3D: finding where a surface of 1,000,000 values is pointed at', i => surface.fromPixels(300 + (i % 200), 300))
+
+const trail = new PointSeries({ capacity: 1_000_000 })
+const start = cloudOf(1_000_000)
+const added = cloudOf(20_000)
+const stream = new Plot3D({ x: [-1, 2], y: [-1, 2], z: [-2, 2] }).add(new Scatter3DMark({ data: trail, fill: '#000000' }))
+
+trail.appendMany(start.x, start.y, start.z)
+stream.setSize(800, 600, 2)
+measure('3D: a live scatter of 1,000,000 points, 20,000 more each frame', () => {
+  trail.appendMany(added.x, added.y, added.z)
+  stream.prepare()
 })
 
 const BATCH = 20_000

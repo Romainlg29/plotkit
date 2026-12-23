@@ -1,4 +1,5 @@
 import type { AxisView } from '../AxisView.js'
+import type { OrbitView } from '../OrbitView.js'
 import type { Domain } from '../scale.js'
 
 /** Which axes an interaction moves. */
@@ -21,6 +22,8 @@ export interface InteractionAreaOptions {
   bottom: number
   /** A polar plot turns x around its centre: only y zooms, from the centre, and nothing pans. Default: false. */
   polar?: boolean
+  /** Where a 3D plot is seen from: with both axes, zooming and panning move this view, and with one that axis' own. */
+  orbit?: OrbitView | null
   /** Shows a selection while it is dragged, and takes it away with null. */
   showSelection?: (selection: AxisSelection | null, fill?: string) => void
 }
@@ -52,9 +55,11 @@ export class InteractionArea {
   readonly right: number
   readonly bottom: number
   readonly polar: boolean
+  /** Null for a flat plot. */
+  readonly orbit: OrbitView | null
   readonly showSelection: (selection: AxisSelection | null, fill?: string) => void
 
-  constructor({ x, y, left, top, right, bottom, polar = false, showSelection = () => {} }: InteractionAreaOptions) {
+  constructor({ x, y, left, top, right, bottom, polar = false, orbit = null, showSelection = () => {} }: InteractionAreaOptions) {
     this.x = x
     this.y = y
     this.left = left
@@ -62,11 +67,14 @@ export class InteractionArea {
     this.right = right
     this.bottom = bottom
     this.polar = polar
+    this.orbit = orbit
     this.showSelection = showSelection
   }
 
   /** The axes that a point is about: both inside the area, one over the labels of an axis, none in a corner. */
   axesAt(xPixels: number, yPixels: number): InteractionAxes | 'none' {
+    if (this.orbit !== null) return 'both'
+
     const isBeside = xPixels < this.left || xPixels > this.right
     const isBelow = yPixels < this.top || yPixels > this.bottom
 
@@ -81,9 +89,25 @@ export class InteractionArea {
   panBy(xPixels: number, yPixels: number, axes: InteractionAxes | 'none' = 'both'): void {
     if (this.polar) return
 
+    if (this.orbit !== null) {
+      this.panOrbit(this.orbit, xPixels, yPixels, axes)
+
+      return
+    }
+
     if (xPixels !== 0 && moves(axes, 'x')) this.x.panBy(-xPixels / (this.right - this.left))
 
     if (yPixels !== 0 && moves(axes, 'y')) this.y.panBy(yPixels / (this.bottom - this.top))
+  }
+
+  /** Moves the view by fractions of what it shows, right and up, as keys do. */
+  moveBy(across: number, upwards: number): void {
+    if (this.orbit !== null) this.orbit.panBy(-across, -upwards)
+    else {
+      if (across !== 0) this.x.panBy(across)
+
+      if (upwards !== 0) this.y.panBy(upwards)
+    }
   }
 
   /** Zooms by a factor (2 shows half as much) around a point, or around the middle. */
@@ -94,13 +118,24 @@ export class InteractionArea {
       return
     }
 
-    if (moves(axes, 'x')) this.x.zoomBy(factor, point === null ? 0.5 : (point.x - this.left) / (this.right - this.left))
+    if (this.orbit !== null && axes === 'both') {
+      this.zoomOrbit(this.orbit, factor, point)
 
-    if (moves(axes, 'y')) this.y.zoomBy(factor, point === null ? 0.5 : (this.bottom - point.y) / (this.bottom - this.top))
+      return
+    }
+
+    // In a 3D plot the pointer is over no one value of an axis
+    const around = this.orbit === null ? point : null
+
+    if (moves(axes, 'x')) this.x.zoomBy(factor, around === null ? 0.5 : (around.x - this.left) / (this.right - this.left))
+
+    if (moves(axes, 'y')) this.y.zoomBy(factor, around === null ? 0.5 : (this.bottom - around.y) / (this.bottom - this.top))
   }
 
   /** Shows the whole domain again. */
   reset(axes: InteractionAxes | 'none' = 'both'): void {
+    if (axes === 'both') this.orbit?.reset()
+
     if (moves(axes, 'x')) this.x.reset()
 
     if (moves(axes, 'y')) this.y.reset()
@@ -112,6 +147,38 @@ export class InteractionArea {
     const up = Math.min(1, Math.max(0, (this.bottom - yPixels) / (this.bottom - this.top)))
 
     return [this.x.fromFraction(across), this.y.fromFraction(up)]
+  }
+
+  protected zoomOrbit(orbit: OrbitView, factor: number, point: { x: number; y: number } | null): void {
+    if (point === null) {
+      orbit.zoomBy(factor)
+
+      return
+    }
+
+    const { side } = this
+
+    orbit.zoomBy(factor, (point.x - (this.left + this.right) / 2) / side, ((this.top + this.bottom) / 2 - point.y) / side)
+  }
+
+  /** The shorter side, which an orbit view measures its moves with. */
+  protected get side(): number {
+    return Math.max(1, Math.min(this.right - this.left, this.bottom - this.top))
+  }
+
+  /** Moves the plot with the pointer, or the values along one axis as far as the pointer went along it on screen. */
+  protected panOrbit(orbit: OrbitView, xPixels: number, yPixels: number, axes: InteractionAxes | 'none'): void {
+    const { side } = this
+
+    if (axes === 'both') orbit.panBy(xPixels / side, -yPixels / side)
+
+    if (axes === 'both' || axes === 'none') return
+
+    const { right, up } = orbit.directions
+    const index = axes === 'x' ? 0 : 1
+    const moved = (xPixels * right[index] - yPixels * up[index]) / (side * orbit.zoom)
+
+    if (moved !== 0) this[axes].panBy(-moved)
   }
 }
 
