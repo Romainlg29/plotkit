@@ -132,3 +132,27 @@ it('keeps drawing when a callback throws, and reports the error', () => {
   expect(report).toHaveBeenCalledExactlyOnceWith(error)
   expect(next).toHaveBeenCalledOnce()
 })
+
+it.each([
+  { framesPerSecond: 30, screen: 60, calls: 30 },
+  { framesPerSecond: 60, screen: 144, calls: 60 },
+  { framesPerSecond: 60, screen: 60, calls: 60 },
+  { framesPerSecond: 120, screen: 60, calls: 60 },
+  { framesPerSecond: 2, screen: 60, calls: 2 },
+])('calls $framesPerSecond times a second at most on a screen of $screen', ({ framesPerSecond, screen, calls }) => {
+  const callback = vi.fn<(seconds: number, deltaSeconds: number) => void>()
+
+  createLoop().add(callback, { framesPerSecond })
+  // Screens are never exactly on time
+  for (let frame = 0; frame <= screen * 10; frame++) showFrame(1000 + (frame * 1000) / screen + (frame % 3) * 0.2)
+
+  expect(Math.abs(callback.mock.calls.length - 1 - calls * 10)).toBeLessThanOrEqual(2)
+  const deltas = callback.mock.calls.map(([, deltaSeconds]) => deltaSeconds)
+
+  expect(deltas.reduce((sum, delta) => sum + delta, 0)).toBeCloseTo(callback.mock.calls.at(-1)![0])
+  expect(callback.mock.calls.at(-1)![0]).toBeGreaterThan(9.4)
+})
+
+it('refuses a rate that would never call', () => {
+  expect(() => createLoop().add(vi.fn(), { framesPerSecond: 0 })).toThrow('framesPerSecond must be above 0')
+})

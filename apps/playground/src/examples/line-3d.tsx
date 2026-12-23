@@ -54,7 +54,8 @@ const Path = ({
 
   const walk = useInstance(() => createWalk(start, trail, head), [start, trail, head])
 
-  useAnimationFrame(walk)
+  // As fast on a screen that shows 120 frames a second
+  useAnimationFrame(walk, { framesPerSecond: 60 })
 
   return (
     <>

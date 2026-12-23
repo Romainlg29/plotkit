@@ -1,6 +1,5 @@
 import { GridData, inferno } from '@plotkit/core'
-import { Axes, Chart, Heatmap, useInstance } from '@plotkit/react'
-import { useEffect } from 'react'
+import { Axes, Chart, Heatmap, useAnimationFrame, useInstance } from '@plotkit/react'
 
 const COLUMNS = 512
 const ROWS = 200
@@ -16,28 +15,33 @@ const readLevel = (column: number, step: number): number => {
   )
 }
 
-export default function Example() {
+/** Returns what adds the next row. */
+const createSweep = (grid: GridData) => {
+  const row = new Float32Array(COLUMNS)
+  let step = 0
+
+  return (): void => {
+    for (let column = 0; column < COLUMNS; column++) row[column] = readLevel(column, step)
+
+    // The others scroll up: only this row goes to the GPU
+    grid.appendRow(row)
+    step++
+  }
+}
+
+const Spectrum = () => {
   const grid = useInstance(() => new GridData({ columns: COLUMNS, rows: ROWS }), [])
+  const sweep = useInstance(() => createSweep(grid), [grid])
 
-  useEffect(() => {
-    const row = new Float32Array(COLUMNS)
-    let step = 0
-    const timer = setInterval(() => {
-      for (let column = 0; column < COLUMNS; column++) {
-        row[column] = readLevel(column, step)
-      }
+  useAnimationFrame(sweep, { framesPerSecond: 30 })
 
-      // The others scroll up: only this row goes to the GPU
-      grid.appendRow(row)
-      step++
-    }, 33)
+  return <Heatmap data={grid} xRange={[0, 24]} valueRange={[0, 1.1]} ramp={inferno} />
+}
 
-    return () => clearInterval(timer)
-  }, [grid])
-
+export default function Example() {
   return (
     <Chart label="A scrolling spectrogram">
-      <Heatmap data={grid} xRange={[0, 24]} valueRange={[0, 1.1]} ramp={inferno} />
+      <Spectrum />
       <Axes x="Frequency (kHz)" y="Sweep" grid="none" />
     </Chart>
   )

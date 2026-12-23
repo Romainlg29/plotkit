@@ -18,17 +18,11 @@ export default function draw(container: HTMLElement) {
     new LineMark({ data: series, stroke: '#00b894', width: 2 }),
   )
 
-  const started = performance.now()
-  const timer = setInterval(() => {
-    const seconds = (performance.now() - started) / 1000
-
-    // Appending is all it takes: the chart draws at the next frame
+  chart.canvas.onFrame(seconds => {
+    // Appending is all it takes: the chart draws in this frame
     series.append(seconds, Math.sin(seconds * 2) + 0.3 * Math.sin(seconds * 11))
     if (seconds > SECONDS_SHOWN) chart.plot.x.setRange(seconds - SECONDS_SHOWN, seconds)
-  }, 16)
+  })
 
-  return () => {
-    clearInterval(timer)
-    chart.dispose()
-  }
+  return () => chart.dispose()
 }

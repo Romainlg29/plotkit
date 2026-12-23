@@ -3,7 +3,7 @@ import { act, type ReactNode, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { PlotCanvas, useAnimationFrame } from '../src/index.js'
+import { type AnimationFrameOptions, PlotCanvas, useAnimationFrame } from '../src/index.js'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -16,8 +16,8 @@ const showFrame = (deltaSeconds: number): void => {
   for (const callback of callbacks) callback(0, deltaSeconds)
 }
 
-const Animated = ({ callback, enabled }: { callback: FrameCallback; enabled?: boolean }) => {
-  useAnimationFrame(callback, enabled === undefined ? {} : { enabled })
+const Animated = ({ callback, ...options }: AnimationFrameOptions & { callback: FrameCallback }) => {
+  useAnimationFrame(callback, options)
 
   return null
 }
@@ -78,4 +78,13 @@ it('pauses, and goes on from the same time', async () => {
 
 it('says where it belongs when there is no canvas around it', async () => {
   await expect(show(<Animated callback={vi.fn()} />)).rejects.toThrow('must sit inside <Chart> or <PlotCanvas>')
+})
+
+it('passes the rate on', async () => {
+  await show(
+    <PlotCanvas>
+      <Animated callback={vi.fn()} framesPerSecond={30} />
+    </PlotCanvas>,
+  )
+  expect(PlotCanvasInstance.prototype.onFrame).toHaveBeenCalledWith(expect.any(Function), { framesPerSecond: 30 })
 })

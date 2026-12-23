@@ -1,6 +1,5 @@
 import { GridData, inferno } from '@plotkit/core'
-import { Axes, Chart, Heatmap, useInstance } from '@plotkit/react'
-import { useEffect } from 'react'
+import { Axes, Chart, Heatmap, useAnimationFrame, useInstance } from '@plotkit/react'
 
 const BANDS = 512
 const SWEEPS = 240
@@ -14,23 +13,33 @@ const measure = (sweep: number, band: number) => {
   return Math.exp(-((band - first) ** 2) / 90) + 0.7 * Math.exp(-((band - second) ** 2) / 300) + Math.random() * 0.15
 }
 
+/** Returns what adds the next row. */
+const createSweeper = (sweeps: GridData) => {
+  const row = new Float32Array(BANDS)
+  let sweep = 0
+
+  return (): void => {
+    for (let band = 0; band < BANDS; band++) row[band] = measure(sweep, band)
+
+    sweeps.appendRow(row)
+    sweep++
+  }
+}
+
 /** Thirty rows a second. Each one goes to the GPU alone: the rest of the picture is already there. */
-export default function Waterfall() {
+const Sweeps = () => {
   const sweeps = useInstance(() => new GridData({ columns: BANDS, rows: SWEEPS }), [])
+  const addSweep = useInstance(() => createSweeper(sweeps), [sweeps])
 
-  useEffect(() => {
-    let sweep = 0
-    const timer = setInterval(() => {
-      sweeps.appendRow(Float32Array.from({ length: BANDS }, (_empty, band) => measure(sweep, band)))
-      sweep++
-    }, 1000 / 30)
+  useAnimationFrame(addSweep, { framesPerSecond: 30 })
 
-    return () => clearInterval(timer)
-  }, [sweeps])
+  return <Heatmap data={sweeps} xRange={FREQUENCIES} valueRange={[0, 1.2]} ramp={inferno} />
+}
 
+export default function Waterfall() {
   return (
     <Chart label="A scrolling spectrum" interactive={false}>
-      <Heatmap data={sweeps} xRange={FREQUENCIES} valueRange={[0, 1.2]} ramp={inferno} />
+      <Sweeps />
       <Axes x="Frequency (kHz)" y="Sweep" grid="none" />
     </Chart>
   )
