@@ -3,6 +3,8 @@ import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
 import type { MarkColorScale, MarkSwatch } from './markColors.js'
+import { findPartsInside, type MarkPlacement } from './findInside.js'
+import type { PixelOutline } from './PixelOutline.js'
 import { fadeMeshes } from './fadeMeshes.js'
 import type { ReadableParts } from './readableParts.js'
 
@@ -27,6 +29,14 @@ export interface PlotPlace {
   readonly y: number
   readonly xPixels: number
   readonly yPixels: number
+}
+
+/** The part of a mark that is nearest to a point. */
+export interface NearPart {
+  /** The number of the sample, in the order of the data. */
+  readonly index: number
+  /** In pixels. */
+  readonly distance: number
 }
 
 /** What a mark draws, for axes without a domain of their own. Null, or left out, for an axis it says nothing about. */
@@ -149,6 +159,25 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   /** What of it can be read value by value, with keys or by a screen reader. Default: nothing. */
   readParts(): ReadableParts | null {
     return null
+  }
+
+  /** The part nearest to a point of a flat plot, within `reach` pixels: for a line, which is too thin to be right under the pointer. */
+  findNear(_place: PlotPlace, _reach: number, _frame: PlotFrame): NearPart | null {
+    return null
+  }
+
+  /** Which of its parts are inside an outline drawn over the plot. Default: those of `readParts`, at their places. */
+  findInside(outline: PixelOutline, frame: PlotFrame): readonly number[] {
+    const parts = this.readParts()
+
+    return parts === null ? [] : findPartsInside(parts, outline, this.placeIn(frame))
+  }
+
+  /** The frame with the views the mark is placed by. */
+  protected placeIn(frame: PlotFrame): MarkPlacement {
+    const { x = frame.x, y = frame.y } = this.views
+
+    return { frame, x, y }
   }
 
   /** What the reader can do with it: the plot takes these interactions, and gives them back, with the mark. */

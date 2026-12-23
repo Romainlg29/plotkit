@@ -85,6 +85,8 @@ export abstract class Interaction<Options extends InteractionOptions = Interacti
   /** A button went down, or a finger. Return what follows the pointer, or null to leave it to another interaction. */
   drag?(event: PointerEvent, point: InteractionPoint): InteractionDrag | null
   pinch?(pinch: InteractionPinch): boolean
+  /** A press that did not move, once it is up. A drag may have started with it. */
+  click?(event: PointerEvent, point: InteractionPoint): boolean
   doubleClick?(event: MouseEvent, point: InteractionPoint): boolean
   /** A key went down with the pointer over the plot, at `point`, or the focus on it (null). It checks the key itself. */
   keyDown?(event: KeyboardEvent, area: InteractionArea, point: InteractionPoint | null): boolean

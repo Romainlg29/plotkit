@@ -16,8 +16,8 @@ import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
 import { readBasePosition, widenRange } from './AreaMark.js'
-import { Mark, type MarkExtent, type MarkScales, type Subscribable, type ViewedMarkOptions } from './Mark.js'
-import { pickColors, type SampleColors, writeColors } from './pointColors.js'
+import { Mark, type MarkExtent, type MarkScales, type Subscribable, type ViewedMarkOptions, type PlotPlace } from './Mark.js'
+import { fadeOtherGroups, pickColors, type SampleColors, writeColors } from './pointColors.js'
 import { type ReadableParts, readSamples, readSpan } from './readableParts.js'
 
 /** The options of a `BarMark`. */
@@ -38,6 +38,8 @@ export interface BarMarkOptions extends ViewedMarkOptions {
   fill?: string
   /** A colour per bar, in place of `fill`. */
   fills?: SampleColors
+  /** The bars that stand out, by their numbers in the data as `plot.hit` gives them: the others fade. Default: null, none fades. */
+  selected?: NumberList | null
   /** Default: 1. */
   opacity?: number
   /** Rounds the corners away from the base, in pixels. Default: 0. */
@@ -93,6 +95,7 @@ interface WrittenBars {
   /** Null when each bar has its own. */
   readonly basePosition: number | null
   readonly readColor: ColorReader
+  readonly selected: NumberList | null
 }
 
 /**
@@ -151,6 +154,71 @@ export class BarMark extends Mark<BarMarkOptions> {
 
     // Bars on their side are in no order along x
     return direction === 'across' ? { ...parts, findNearest: () => null } : parts
+  }
+
+  /** The bar at a point, or right beside it for one a pixel wide. Of several there, the furthest reaching, as the one drawn for them. */
+  override findPart({ x, y }: PlotPlace): number | null {
+    const { series, written } = this
+    const isAcross = this.options.direction === 'across'
+
+    if (written === null) return null
+
+    const { placeScale, valueScale } = written
+    const [place, value] = isAcross ? [placeScale.forward(y), valueScale.forward(x)] : [placeScale.forward(x), valueScale.forward(y)]
+    const { slack, valueSlack } = this.readSlack(isAcross)
+    const [from, to] = this.findColumn(placeScale, place, slack)
+    let found: number | null = null
+    let furthest = -1
+
+    for (let index = from; index < to; index++) {
+      const [left, right] = this.placeBar(placeScale, index, slack)
+      const base = written.basePosition ?? valueScale.forward((this.options.base as NumberList)[index - series.firstIndex]!)
+      const end = valueScale.forward(series.getY(index))
+      const isInside = place >= left && place <= right && value >= Math.min(base, end) - valueSlack && value <= Math.max(base, end) + valueSlack
+
+      if (!isInside || Math.abs(end - base) <= furthest) continue
+
+      found = index
+      furthest = Math.abs(end - base)
+    }
+
+    return found
+  }
+
+  /** How far beside a bar still is on it: a pixel for one that is thinner, two past its end. As positions of the scales. */
+  protected readSlack(isAcross: boolean): { slack: number; valueSlack: number } {
+    const { projection, polar } = this.mesh
+
+    if (polar.z > 0) return { slack: 0, valueSlack: 0 }
+
+    const [along, up] = isAcross ? [projection.z, projection.x] : [projection.x, projection.z]
+
+    return { slack: 1 / Math.abs(along), valueSlack: 2 / Math.abs(up) }
+  }
+
+  /** The edges of a bar on the scale's line, at least `slack` from its middle. */
+  protected placeBar(scale: Scale, index: number, slack: number): readonly [left: number, right: number] {
+    const { series } = this
+    const { barWidth = this.readUsualWidth(), offset = 0 } = this.options
+    const half = (typeof barWidth === 'number' ? barWidth : barWidth[index - series.firstIndex]!) / 2
+    const middle = series.getX(index)
+    const [left, right] = [offsetPosition(scale, middle, offset - half), offsetPosition(scale, middle, offset + half)]
+    const missing = Math.max(0, slack - Math.abs(right - left) / 2)
+
+    return [Math.min(left, right) - missing, Math.max(left, right) + missing]
+  }
+
+  /** The bars that may be at a place: all of them when they are in no order, or each as wide as it likes. */
+  protected findColumn(scale: Scale, place: number, slack: number): readonly [from: number, to: number] {
+    const { series } = this
+    const { barWidth = this.readUsualWidth(), offset = 0 } = this.options
+
+    if (!series.sorted || typeof barWidth !== 'number') return [series.firstIndex, series.endIndex]
+
+    const low = moveValue(scale, scale.inverse(place - slack), -offset - barWidth / 2)
+    const high = moveValue(scale, scale.inverse(place + slack), -offset + barWidth / 2)
+
+    return [Math.max(series.firstIndex, series.findIndexAt(low) - 1), Math.min(series.endIndex, series.findIndexAt(high) + 1)]
   }
 
   override update(frame: PlotFrame): void {
@@ -241,10 +309,10 @@ export class BarMark extends Mark<BarMarkOptions> {
 
   protected writeBars({ place, value, length }: { place: AxisView; value: AxisView; length: number }, readColor: ColorReader): void {
     const { series, groups, options } = this
-    const { base = 0, fills, barWidth, mergeBelow = 1 } = options
+    const { base = 0, fills, barWidth, mergeBelow = 1, selected = null } = options
     const areOther = groups.update({ series, view: place, length, mergeBelow: typeof barWidth === 'object' ? 0 : mergeBelow })
     const basePosition = typeof base === 'number' ? readBasePosition(value, base) : null
-    const wanted = { series, version: series.version, placeScale: place.scale, valueScale: value.scale, basePosition, readColor }
+    const wanted = { series, version: series.version, placeScale: place.scale, valueScale: value.scale, basePosition, readColor, selected }
 
     if (this.isWrittenFor(wanted) && !areOther) return
 
@@ -260,6 +328,8 @@ export class BarMark extends Mark<BarMarkOptions> {
     this.writeCorners(place, value, basePosition)
     if (fills === undefined || count === series.length) writeColors(this.buffers.colors('color'), fills, { count, first: 0 }, readColor)
     else pickColors(this.buffers.colors('color'), fills, this.chosen.subarray(0, count), readColor)
+
+    if (selected !== null) fadeOtherGroups(this.buffers.colors('color'), groups, { selected, first: series.firstIndex, count: series.length })
 
     this.buffers.commit(count)
     this.mesh.visible = count > 0

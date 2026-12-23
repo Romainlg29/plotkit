@@ -2,6 +2,7 @@ import type { AxisView } from '../AxisView.js'
 import type { OrbitView } from '../OrbitView.js'
 import type { Domain } from '../scale.js'
 import type { ValueReader } from './read.js'
+import type { PartPicker } from './select.js'
 
 /** Which axes an interaction moves. */
 export type InteractionAxes = 'both' | 'x' | 'y'
@@ -29,6 +30,8 @@ export interface InteractionAreaOptions {
   showSelection?: (selection: AxisSelection | null, fill?: string) => void
   /** What reads values one by one, for keys. Default: none. */
   reader?: ValueReader | null
+  /** What finds the parts of marks, to select them. Default: none. */
+  picker?: PartPicker | null
 }
 
 /**
@@ -62,8 +65,11 @@ export class InteractionArea {
   readonly orbit: OrbitView | null
   readonly showSelection: (selection: AxisSelection | null, fill?: string) => void
   readonly reader: ValueReader | null
+  readonly picker: PartPicker | null
 
-  constructor({ x, y, left, top, right, bottom, polar = false, orbit = null, showSelection = () => {}, reader = null }: InteractionAreaOptions) {
+  constructor(options: InteractionAreaOptions) {
+    const { x, y, left, top, right, bottom, polar = false, orbit = null, showSelection = () => {}, reader = null, picker = null } = options
+
     this.x = x
     this.y = y
     this.left = left
@@ -74,6 +80,7 @@ export class InteractionArea {
     this.orbit = orbit
     this.showSelection = showSelection
     this.reader = reader
+    this.picker = picker
   }
 
   /** The axes that a point is about: both inside the area, one over the labels of an axis, none in a corner. */

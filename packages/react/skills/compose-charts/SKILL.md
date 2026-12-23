@@ -167,6 +167,29 @@ export const Stacked = () => (
 `createHistogram(values)` gives the `data` of `<Bars>` and its `binWidth`. `<BoxPlot data={groups}>` takes raw values.
 Bars and candles too narrow to see are drawn as one (`mergeBelow`), so a million of them pan at 60 fps.
 
+### Selecting points and bars
+
+```tsx
+import { Chart, ClickSelect, DefaultInteractions, LassoSelect, Scatter } from '@plotkit/react'
+import { useState } from 'react'
+
+export const Selectable = ({ data }: { data: { x: Float32Array; y: Float32Array } }) => {
+  const [selected, setSelected] = useState<readonly number[] | null>(null)
+
+  return (
+    <Chart>
+      <Scatter data={data} selected={selected} />
+      <LassoSelect keys="Shift" onSelect={([first]) => setSelected(first?.indices ?? null)} />
+      <ClickSelect onSelect={part => setSelected(part && [part.index])} />
+      <DefaultInteractions />
+    </Chart>
+  )
+}
+```
+
+`selected` (of `<Scatter>` and `<Bars>`) fades the others. With several marks, each entry says its `mark`, which has the `name` you gave it.
+For a box, use `onSelectParts` of `<DragSelect>`.
+
 ### Legend and colour bar
 
 ```tsx
@@ -238,7 +261,7 @@ export const Disk = () => (
 
 Keep the data outside the component or in `useMemo`: another object is laid out again. These marks set their own axes, so give the
 chart no `x` or `y`; only `<Waterfall>` and `<Violins>` stand on yours. `useHit` also works for scatters, pies, shapes, funnels and
-networks; lines and bars use `useNearestSample`. Options are in `draw-charts` of `@plotkit/three`.
+networks, bars and areas, and the nearest line. `useNearestSample` reads one series at the pointer's x, however far it is. Options are in `draw-charts` of `@plotkit/three`.
 
 ### Linked charts
 

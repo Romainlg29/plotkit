@@ -26,12 +26,14 @@ export {
   type MarkHost,
   type MarkOptions,
   type MarkScales,
+  type NearPart,
   type PlotPlace,
   type Subscribable,
   type ViewedMarkOptions,
 } from './marks/Mark.js'
 export type { MarkColorScale, MarkSwatch } from './marks/markColors.js'
 export { NetworkMark, type NetworkMarkOptions, type NetworkNode } from './marks/NetworkMark.js'
+export type { PixelOutline } from './marks/PixelOutline.js'
 export type { SampleColors } from './marks/pointColors.js'
 export { PieMark, type PieMarkOptions } from './marks/PieMark.js'
 export { PolarAxisMark, type PolarAxisMarkOptions } from './marks/PolarAxisMark.js'
@@ -65,7 +67,7 @@ export { Tooltip, type TooltipOptions, type TooltipPoint } from './overlays/Tool
 export type { PlotPart } from './plotParts.js'
 export type { PlotAxis } from './plotViews.js'
 export { Plot, type PlotOptions, type PlotRegion, type PlotTheme } from './Plot.js'
-export type { PlotHit, PlotPoint } from './PlotPoint.js'
+export type { PlotHit, PlotPoint, PlotSelection } from './PlotPoint.js'
 export { Plot3D, type Plot3DOptions } from './Plot3D.js'
 export { PlotCanvas, type PlotCanvasOptions, type PlotImageOptions } from './PlotCanvas.js'
 export type { PlotEventMap, PlotPointerEvent } from './PlotEvents.js'

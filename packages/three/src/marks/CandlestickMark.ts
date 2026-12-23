@@ -3,7 +3,7 @@ import { type NumberList, SampleGroups, SampleSeries } from '@plotkit/core'
 import type { PlotFrame } from '../PlotFrame.js'
 import { BarMark, findSmallestStep } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
-import type { MarkExtent, ViewedMarkOptions } from './Mark.js'
+import type { MarkExtent, ViewedMarkOptions, PlotPlace } from './Mark.js'
 import type { MarkSwatch } from './markColors.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
@@ -98,6 +98,19 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
     const half = this.candleWidth / 2
 
     return { x: places === null ? null : [places[0] - half, places[1] + half], y: low === null || high === null ? null : [low[0], high[1]] }
+  }
+
+  /** The candle at a point, wick and all. Of several drawn as one, the period right there. */
+  override findPart({ x, y }: PlotPlace): number | null {
+    const { highs, lows, candleWidth } = this
+    const index = highs.findNearest(x)
+
+    if (index === null || !this.groups.selectAround(index) || Math.abs(highs.getX(index) - x) > Math.max(candleWidth, this.usualWidth * 1.25) / 2) return null
+
+    const { highest } = this.groups
+    const lowest = this.groups.findLowest(lows)
+
+    return highest >= 0 && lowest >= 0 && y >= lows.getY(lowest) && y <= highs.getY(highest) ? index : null
   }
 
   override update(frame: PlotFrame): void {

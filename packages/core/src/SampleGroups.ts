@@ -85,6 +85,15 @@ export class SampleGroups {
     this.findExtremes(this.series!)
   }
 
+  /** The same for the group that a sample is in. Returns false when it is in none of them. */
+  selectAround(index: number): boolean {
+    if (index < this.from || index >= this.to) return false
+
+    this.select(Math.floor(index / this.size) - Math.floor(this.from / this.size))
+
+    return true
+  }
+
   /** The number of the lowest sample that another series has in the group selected: for the lows that go with these highs. */
   findLowest(other: SampleSeries): number {
     this.findExtremes(other)

@@ -12,6 +12,7 @@ import {
 
 import { isMark3D, type Mark3D, type MarkHit } from './marks3d/Mark3D.js'
 import { Plot, type PlotOptions } from './Plot.js'
+import { PlotPicker } from './PlotPicker.js'
 import type { PlotHit, PlotPoint } from './PlotPoint.js'
 import type { PlotFrame3D } from './PlotFrame.js'
 import type { PlotPart } from './plotParts.js'
@@ -157,7 +158,7 @@ export class Plot3D extends Plot {
     const { frame, orbit, showSelection } = this
     const edges = { left: left + frame.left, top: top + frame.top, right: left + frame.right, bottom: top + frame.bottom }
 
-    return new InteractionArea({ x: this.x, y: this.y, ...edges, orbit, showSelection, reader })
+    return new InteractionArea({ x: this.x, y: this.y, ...edges, orbit, showSelection, reader, picker: new PlotPicker(this, left, top) })
   }
 
   override createInteractions({ wheelKeys }: DefaultInteractionOptions = {}): Interaction[] {
