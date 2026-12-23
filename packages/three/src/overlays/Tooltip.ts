@@ -1,4 +1,5 @@
-import type { Plot, PlotHit } from '../Plot.js'
+import type { Plot } from '../Plot.js'
+import type { PlotHit } from '../PlotPoint.js'
 import { Overlay, type OverlayOptions, type OverlayPlace, type OverlayStage } from './Overlay.js'
 import { setContent } from './setContent.js'
 
