@@ -159,6 +159,10 @@ export const showBetween = (low: number, high: number): void => points.setOption
 Without a `ramp`, `filterRange` alone filters points of one `fill`. Points left out are not hit either. Prefer this to `fills`, which are
 sent whole at each change.
 
+When points hide each other, `new DensityMark({ data, ramp: viridis })` colours each place by how many there are, for millions of
+them, live or not. `cellSize` is in pixels, `scale: linearScale` spreads the colours evenly, and `density.readCount(x, y)` is for a
+tooltip.
+
 ### Trees, flows and maps
 
 ```ts

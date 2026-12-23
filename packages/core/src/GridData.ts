@@ -1,8 +1,8 @@
 import type { NumberList } from './SampleSeries.js'
 import type { Domain } from './scale.js'
 
-/** What an empty cell holds: far below any real value, and safe in a shader, where NaN is not. */
-const NO_VALUE = -3e38
+/** What an empty cell of a grid holds: far below any real value, and safe in a shader, where NaN is not. @internal */
+export const EMPTY_CELL = -3e38
 /** Below this a cell is empty: 32-bit floats do not hold -3e38 exactly. */
 const EMPTY_BELOW = -1e38
 
@@ -52,7 +52,7 @@ export class GridData {
 
     this.columns = columns
     this.rows = rows
-    this.values = new Float32Array(columns * rows).fill(NO_VALUE)
+    this.values = new Float32Array(columns * rows).fill(EMPTY_CELL)
     if (values !== undefined) this.setValues(values)
   }
 
@@ -125,7 +125,7 @@ export class GridData {
     for (let i = 0; i < source.length; i++) {
       const value = source[i]!
 
-      this.values[offset + i] = Number.isNaN(value) ? NO_VALUE : value
+      this.values[offset + i] = Number.isNaN(value) ? EMPTY_CELL : value
     }
   }
 
