@@ -8,7 +8,7 @@ metadata:
   type: framework
   framework: 'react'
   library: '@plotkit/react'
-  library_version: '0.1.0-beta.1'
+  library_version: '0.1.0-beta.2'
 sources:
   - 'Romainlg29/plotkit:packages/core/src/splitBy.ts'
   - 'Romainlg29/plotkit:packages/three/src/PlotGrid.ts'

@@ -26,6 +26,13 @@
     "overview-slider",
     "plot-point-file",
     "read-with-keys",
-    "select-points"
+    "scientific-charts",
+    "select-in-space",
+    "select-points",
+    "selection-box",
+    "shape-queries",
+    "small-multiples",
+    "svg-export",
+    "transitions"
   ]
 }
