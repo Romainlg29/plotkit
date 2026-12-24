@@ -4,7 +4,7 @@ description: >
   Use when giving data to a plotkit chart or controlling what part of it shows: large arrays, evenly spaced samples, a live
   stream at thousands of samples a second, gaps, heatmap grids and rows that scroll, linear, logarithmic and time axes,
   a logarithmic axis through zero, time zones, axes that skip weekends, nights and holidays, categories, rows from an API, stacks, histograms and box summaries, zoom limits, charts that pan and zoom together, a
-  shared cursor, or colour ramps.
+  shared cursor, finding the points inside a box, circle, polygon or sphere, or colour ramps.
 metadata:
   purpose: 'Documents @plotkit/core: SampleSeries, GridData, the data helpers, AxisView, scales, Cursor and colour ramps.'
   type: core
@@ -19,6 +19,7 @@ sources:
   - 'Romainlg29/plotkit:packages/core/src/columns.ts'
   - 'Romainlg29/plotkit:packages/core/src/summaries.ts'
   - 'Romainlg29/plotkit:packages/core/src/PointSeries.ts'
+  - 'Romainlg29/plotkit:packages/core/src/shapes.ts'
   - 'Romainlg29/plotkit:packages/core/src/GridData.ts'
   - 'Romainlg29/plotkit:packages/core/src/AxisView.ts'
   - 'Romainlg29/plotkit:packages/core/src/Cursor.ts'
@@ -146,6 +147,38 @@ day.reset()
 
 `view.describe(value)` writes a value for a tooltip or a screen reader: a date in full, a name, or a number without the digits too small to
 see.
+
+### Points in a box, a circle or any shape
+
+`findInside(shape)` of a `SampleSeries` or a `PointSeries` gives the numbers of its points inside, in the values of the data. It needs
+no chart, and what it gives is what `selected` of a mark takes. `toSampleSeries` and `toPointSeries` make a series from any `data`.
+
+| Shape | In space |
+| --- | --- |
+| `new BoxShape({ x: [0, 5], y: [2, 3] })` | A box with a `z`; an axis left out is a slice through it |
+| `new CircleShape({ center: [0, 0], radius: 5 })` | An upright cylinder, `z` its heights |
+| `new PolygonShape({ corners: [[0, 0], [4, 0], [2, 3]] })` | An upright prism, `z` its heights |
+| `new SphereShape({ center: [0, 0, 0], radius: 5 })` | A sphere |
+
+```ts
+import { type PointShape, SphereShape, toPointSeries } from '@plotkit/core'
+
+declare const cloud: { x: Float32Array; y: Float32Array; z: Float32Array }
+const series = toPointSeries(cloud)
+
+// Axes in other units take a radius each
+export const near = series.findInside(new SphereShape({ center: [10, 2, 300], radius: [5, 5, 100] }))
+
+// A shape of your own: what it reaches, and whether a point is in it
+const cone: PointShape = {
+  bounds: { x: [-1, 1], y: [-1, 1], z: [0, 1] },
+  contains: (x, y, z) => x * x + y * y <= z * z,
+}
+export const inCone = series.findInside(cone)
+```
+
+A query looks at every point: a few milliseconds for a million. For many small ones over points that stay, call `series.buildIndex()`
+once (about 0.1 s for a million): each then takes far less. Charts make this index by themselves when they are pointed at.
 
 ### Scales
 

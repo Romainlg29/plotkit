@@ -1,5 +1,8 @@
+import { type FinderSource, PointFinder } from './PointFinder.js'
 import type { NumberList } from './SampleSeries.js'
 import type { Domain } from './scale.js'
+import type { PointShape } from './shapes.js'
+import type { BoxTest } from './SpatialIndex.js'
 
 /**
  * The options of a `PointSeries`: arrays that are all there, or a `capacity` to append to.
@@ -69,6 +72,7 @@ export class PointSeries {
   readonly z: NumberList
   protected readonly mask: number
   protected readonly knownRanges = { version: -1, x: null as Domain | null, y: null as Domain | null, z: null as Domain | null }
+  protected readonly finder = new PointFinder()
   protected readonly listeners = new Set<() => void>()
 
   constructor({ x, y, z, capacity }: PointSeriesOptions) {
@@ -169,6 +173,35 @@ export class PointSeries {
     }
 
     return knownRanges[axis]
+  }
+
+  /**
+   * The numbers of the points inside a shape, ascending: what `selected` of a mark takes. It needs no chart. Many small queries
+   * of points that stay are faster after `buildIndex`.
+   */
+  findInside(shape: PointShape): number[] {
+    return this.finder.findInside(this.finderSource, shape)
+  }
+
+  /** Sorts the points by place, for queries that no longer look at each: some 0.1 s for a million. A change of the points drops it. */
+  buildIndex(): void {
+    this.finder.build(this.finderSource)
+  }
+
+  /** Makes a little of the index, for a mark to call when it is pointed at. @internal */
+  prepareIndex(): void {
+    this.finder.prepare(this.finderSource)
+  }
+
+  /** The numbers of the points in the boxes that pass, in no order; null without an index, or when most would do. @internal */
+  findCandidates(isWanted: BoxTest): Uint32Array | null {
+    return this.finder.findCandidates(this.finderSource, isWanted)
+  }
+
+  protected get finderSource(): FinderSource {
+    const { x, y, z, mask, version, firstIndex, endIndex, length } = this
+
+    return { x, y, z, mask, version, firstIndex, endIndex, count: length }
   }
 
   protected requireCapacity(): number {

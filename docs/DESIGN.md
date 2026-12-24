@@ -145,12 +145,22 @@ them, which gives edges near those of a flat plot. A see-through one paints afte
 **A surface is a texture.** The mesh is one row of cells, drawn once per row, and the vertex shader reads heights. New rows of a
 stream go into the texture as those of a heatmap do. Slopes for the light come from the neighbours, in the shader.
 
-**Picking is on the CPU.** A point is found by running through all of them with the matrix the GPU has, a bar and a surface by
-following the line of sight. Reading a picture back from the GPU would answer frames later. The search runs only when something
+**Picking is on the CPU.** A point is found by running through them with the matrix the GPU has, all of them or those an index
+leaves, a bar and a surface by following the line of sight. Reading a picture back from the GPU would answer frames later. The search runs only when something
 follows the cursor.
 
 **Axes stay behind.** The three walls away from the reader have the lines, and values are written along the outer edges of the box.
 Which ones those are follows from the orbit. The number of values does not, or they would flicker as the plot turns.
+
+## Finding points in a place
+
+`findInside` of a series answers in the values of the data, so a query needs no chart, and a shape is an object with bounds and a
+`contains`. The pointer and the lasso ask in pixels. Both use one index per series: a tree of boxes over points sorted along a Morton
+curve. It is made from the data and not from what is drawn, so every plot and every zoom shares it.
+
+Sorting a million points takes more than a frame. A mark that is pointed at therefore makes it in steps of a few milliseconds, and looks at
+every point until it is there. It starts only after several looks at points that did not change, so a stream never pays for one. Sorted
+samples need none: their x finds them. When a query wants more than a sixteenth of the points, reading all of them in order is faster.
 
 ## One renderer for the page
 
@@ -176,14 +186,16 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | Turn a scatter of 1,000,000 points in space, with its axes | 0.15 ms |
 | Turn a surface of 1,000,000 values, with its axes | 0.15 ms |
 | A live scatter in space of 1,000,000 points, 20,000 more each frame | 0.45 ms |
-| Find which of 1,000,000 points in space the pointer is on | 7 ms |
+| Find which of 1,000,000 points in space the pointer is on | 2 ms, 7 ms until its index is made |
+| Find which of 1,000,000 points in space are in a sphere | 0.3 ms with an index, 13 ms without |
+| Make that index (once; a chart does it over some 30 moves of the pointer) | about 130 ms |
 | Filter a scatter of 1,000,000 points by a number | about 8 µs |
 | Pan or zoom the density of 1,000,000 points, without counting again | about 8 µs |
 | A live density of 1,000,000 points, 20,000 more each frame | 1.9 ms |
 | Pan 1,000,000 bars | about 7 µs, 1 ms when others are chosen |
 | Pan 1,000,000 candles | about 14 µs, 2.4 ms when others are chosen |
 | Find the nearest of 1,000,000 samples of a line, or the bar, under the pointer | about 1 ms |
-| Find what a lasso holds of 1,000,000 points (once, on release) | about 0.2 s |
+| Find what a lasso holds of 1,000,000 points (once, on release) | 0.03 to 0.1 s |
 | First draw of 1,000,000 samples (once) | about 10 ms |
 | First draw of 10,000,000 samples (once) | about 100 ms |
 

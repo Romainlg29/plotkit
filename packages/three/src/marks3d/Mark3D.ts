@@ -12,7 +12,8 @@ export interface MarkHit {
   readonly depth: number
 }
 
-const isFrame3D = (frame: PlotFrame): frame is PlotFrame3D => 'space' in frame
+/** @internal */
+export const isFrame3D = (frame: PlotFrame): frame is PlotFrame3D => 'space' in frame
 
 /**
  * Anything a `Plot3D` draws. Extend it for a mark of your own: build meshes in the constructor, and place them in `draw`, which

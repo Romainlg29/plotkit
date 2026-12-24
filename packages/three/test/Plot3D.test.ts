@@ -110,7 +110,7 @@ describe('finds what is pointed at', () => {
     expect(plot.fromPixels(1, 1)).toMatchObject({ isInside: false, hit: null })
   })
 
-  it('numbers the points of a stream from the oldest it keeps', () => {
+  it('numbers the points of a stream as its series does', () => {
     const series = new PointSeries({ capacity: 4 })
     const plot = createPlot().add(new Scatter3DMark({ data: series }))
 
@@ -118,7 +118,7 @@ describe('finds what is pointed at', () => {
 
     plot.prepare()
     // 2, 3, 4 and 5 are left
-    expect(plot.fromPixels(...plot.toPixels(4, 4, 4)).hit?.index).toBe(2)
+    expect(plot.fromPixels(...plot.toPixels(4, 4, 4)).hit?.index).toBe(4)
   })
 
   it('reads a surface between its corners, and looks through its holes', () => {

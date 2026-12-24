@@ -179,13 +179,13 @@ export class Bar3DMark extends Mark3D<Bar3DMarkOptions> {
 
     const { slot, fraction } = nearest
     const [placeX, placeY, placeZ] = [0, 1, 2].map(axis => ray.near[axis]! + (ray.far[axis]! - ray.near[axis]!) * fraction) as [number, number, number]
-    const first = series.getSlot(series.firstIndex)
+    const { firstIndex } = series
 
     return {
       x: series.x[slot]!,
       y: series.y[slot]!,
       z: series.z[slot]!,
-      index: slot >= first ? slot - first : slot - first + series.length,
+      index: firstIndex + series.getSlot(slot - firstIndex),
       depth: space.project(placeX, placeY, placeZ)[2],
     }
   }
