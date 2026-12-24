@@ -1,5 +1,14 @@
 # @plotkit/core
 
+## 0.1.0-beta.2
+
+### Minor Changes
+
+- Scientific charts. `<Trend>` draws a line, a curve or a local trend through samples, with its confidence. `<Vectors>` and `<Vectors3D>` draw an arrow at each point of a field, `<Streamlines>` lines that follow it. `<Isosurfaces>` draws the surfaces where a volume has given values, and `<Volume>` all of it as a fog. Each has its class in `@plotkit/three`, and `fitTrend`, `sampleVectorField`, `traceStreamlines`, `VolumeData` and `traceIsosurface` in `@plotkit/core` work without a chart. ([156036d](https://github.com/Romainlg29/plotkit/commit/156036d44a3b864fc6275910467a1225319db37a))
+- `findInside` of a `SampleSeries` or a `PointSeries` gives the points inside a shape, in the values of the data and without a chart: `BoxShape`, `SphereShape`, `CircleShape`, `PolygonShape`, or one of your own. An index, which charts make by themselves, makes pointing at one of a million scattered points far faster; `buildIndex` makes it for your own queries. A lasso in a 3D plot no longer selects points beyond its walls, and `plot.hit` numbers the points of a 3D stream as its series does, as in a flat plot. ([ab172ad](https://github.com/Romainlg29/plotkit/commit/ab172ad2aef40007ddea6269c6750ac1bded6743))
+- Small multiples. `SmallMultiples` draws one plot per category of a single data set, with axes, zoom and cursor in common, each axis written once on the outside. `PlotGrid` (`usePlotGrid` in React) lines up any plots of a canvas in rows and columns, whatever room their axes need: give each `region: grid.cell(0)`. `TitleMark` (`<Title>`) writes a line over a plot, and `splitBy` splits rows or lists into groups. ([5e84659](https://github.com/Romainlg29/plotkit/commit/5e846591798a258bb2ff7825562d25802fe7b31d))
+- Animated transitions. `transition` on a mark moves it from its old data to the new, and automatic axes with it: bars, lines, areas, points, slices, labels, grids and 3D marks. `keys` follow each sample to its new place, and `appear` grows a chart when it is first shown. `transition` on an `AxisView` or an `OrbitView` makes it glide to a new domain, range or angle, after a reset and with keys. `Transition` moves anything else. Readers who asked their system for less motion see the end at once. ([7acab9d](https://github.com/Romainlg29/plotkit/commit/7acab9d149f5f813fafa64c18d81edbd569fb246))
+
 ## 0.1.0-beta.1
 
 ### Minor Changes

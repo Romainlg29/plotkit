@@ -8,7 +8,7 @@ metadata:
   type: framework
   framework: 'three'
   library: '@plotkit/three'
-  library_version: '0.1.0-beta.1'
+  library_version: '0.1.0-beta.2'
 sources:
   - 'Romainlg29/plotkit:packages/three/src/PlotCanvas.ts'
   - 'Romainlg29/plotkit:packages/three/src/svg/toSvg.ts'

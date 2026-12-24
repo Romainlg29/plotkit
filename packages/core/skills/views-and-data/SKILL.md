@@ -9,7 +9,7 @@ metadata:
   purpose: 'Documents @plotkit/core: SampleSeries, GridData, the data helpers, AxisView, scales, Cursor and colour ramps.'
   type: core
   library: '@plotkit/core'
-  library_version: '0.1.0-beta.1'
+  library_version: '0.1.0-beta.2'
 sources:
   - 'Romainlg29/plotkit:packages/core/src/trend.ts'
   - 'Romainlg29/plotkit:packages/core/src/vectorField.ts'
