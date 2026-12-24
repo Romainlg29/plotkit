@@ -10,7 +10,7 @@ metadata:
   type: framework
   framework: 'three'
   library: '@plotkit/three'
-  library_version: '0.1.0-beta.0'
+  library_version: '0.1.0-beta.1'
 sources:
   - 'Romainlg29/plotkit:packages/three/src/Chart.ts'
   - 'Romainlg29/plotkit:packages/three/src/Plot.ts'

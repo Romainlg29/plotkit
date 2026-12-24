@@ -9,7 +9,7 @@ metadata:
   purpose: 'Documents @plotkit/core: SampleSeries, GridData, the data helpers, AxisView, scales, Cursor and colour ramps.'
   type: core
   library: '@plotkit/core'
-  library_version: '0.1.0-beta.0'
+  library_version: '0.1.0-beta.1'
 sources:
   - 'Romainlg29/plotkit:packages/core/src/tree.ts'
   - 'Romainlg29/plotkit:packages/core/src/maps.ts'

@@ -1,6 +1,6 @@
 {
   "name": "@plotkit/core",
-  "version": "0.1.0-beta.0",
+  "version": "0.1.0-beta.1",
   "description": "Data, scales, views and interactions for plotkit charts, with no renderer: level of detail, ticks, colour ramps",
   "keywords": [
     "plotkit",
