@@ -1,22 +1,16 @@
-import type { AxisView } from '@plotkit/core'
-
 import { applyPixelFrame } from '../nodes/applyFrame.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { placeFraction } from './framePosition.js'
-import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
+import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 import type { MarkSwatch } from './markColors.js'
 
 /** The options of a `RuleMark`. */
-export interface RuleMarkOptions extends MarkOptions, StrokeStyle {
+export interface RuleMarkOptions extends ViewedMarkOptions, StrokeStyle {
   /** Draws a line across the plot at this x (from the centre out, in a polar plot). */
   x?: number
   /** Draws a line across the plot at this y (a circle, in a polar plot). */
   y?: number
-  /** Default: the plot's x view. */
-  xView?: AxisView
-  /** Default: the plot's y view. */
-  yView?: AxisView
 }
 
 const CIRCLE_POINTS = 181

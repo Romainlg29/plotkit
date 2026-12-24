@@ -156,7 +156,7 @@ it('goes to the same place in another series, on its own axis, then in the next 
   const percent = new AxisView({ domain: [0, 1] })
   const first = new Plot({ y: [0, 10] }).add(
     new AreaMark({ data: { x: [0, 1, 2], y: [1, 2, 3] } }),
-    new LineMark({ data: { x: [1, 2], y: [0.25, 0.5] }, y: percent, name: 'Share' }),
+    new LineMark({ data: { x: [1, 2], y: [0.25, 0.5] }, yView: percent, name: 'Share' }),
     new KeyRead(),
   )
   const second = new Plot().add(new BarMark({ data: [4, 5, 6], name: 'Sales' }), new KeyRead())

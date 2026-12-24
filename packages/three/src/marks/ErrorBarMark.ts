@@ -60,8 +60,8 @@ export class ErrorBarMark extends CompositeMark<ErrorBarMarkOptions> {
   }
 
   protected override optionsChanged(): void {
-    const { data, stroke, width = 1.5, capWidth = 8, opacity = 1, x, y } = this.options
-    const views = { x, y } as ViewedMarkOptions
+    const { data, stroke, width = 1.5, capWidth = 8, opacity = 1, xView, yView } = this.options
+    const views = { xView, yView } as ViewedMarkOptions
     const cap = { ...views, opacity, radius: capWidth / 2, ...({ fill: stroke } as { fill?: string }) }
     const segments = { x: data.x, y: data.low, toY: data.high }
 

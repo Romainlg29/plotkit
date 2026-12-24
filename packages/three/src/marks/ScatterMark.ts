@@ -124,7 +124,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
 
   override update(frame: PlotFrame): void {
     const { options, mesh, window, isRamped } = this
-    const { x = frame.x, y = frame.y, radius = 3, symbol = 'circle', fills, fill = frame.ink, opacity = 1, stroke } = options
+    const { xView: x = frame.x, yView: y = frame.y, radius = 3, symbol = 'circle', fills, fill = frame.ink, opacity = 1, stroke } = options
     const isRewritten = window.update({
       series: this.series,
       x,
@@ -187,7 +187,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.series, this.options.x, this.options.y]
+    return [this.series, this.options.xView, this.options.yView]
   }
 
   /** The samples whose x may be within `reach` of a place: every one when they are in no order. */

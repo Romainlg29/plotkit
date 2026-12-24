@@ -82,6 +82,25 @@ it('keeps an anchor at its value while the view moves, and hides it outside', ()
   expect(readPlace(anchor.element)).toBe('hidden')
 })
 
+it('says once why a container without a height shows nothing', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const canvas = new PlotCanvas({ container })
+  const layOut = (width: number, height: number): void => {
+    Object.defineProperties(container, { clientWidth: { value: width, configurable: true }, clientHeight: { value: height, configurable: true } })
+    globalThis.dispatchEvent(new Event('resize'))
+  }
+
+  chart.canvas.detach()
+  // Hidden, as in a closed tab: it may well get a height
+  layOut(0, 0)
+  expect(warn).not.toHaveBeenCalled()
+  layOut(300, 0)
+  layOut(400, 0)
+  expect(warn).toHaveBeenCalledOnce()
+  expect(warn.mock.calls[0]![0]).toContain('Give it a height')
+  canvas.dispose()
+})
+
 it('leaves the page with its canvas, its plot or itself, and comes back with them', () => {
   const canvas = new PlotCanvas()
   const plot = new Plot()

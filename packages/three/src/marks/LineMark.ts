@@ -52,7 +52,7 @@ export class LineMark extends SeriesMark<LineMarkOptions> {
 
   override update(frame: PlotFrame): void {
     const { options, mesh, window } = this
-    const { x = frame.x, y = frame.y, closed = false, curve = 'linear' } = options
+    const { xView: x = frame.x, yView: y = frame.y, closed = false, curve = 'linear' } = options
     const { series } = this
     const pixels = readDevicePixels(frame)
 

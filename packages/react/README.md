@@ -6,6 +6,8 @@ Charts for React on WebGPU, with WebGL2 as the fallback: marks inside a plot, in
 npm i @plotkit/react@beta @plotkit/three@beta @plotkit/core@beta three@0.187
 ```
 
+With TypeScript, add three's types: `npm i -D @types/three@0.187`.
+
 ```tsx
 import { Axis, Grid, Line, Plot, PlotCanvas } from '@plotkit/react'
 

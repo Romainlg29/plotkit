@@ -216,7 +216,7 @@ export class ColorBarMark extends Mark<ColorBarMarkOptions> {
     const beyond = start + outwards * (this.labelRoom + GAP)
 
     if (isUpright) {
-      texts.push({ ...style, weight: 500, text: title, x: beyond + (outwards * size) / 2, y: (frame.top + frame.bottom) / 2, angle: -Math.PI / 2 })
+      texts.push({ ...style, weight: 500, text: title, x: beyond + (outwards * size) / 2, y: (frame.top + frame.bottom) / 2, angleDegrees: -90 })
     } else texts.push({ ...style, ...besideBar, weight: 500, text: title, x: (frame.left + frame.right) / 2, y: beyond })
 
     return texts

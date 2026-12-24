@@ -114,7 +114,7 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { x: view = frame.x, mergeBelow = 2 } = this.options
+    const { xView: view = frame.x, mergeBelow = 2 } = this.options
     const areOther = this.groups.update({ series: this.highs, view, length: frame.right - frame.left, mergeBelow })
 
     if (areOther || this.isStale) {
@@ -168,9 +168,9 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
   }
 
   protected setParts(data: CandlestickData): void {
-    const { rising = RISING, falling = FALLING, wickWidth = 1, x, y } = this.options
+    const { rising = RISING, falling = FALLING, wickWidth = 1, xView, yView } = this.options
     const [risingWicks, fallingWicks] = this.wicks
-    const views = { x, y } as ViewedMarkOptions
+    const views = { xView, yView } as ViewedMarkOptions
 
     risingWicks.setOptions({ ...views, data: pickWicks(data, true), stroke: rising, width: wickWidth })
     fallingWicks.setOptions({ ...views, data: pickWicks(data, false), stroke: falling, width: wickWidth })

@@ -25,7 +25,13 @@ export default function Example() {
     <Chart label="Climate" x={months} y={[0, 100]}>
       <Axes y={{ title: 'Rain (mm)', color: '#257de0' }} grid="y" />
       <Bars data={rain} fill="#257de0" cornerRadius={4} />
-      <Line data={temperature} y={degrees} stroke="#f47230" width={3} curve="smooth" />
+      <Line
+        data={temperature}
+        yView={degrees}
+        stroke="#f47230"
+        width={3}
+        curve="smooth"
+      />
       <Axis edge="right" view={degrees} title="Temperature (°C)" color="#f47230" />
     </Chart>
   )

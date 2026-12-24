@@ -54,7 +54,7 @@ export class ContourMark extends Mark<ContourMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { data, xRange = [0, data.columns], yRange = [0, data.rows], x = frame.x, y = frame.y } = this.options
+    const { data, xRange = [0, data.columns], yRange = [0, data.rows], xView: x = frame.x, yView: y = frame.y } = this.options
     const { traced } = this
 
     if (traced?.data !== data || traced.version !== data.version || traced.rows !== data.appendedRows) this.trace(xRange, yRange)
@@ -75,7 +75,7 @@ export class ContourMark extends Mark<ContourMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.options.data, this.options.x, this.options.y]
+    return [this.options.data, this.options.xView, this.options.yView]
   }
 
   protected clearLines(): void {

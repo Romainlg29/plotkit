@@ -26,8 +26,8 @@ export interface TextStyle {
   align?: TextAlign
   /** Default: `'middle'`. */
   baseline?: TextBaseline
-  /** Clockwise, in radians. Default: 0. */
-  angle?: number
+  /** Clockwise. Default: 0. */
+  angleDegrees?: number
 }
 
 /** A text at a point in pixels from the plot's top left. */
@@ -42,6 +42,7 @@ const CAPITAL_HEIGHT = 0.72
 const DESCENT = 0.2
 
 const BASELINE_OFFSETS = { top: CAPITAL_HEIGHT, middle: CAPITAL_HEIGHT / 2, alphabetic: 0, bottom: -DESCENT } as const
+const RADIANS_PER_DEGREE = Math.PI / 180
 const ALIGN_OFFSETS = { left: 0, center: -0.5, right: -1 } as const
 
 /**
@@ -105,7 +106,7 @@ export class TextMesh extends PlotMesh {
   }
 
   protected layOutText(placed: PlacedText, frame: PlotFrame): void {
-    const { text, size = 12, weight, align = 'center', baseline = 'middle', angle = 0, color = frame.ink, opacity = 1 } = placed
+    const { text, size = 12, weight, align = 'center', baseline = 'middle', angleDegrees = 0, color = frame.ink, opacity = 1 } = placed
     const family = placed.font ?? frame.font
     const font = weight === undefined ? family : `${weight} ${family}`
     const ratio = frame.pixelRatio
@@ -127,7 +128,7 @@ export class TextMesh extends PlotMesh {
         this.buffers.floats('anchor').set([anchorX, anchorY], i * 2)
         this.buffers.floats('box').set([left, top, left + glyph.width, top + glyph.height], i * 4)
         this.buffers.floats('glyph').set([glyph.atlasLeft, glyph.atlasTop, glyph.atlasRight, glyph.atlasBottom], i * 4)
-        this.buffers.floats('angle')[i] = angle
+        this.buffers.floats('angle')[i] = angleDegrees * RADIANS_PER_DEGREE
         this.buffers.colors('color').set([red * 255, green * 255, blue * 255, alpha * opacity * 255], i * 4)
       }
 

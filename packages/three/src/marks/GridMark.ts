@@ -1,23 +1,17 @@
-import type { AxisView } from '@plotkit/core'
-
 import type { PlotFrame } from '../PlotFrame.js'
 import { readTicks, readTurnTicks } from './axisTicks.js'
 import { addArc, isFullTurn, placeFraction, snapToPixel } from './framePosition.js'
-import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
+import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 
 /** The options of a `GridMark`. */
-export interface GridMarkOptions extends MarkOptions, StrokeStyle {
+export interface GridMarkOptions extends ViewedMarkOptions, StrokeStyle {
   /** Which values have a line. Default: `'both'`. */
   lines?: 'both' | 'x' | 'y'
   /** About how many lines cross the x axis. Default: from the plot's width; 12 around a polar plot. */
   xTicks?: number
   /** About how many lines cross the y axis. Default: from the plot's height. */
   yTicks?: number
-  /** Default: the plot's x view. */
-  xView?: AxisView
-  /** Default: the plot's y view. */
-  yView?: AxisView
 }
 
 /**

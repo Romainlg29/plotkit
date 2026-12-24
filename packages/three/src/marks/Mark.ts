@@ -1,4 +1,4 @@
-import { AxisView, type Cursor, type Domain, type Interaction, type Scale } from '@plotkit/core'
+import type { AxisView, Cursor, Domain, Interaction, Scale } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
@@ -68,9 +68,9 @@ export interface MarkOptions {
 /** Options of marks placed by the plot's views, which can follow others: a second y axis is a view of its own. */
 export interface ViewedMarkOptions extends MarkOptions {
   /** Default: the plot's x view. */
-  x?: AxisView
+  xView?: AxisView
   /** Default: the plot's y view. */
-  y?: AxisView
+  yView?: AxisView
 }
 
 /**
@@ -187,9 +187,9 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
 
   /** The views it is placed by, where they are not the plot's. */
   get views(): { readonly x: AxisView | undefined; readonly y: AxisView | undefined } {
-    const { x, y } = this.options as { x?: unknown; y?: unknown }
+    const { xView, yView } = this.options as ViewedMarkOptions
 
-    return { x: x instanceof AxisView ? x : undefined, y: y instanceof AxisView ? y : undefined }
+    return { x: xView, y: yView }
   }
 
   /** What this mark follows: it is drawn again when any of them changes. */

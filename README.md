@@ -31,6 +31,8 @@ It is in **beta**: names can still change. `@plotkit/react` takes React 19.2 and
 npm i @plotkit/core@beta @plotkit/three@beta @plotkit/react@beta three@0.187
 ```
 
+With TypeScript, add three's types: `npm i -D @types/three@0.187`.
+
 ```tsx
 import { Axes, Chart, Crosshair, DragPan, KeyReset, Line, WheelZoom } from '@plotkit/react'
 
@@ -54,6 +56,8 @@ Leave the last three out for the usual ones: drag, wheel, pinch and double click
 ```sh
 npm i @plotkit/core@beta @plotkit/three@beta three@0.187
 ```
+
+With TypeScript, add three's types: `npm i -D @types/three@0.187`.
 
 ```ts
 import { AxesMark, Chart, LineMark } from '@plotkit/three'

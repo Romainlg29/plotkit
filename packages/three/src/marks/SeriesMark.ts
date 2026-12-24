@@ -35,6 +35,6 @@ export abstract class SeriesMark<Options extends SeriesMarkOptions> extends Mark
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.series, this.options.x, this.options.y]
+    return [this.series, this.options.xView, this.options.yView]
   }
 }
