@@ -2,7 +2,7 @@
 name: draw-3d-charts
 description: >
   Use when drawing 3D charts with three.js and no framework: surfaces, height maps, 3D scatters and point clouds, paths and
-  trajectories, 3D bars, live waterfalls, turning with the mouse or keys, picking a point, or 3D plots that turn together.
+  trajectories, 3D bars, selecting or filtering points in space, live waterfalls, turning with the mouse or keys, picking a point, or 3D plots that turn together.
 metadata:
   purpose: 'Documents the 3D part of @plotkit/three: Chart3D, Plot3D, its marks, OrbitView, picking and marks of your own.'
   type: framework
@@ -124,6 +124,34 @@ plot.addEventListener('plotclick', ({ hit }) => console.log(hit?.index))
 ```
 
 `plot.toPixels(x, y, z)` places HTML over a point.
+
+### Let some points stand out
+
+A `Scatter3DMark` fades all points but some, or leaves them out:
+
+- `selected`: their numbers, as `findInside`, a `LassoSelect` or a `ClickSelect` gives them.
+- `selectedBox: { x: [0, 5], z: [1, 2] }`: those in a part of space. Moving it costs nothing, whatever the size of the data.
+- `filterRange: [low, high]`: only those whose height, or number in `values`, is in between. Moving it costs nothing either.
+
+```ts
+import { ClickSelect, createOrbitInteractions, SphereShape, toPointSeries } from '@plotkit/core'
+import { Plot3D, Scatter3DMark } from '@plotkit/three'
+
+declare const cloud: { x: Float32Array; y: Float32Array; z: Float32Array }
+const series = toPointSeries(cloud)
+const points = new Scatter3DMark({ data: series })
+const findNear = (index: number): number[] =>
+  series.findInside(new SphereShape({ center: [cloud.x[index]!, cloud.y[index]!, cloud.z[index]!], radius: 2 }))
+
+export const plot = new Plot3D().add(
+  points,
+  // A click shows what is near a point
+  new ClickSelect({ onSelect: part => points.setOptions({ selected: part && findNear(part.index) }) }),
+  ...createOrbitInteractions(),
+)
+```
+
+A lasso takes what shows inside it, at any depth. For a box, a sphere or a shape of your own, ask the series (see `views-and-data`).
 
 ### Live data
 

@@ -136,6 +136,10 @@ takes a depth buffer, and an edge that hides what is behind it takes four sample
 started when the first 3D plot appears. A solid mark turns the coverage its shader worked out into samples and blends within
 them, which gives edges near those of a flat plot. A see-through one paints after, over what is there, and writes no depth.
 
+**Points that stand out.** A selection paints a scatter twice from the same buffers: those selected as solid as ever, then the others,
+see-through but writing depth. Without it, thousands of faint points add up to a solid cloud. A selected box is two vectors on the mesh, so it can
+follow the pointer over any number of points; a list of numbers writes a colour per point.
+
 **A surface is a texture.** The mesh is one row of cells, drawn once per row, and the vertex shader reads heights. New rows of a
 stream go into the texture as those of a heatmap do. Slopes for the light come from the neighbours, in the shader.
 

@@ -144,6 +144,36 @@ export const Cities = () => (
 
 `<Anchor x={3} y={0} z={9}>` keeps HTML at a point of space.
 
+### Let some points stand out
+
+`<Scatter3D>` fades all points but some: `selected`, their numbers, or `selectedBox`, a part of space. `filterRange` leaves out those whose
+height, or number in `values`, is not in between. Moving `selectedBox` or `filterRange` costs nothing, whatever the size of the data.
+
+```tsx
+import { SphereShape, toPointSeries } from '@plotkit/core'
+import { Chart3D, ClickSelect, DragOrbit, Scatter3D, WheelZoom } from '@plotkit/react'
+import { useState } from 'react'
+
+type Cloud = { x: Float32Array; y: Float32Array; z: Float32Array }
+
+export const Neighbours = ({ cloud }: { cloud: Cloud }) => {
+  const [near, setNear] = useState<readonly number[] | null>(null)
+  const select = (index: number) =>
+    setNear(toPointSeries(cloud).findInside(new SphereShape({ center: [cloud.x[index]!, cloud.y[index]!, cloud.z[index]!], radius: 2 })))
+
+  return (
+    <Chart3D style={{ height: 400 }}>
+      <Scatter3D data={cloud} selected={near} />
+      <ClickSelect onSelect={part => (part === null ? setNear(null) : select(part.index))} />
+      <DragOrbit />
+      <WheelZoom />
+    </Chart3D>
+  )
+}
+```
+
+`<LassoSelect>` takes what shows inside it, at any depth. For a box, a sphere or a shape of your own, ask the series with `findInside`.
+
 ### Live data
 
 Append to a `PointSeries` with a `capacity`, or append rows to the `GridData`. Only what is new goes to the GPU:

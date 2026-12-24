@@ -71,6 +71,8 @@ const readFadedMaterials = shareSpaceMaterial('point-3d-faded', () => {
 /**
  * For the points not selected: see-through, but hiding each other, or thousands of them would add up to a solid cloud.
  * @example
+ *
+ * @internal
  */
 export const readFadedPoint3DMaterial = (): NodeMaterial => {
   const material = readFadedMaterials(false)
