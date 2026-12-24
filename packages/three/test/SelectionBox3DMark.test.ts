@@ -1,9 +1,16 @@
 import { InteractionController, logarithmicScale } from '@plotkit/core'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Plot3D, type SelectionBox, SelectionBox3DMark, type SelectionBox3DMarkOptions } from '../src/index.js'
 
 const START: SelectionBox = { x: [4, 6], y: [4, 6], z: [4, 6] }
+
+const controllers: InteractionController[] = []
+
+// All of them hear the keys of the page, which other test files press too
+afterEach(() => {
+  for (const controller of controllers.splice(0)) controller.dispose()
+})
 
 const createBox = (options: Partial<SelectionBox3DMarkOptions> = START, plotOptions: object = {}) => {
   const onChange = vi.fn<(box: SelectionBox) => void>()
@@ -20,6 +27,7 @@ const createBox = (options: Partial<SelectionBox3DMarkOptions> = START, plotOpti
     // The plot stands away from the corner of its canvas
     findTarget: () => ({ area: plot.createInteractionArea(20, 10), interactions: plot.interactions }),
   })
+  controllers.push(controller)
   const send = (type: string, [x, y]: readonly [number, number], others: object = {}): void => {
     const event = new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, ...others })
 
@@ -32,7 +40,7 @@ const createBox = (options: Partial<SelectionBox3DMarkOptions> = START, plotOpti
     send('pointermove', to)
   }
 
-  return { plot, box, element, controller, send, drag, onChange, onChangeEnd }
+  return { plot, box, element, send, drag, onChange, onChangeEnd }
 }
 
 const expectBox = (box: SelectionBox | undefined, expected: SelectionBox): void => {
