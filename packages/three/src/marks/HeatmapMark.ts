@@ -10,9 +10,10 @@ import { GridTexture, RampTexture } from './GridTexture.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
 import { readCells, type ReadableParts } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `HeatmapMark`. */
-export interface HeatmapMarkOptions extends ViewedMarkOptions {
+export interface HeatmapMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   data: GridData
   /** The x from the left edge of the first column to the right edge of the last. Default: a unit each. */
   xRange?: Domain
@@ -59,6 +60,10 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
     this.mesh.onBeforeRender = renderer => this.grid.sendRows(renderer as unknown as Renderer)
   }
 
+  protected override get movingOptions(): MovingNames<HeatmapMarkOptions> {
+    return { data: 'grid' }
+  }
+
   protected get xRange(): Domain {
     return this.options.xRange ?? [0, this.options.data.columns]
   }
@@ -97,7 +102,7 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
     const { xRange, yRange } = this
     const valueRange = this.options.valueRange ?? data.readRange() ?? [0, 1]
 
-    if (data !== this.grid.data) this.replaceGrid(data)
+    if (!this.grid.replace(data)) this.replaceGrid(data)
 
     this.grid.refresh()
     this.ramp.write(ramp)

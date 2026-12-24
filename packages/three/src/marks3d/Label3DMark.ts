@@ -3,6 +3,7 @@ import type { PlotFrame3D } from '../PlotFrame.js'
 import { TextMesh, type TextStyle } from '../text/TextMesh.js'
 import { isInPlot } from './isInPlot.js'
 import { Mark3D } from './Mark3D.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** A text at a point of space. */
 export interface PlotLabel3D extends TextStyle {
@@ -15,7 +16,7 @@ export interface PlotLabel3D extends TextStyle {
 }
 
 /** The options of a `Label3DMark`. Its text style is that of every label that sets no other. */
-export interface Label3DMarkOptions extends MarkOptions, TextStyle {
+export interface Label3DMarkOptions extends MarkOptions, TextStyle, MovingMarkOptions {
   labels: readonly PlotLabel3D[]
 }
 
@@ -42,6 +43,10 @@ export class Label3DMark extends Mark3D<Label3DMarkOptions> {
     this.mesh.matrix.makeTranslation(0, 0, FRONT)
     this.mesh.matrixAutoUpdate = false
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<Label3DMarkOptions> {
+    return { labels: 'places' }
   }
 
   override dispose(): void {

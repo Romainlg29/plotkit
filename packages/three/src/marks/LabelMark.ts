@@ -3,6 +3,7 @@ import { TextMesh, type TextStyle } from '../text/TextMesh.js'
 import { removeOverlaps } from '../text/fitText.js'
 import { placeValue } from './framePosition.js'
 import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** A text at a value of each view. */
 export interface PlotLabel extends TextStyle {
@@ -14,7 +15,7 @@ export interface PlotLabel extends TextStyle {
 }
 
 /** The options of a `LabelMark`. Its text style is that of every label that sets no other. */
-export interface LabelMarkOptions extends ViewedMarkOptions, TextStyle {
+export interface LabelMarkOptions extends ViewedMarkOptions, TextStyle, MovingMarkOptions {
   labels: readonly PlotLabel[]
   /** `'hide'` leaves out a label that would cover one before it in the list: put those that matter first. Default: `'show'`. */
   overlap?: 'show' | 'hide'
@@ -36,6 +37,10 @@ export class LabelMark extends Mark<LabelMarkOptions> {
   constructor(options: LabelMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<LabelMarkOptions> {
+    return { labels: 'places' }
   }
 
   override update(frame: PlotFrame): void {

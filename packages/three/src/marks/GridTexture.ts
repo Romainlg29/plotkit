@@ -20,7 +20,7 @@ const createTexture = (data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>
  */
 export class GridTexture {
   readonly texture: DataTexture
-  readonly data: GridData
+  data: GridData
   protected version: number
   protected sentRows: number
   protected rowTexture: DataTexture | null = null
@@ -30,6 +30,23 @@ export class GridTexture {
     this.texture = createTexture(data.values, data.columns, 'value')
     this.version = data.version
     this.sentRows = data.appendedRows
+  }
+
+  /** Shows another grid of the same size in the same texture, which keeps the pipeline. Returns false for one of another size. */
+  replace(data: GridData): boolean {
+    const { columns, rows } = this.data
+
+    if (data === this.data) return true
+
+    if (data.columns !== columns || data.rows !== rows) return false
+
+    this.data = data
+    this.texture.image = { data: data.values, width: columns, height: rows }
+    this.texture.needsUpdate = true
+    this.version = data.version
+    this.sentRows = data.appendedRows
+
+    return true
   }
 
   /** Has every value sent again when they may all have changed. */

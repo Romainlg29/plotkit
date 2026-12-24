@@ -8,9 +8,10 @@ import { PointMark3D } from './PointMark3D.js'
 import { findPoint } from './PointPositions.js'
 import { StrokeMesh3D } from './StrokeMesh3D.js'
 import type { MarkSwatch } from '../marks/markColors.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `Line3DMark`. */
-export interface Line3DMarkOptions extends MarkOptions {
+export interface Line3DMarkOptions extends MarkOptions, MovingMarkOptions {
   /** The points to go through, in order: `{ x, y, z }`, `[x, y, z]` triples, or a `PointSeries`. A NaN breaks the line. */
   data: PointData
   /** Any CSS colour. Default: the plot's ink. */
@@ -43,6 +44,10 @@ export class Line3DMark extends PointMark3D<Line3DMarkOptions> {
   constructor(options: Line3DMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<Line3DMarkOptions> {
+    return { data: 'points' }
   }
 
   override findHit(xPixels: number, yPixels: number, frame: PlotFrame3D): MarkHit | null {

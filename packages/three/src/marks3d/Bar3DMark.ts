@@ -1,4 +1,4 @@
-import { GridData, type PointData, PointSeries, toPointSeries } from '@plotkit/core'
+import { GridData, type NumberList, type PointData, PointSeries, toPointSeries } from '@plotkit/core'
 
 import type { MarkExtent, MarkOptions, Subscribable } from '../marks/Mark.js'
 import { createRampSwatch, type MarkColorScale, type MarkSwatch } from '../marks/markColors.js'
@@ -11,9 +11,10 @@ import { Mark3D, type MarkHit } from './Mark3D.js'
 import { PointPositions } from './PointPositions.js'
 import { clipRay } from './surfaceHit.js'
 import { type ReadableParts, readPoints } from '../marks/readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `Bar3DMark`. */
-export interface Bar3DMarkOptions extends MarkOptions, SampleColorOptions {
+export interface Bar3DMarkOptions extends MarkOptions, SampleColorOptions, MovingMarkOptions {
   /**
    * Where each bar stands and how high it goes: `{ x, y, z }`, `[x, y, z]` triples, or a `PointSeries`. A `GridData` puts a bar at
    * each column and row, numbered from 0 as names on an axis are. A NaN leaves its bar out.
@@ -105,6 +106,14 @@ export class Bar3DMark extends Mark3D<Bar3DMarkOptions> {
   constructor(options: Bar3DMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<Bar3DMarkOptions> {
+    return { data: 'points' }
+  }
+
+  protected override readEntry(name: keyof Bar3DMarkOptions): number | NumberList | null {
+    return name === 'data' ? (this.options.base ?? 0) : null
   }
 
   /** The bars drawn, as points at their tops. */

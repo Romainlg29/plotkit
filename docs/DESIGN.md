@@ -118,6 +118,12 @@ costs nothing to those who never ask.
 **Curves.** A smooth or stepped line has its extra points added on the CPU after the samples in view are chosen, and only when there
 are fewer samples than pixels. The curve is monotone (Steffen's): it never goes past the samples.
 
+**Transitions move the options.** A mark on its way to new data draws options between the old ones and the new, made on the CPU at each frame, so
+every mark that has numbers can move, those made of others too, and no shader knows about it. Each says in `movingOptions` which of its options move.
+Automatic axes go from what the old data needed to what the new needs, at the same pace, or bars would leave the plot. Past 100,000 samples the change is
+at once: a frame has no room for more. A view has a `transition` of its own, for where it is told to go; what follows the hand never waits. All of
+them run on the frame that the page's canvases share, and a reader who wants less motion sees only the end.
+
 **Text.** The browser draws each glyph once, at the exact size it is shown at, into one atlas for the page. Any CSS font
 works, nothing is downloaded, and scripts whose letters join are drawn whole.
 

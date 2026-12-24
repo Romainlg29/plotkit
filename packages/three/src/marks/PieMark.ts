@@ -5,9 +5,10 @@ import { CompositeMark } from './CompositeMark.js'
 import type { MarkOptions, PlotPlace } from './Mark.js'
 import type { SampleColors } from './pointColors.js'
 import { readList, type ReadableParts } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `PieMark`. */
-export interface PieMarkOptions extends MarkOptions {
+export interface PieMarkOptions extends MarkOptions, MovingMarkOptions {
   /** One value per slice. Read once: pass another array after a change. */
   data: NumberList
   /** What each slice is called, for screen readers. Default: its number. */
@@ -40,6 +41,14 @@ export class PieMark extends CompositeMark<PieMarkOptions> {
   constructor(options: PieMarkOptions) {
     super(options)
     this.compose(this.bars)
+  }
+
+  protected override get movingOptions(): MovingNames<PieMarkOptions> {
+    return { data: 'numbers' }
+  }
+
+  protected override readEntry(name: keyof PieMarkOptions): number | NumberList | null {
+    return name === 'data' ? 0 : null
   }
 
   /** Where each slice is, for its label. */

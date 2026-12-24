@@ -6,9 +6,10 @@ import { BarMark } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { readList, type ReadableParts } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `GaugeMark`. */
-export interface GaugeMarkOptions extends MarkOptions {
+export interface GaugeMarkOptions extends MarkOptions, MovingMarkOptions {
   /** One value, or one per ring, from the outside in. */
   data: number | NumberList
   /** What each value is, for screen readers. Default: the number of its ring, where there are several. */
@@ -56,6 +57,14 @@ export class GaugeMark extends CompositeMark<GaugeMarkOptions> {
     super(options)
     this.compose(this.tracks, this.bars)
     this.add(this.texts)
+  }
+
+  protected override get movingOptions(): MovingNames<GaugeMarkOptions> {
+    return { data: 'numbers' }
+  }
+
+  protected override readEntry(name: keyof GaugeMarkOptions): number | NumberList | null {
+    return name === 'data' ? (this.options.range?.[0] ?? 0) : null
   }
 
   override readExtent(): MarkExtent {

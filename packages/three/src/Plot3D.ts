@@ -175,7 +175,7 @@ export class Plot3D extends Plot {
 
   /** Zooms by a factor, for a button: the whole plot, or the values along one axis. */
   override zoomBy(factor: number, axes: Parameters<Plot['zoomBy']>[1] = 'both'): void {
-    if (axes === 'both') this.orbit.zoomBy(factor)
+    if (axes === 'both') this.orbit.zoomBy(factor, 0, 0, this.orbit.transition)
     else super.zoomBy(factor, axes)
   }
 
