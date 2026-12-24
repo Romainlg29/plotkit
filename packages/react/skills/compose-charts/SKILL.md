@@ -68,6 +68,7 @@ class, style or `data-theme` on the page's root, so dark mode needs nothing more
 | `<Sankey>`, `<Network>` | `nodes` and `links`: flows as thick as their values, or linked things close together |
 | `<Funnel>`, `<Gauge>` | What is left after each stage; how far along one value or several are |
 | `<Shapes>` | Filled shapes in one draw: a map, from GeoJSON with `projectRegions` |
+| `<Trend>`, `<Vectors>`, `<Streamlines>` | Trends and fields: see `compose-scientific-charts` |
 | `<Density>` | How many points are in each place, for millions that would hide each other |
 | `<Heatmap>`, `<Contours>` | A `GridData` as colours, and lines of equal value |
 | `<Band>`, `<Rule>`, `<Polygon>`, `<Label>`, `<Labels>` | Ranges, limits, shapes and texts |

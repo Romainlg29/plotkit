@@ -2,7 +2,7 @@ import { type ColorRamp, type Domain, type SurfaceTriangles, traceIsosurface, vi
 import { BufferAttribute, BufferGeometry } from 'three'
 
 import type { MarkExtent, MarkOptions, Subscribable } from '../marks/Mark.js'
-import { createRampSwatch, type MarkColorScale, type MarkSwatch } from '../marks/markColors.js'
+import { createFillScale, createFillSwatch, type MarkColorScale, type MarkSwatch } from '../marks/markColors.js'
 import { type IsosurfaceSide, readIsosurfaceMaterial } from '../materials/isosurfaceMaterial.js'
 import { readRampRow } from '../materials/rampAtlas.js'
 import { applyFrame3D, PlotMesh3D } from '../nodes/PlotMesh3D.js'
@@ -69,15 +69,11 @@ export class IsosurfaceMark extends Mark3D<IsosurfaceMarkOptions> {
   }
 
   override get swatch(): MarkSwatch {
-    const { fill, ramp = viridis } = this.options
-
-    return { shape: 'box', color: fill ?? createRampSwatch(ramp) }
+    return createFillSwatch(this.options)
   }
 
   override get colorScale(): MarkColorScale | null {
-    const { fill, ramp = viridis, values, data } = this.options
-
-    return fill === undefined ? { ramp, range: this.readValueRange(), source: values ?? data } : null
+    return createFillScale(this.options, this.readValueRange(), this.options.values ?? this.options.data)
   }
 
   override readExtent(): MarkExtent {

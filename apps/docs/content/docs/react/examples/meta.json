@@ -25,9 +25,15 @@
     "donut",
     "polar-plot",
     "waterfall",
+    "trend-line",
+    "arrows",
+    "streamlines",
     "surface",
     "points-in-space",
     "bars-in-space",
+    "arrows-in-space",
+    "isosurfaces",
+    "volume",
     "in-a-scene"
   ]
 }

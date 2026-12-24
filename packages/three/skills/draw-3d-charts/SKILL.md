@@ -56,6 +56,7 @@ The axes fit what the marks draw, or take `x`, `y` and `z` as a flat chart does.
 | `Line3DMark` | A line through points, `width` in pixels |
 | `Bar3DMark` | A bar per point, or per cell of a `GridData`; `barWidth` may be `[x, y]` |
 | `Label3DMark` | Texts at points, facing the reader |
+| `Vector3DMark`, `IsosurfaceMark`, `VolumeMark` | Fields and volumes: see `scientific-charts` |
 | `Axes3DMark` | Lines on the walls behind, values and titles, which change sides as the plot turns. Add it first |
 | `Crosshair3DMark` | Lines from what the pointer is on to the walls |
 

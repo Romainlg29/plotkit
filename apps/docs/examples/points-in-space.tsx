@@ -28,7 +28,7 @@ export default function Engines() {
         <Axes3D x="Size (l)" y="Weight (kg)" z="Consumption (l)" />
         <Scatter3D data={points} ramp={inferno} valueRange={[2, 16]} radius={5} />
         <Crosshair3D />
-        <Tooltip className="tooltip">
+        <Tooltip className="example-tooltip">
           <Name />
         </Tooltip>
       </Chart3D>

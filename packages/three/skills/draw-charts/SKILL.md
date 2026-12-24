@@ -67,6 +67,7 @@ when something changes. Never write a render loop for it. Call `chart.dispose()`
 | --- | --- |
 | `LineMark` | A line; `curve: 'smooth'` or `'step'`, `closed` for an outline, `dash: [6, 4]` |
 | `AreaMark` | From samples to `base`; a list as `base` makes a band; `baseOpacity: 0` fades it |
+| `TrendMark`, `VectorMark`, `StreamlineMark` | Trends and fields: see `scientific-charts` |
 | `ScatterMark` | A `symbol` per sample, with `sizes` and `fills` per sample; `findAt` tells which is under the pointer |
 | `BarMark` | A bar per sample; see [Bars](#bars) |
 | `PieMark` | Parts of a whole, in a polar plot |

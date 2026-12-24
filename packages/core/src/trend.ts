@@ -77,6 +77,15 @@ const writePowers = (row: Float64Array, place: number): void => {
   }
 }
 
+/** @hot */
+const evaluatePolynomial = (factors: Float64Array, place: number): number => {
+  let value = 0
+
+  for (let i = factors.length - 1; i >= 0; i--) value = value * place + factors[i]!
+
+  return value
+}
+
 /** The factors of a polynomial times (x - middle) / half. */
 const multiplyByPlace = (powers: readonly number[], { middle, half }: Placement): number[] =>
   [0, ...powers].map((power, i) => (power - middle * (powers[i] ?? 0)) / half)
@@ -104,7 +113,8 @@ const measureResiduals = (
   let [count, mean, total, distances, left] = [0, 0, 0, 0, 0]
 
   for (let index = series.firstIndex; index < series.endIndex; index++) {
-    const [x, y] = [series.getX(index), series.getY(index)]
+    const x = series.getX(index)
+    const y = series.getY(index)
 
     if (!Number.isFinite(readX(method, x) + readY(method, y))) continue
 
@@ -175,11 +185,8 @@ export const fitTrend = (data: SampleData, options: TrendOptions = {}): Trend | 
   const { factors, spread } = fit
   const row = new Float64Array(size)
   const writeY = isLogarithmicY(method) ? Math.exp : (value: number) => value
-  const evaluate = (x: number): number => {
-    writePowers(row, (readX(method, x) - placement.middle) / placement.half)
-
-    return row.reduce((sum, power, i) => sum + power * factors[i]!, 0)
-  }
+  const readPlace = (x: number): number => (readX(method, x) - placement.middle) / placement.half
+  const evaluate = (x: number): number => evaluatePolynomial(factors, readPlace(x))
   const predict = (x: number): number => writeY(evaluate(x))
   const { rSquared, left, count } = measureResiduals(series, method, predict)
   const freedom = count - size
@@ -192,6 +199,8 @@ export const fitTrend = (data: SampleData, options: TrendOptions = {}): Trend | 
     predict,
     predictRange: x => {
       const value = evaluate(x)
+
+      writePowers(row, readPlace(x))
       const variance = row.reduce((sum, power, i) => sum + power * row.reduce((inner, other, j) => inner + other * spread[i * size + j]!, 0), 0)
       const away = reach * Math.sqrt(Math.max(0, variance))
 

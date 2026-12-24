@@ -5,11 +5,15 @@
 import {
   AxisView,
   BoxShape,
+  createVolumeData,
+  fitTrend,
   GridData,
   PointSeries,
   SampleSeries,
   SeriesWindow,
   SphereShape,
+  traceIsosurface,
+  traceStreamlines,
   viridis,
 } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
 import {
@@ -251,6 +255,15 @@ measure('A line of 1,000,000 samples, all of them replaced each frame', () => {
   replaced.touch()
   replacedWindow.update(replacedRequest)
 })
+
+const samples = new SampleSeries({ y: createValues(1_000_000) })
+const waveArea = { xRange: [-6, 6], yRange: [-6, 6], zRange: [-6, 6], columns: 100, rows: 100, layers: 100 }
+const waves = createVolumeData((x, y, z) => Math.sin(x) * Math.cos(y) + Math.sin(y) * Math.cos(z) + Math.sin(z) * Math.cos(x), waveArea)
+const pole = (x, y) => [1 - (x * x - y * y) / (x * x + y * y) ** 2, (-2 * x * y) / (x * x + y * y) ** 2]
+
+measure('Fitting a line to 1,000,000 samples', () => fitTrend(samples))
+measure('Tracing a surface through 1,000,000 values', i => traceIsosurface(waves, (i % 10) / 10))
+measure('Following a flow with 30 lines side by side', () => traceStreamlines(pole, { xRange: [-4, 4], yRange: [-2, 2], density: 30 }))
 
 if (process.argv.includes('--json')) console.log(JSON.stringify(results, null, 2))
 else {

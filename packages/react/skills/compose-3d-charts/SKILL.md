@@ -52,6 +52,7 @@ The axes fit what the marks draw, or take `x`, `y` and `z` as a flat chart does.
 | `<Line3D>` | A line through points, `width` in pixels |
 | `<Bars3D>` | A bar per point, or per cell of a `GridData`; `barWidth` may be `[x, y]` |
 | `<Labels3D>` | Texts at points, facing the reader |
+| `<Vectors3D>`, `<Isosurfaces>`, `<Volume>` | Fields and volumes: see `compose-scientific-charts` |
 | `<Axes3D>` | Lines on the walls behind, values and titles, which change sides as the plot turns. Add it first |
 | `<Crosshair3D>` | Lines from what the pointer is on to the walls |
 
