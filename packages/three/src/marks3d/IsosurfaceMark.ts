@@ -96,8 +96,7 @@ export class IsosurfaceMark extends Mark3D<IsosurfaceMarkOptions> {
 
     for (let step = 1; step <= ray.steps; step++) {
       const value = ray.read(step)
-      // Of several between two steps, the first one met
-      const crossed = levels.filter(level => (before - level) * (value - level) <= 0).toSorted((a, b) => Math.abs(a - before) - Math.abs(b - before))[0]
+      const crossed = findCrossed(levels, before, value)
 
       if (crossed !== undefined) return ray.createHit(refine(ray, step, crossed))
 
@@ -223,6 +222,13 @@ const createGeometry = ({ positions, normals, triangles }: SurfaceTriangles, val
     .setAttribute('value', new BufferAttribute(colored, 1))
     .setIndex(new BufferAttribute(triangles, 1))
 }
+
+/** The level between two values that is met first on the way from one to the other. */
+const findCrossed = (levels: readonly number[], from: number, to: number): number | undefined =>
+  levels
+    .filter(level => (from - level) * (to - level) <= 0)
+    .toSorted((first, second) => Math.abs(first - from) - Math.abs(second - from))
+    .at(0)
 
 /** Where, between a step and the one before it, the values cross a level. */
 const refine = (ray: { read(step: number): number }, step: number, level: number): number => {

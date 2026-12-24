@@ -12,7 +12,7 @@ import { createServer } from 'vite'
 
 import { addControlChecks } from './controls.mjs'
 import { countColor, readPixels } from './pixels.mjs'
-import { RAMP_SCENES, SCENES } from './scenes.mjs'
+import { EXAMPLES, RAMP_SCENES, SCENES } from './scenes.mjs'
 import { checkLegend } from './legend.mjs'
 import { checkReading } from './reading.mjs'
 import { checkSelecting, checkSelectingInSpace } from './selecting.mjs'
@@ -370,21 +370,7 @@ checks.set('stream', async page => {
 })
 
 // A software rasteriser cannot keep up with the full million
-for (const name of [
-  'live-signal',
-  'live-million&points=50000&rate=50000',
-  'spectrogram',
-  'live-surface',
-  'million-3d&points=20000',
-  'scene',
-  'live-scene',
-  'line-3d',
-  'candlesticks',
-  'business-time',
-  'through-zero',
-  'three-keys',
-  'save-image',
-]) {
+for (const name of EXAMPLES) {
   const [example] = name.split('&')
 
   checks.set(`react-${example}`, async page => {

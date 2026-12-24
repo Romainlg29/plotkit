@@ -42,3 +42,27 @@ export const SCENES = [
 
 /** Scenes whose colours are a ramp's, or mixed with what is behind. */
 export const RAMP_SCENES = new Set(['density', 'heatmap', 'color-bars', 'contours', 'surface', 'volume', 'space-clear', 'space-stream'])
+
+/** The examples of the playground that are photographed. */
+export const EXAMPLES = [
+  'live-signal',
+  'live-million&points=50000&rate=50000',
+  'spectrogram',
+  'live-surface',
+  'million-3d&points=20000',
+  'scene',
+  'live-scene',
+  'line-3d',
+  'candlesticks',
+  'business-time',
+  'through-zero',
+  'three-keys',
+  'save-image',
+  'trend',
+  'vectors',
+  'streamlines',
+  'isosurface',
+  'volume',
+  'vectors-3d',
+  'three-isosurface',
+]

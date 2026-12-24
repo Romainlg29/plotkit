@@ -12,6 +12,8 @@ export interface SurfaceTriangles {
 }
 
 const NO_CORNER = -1
+/** Its sign bit stays when it is shifted and joined to another face. */
+const HOLE = -256
 const EDGE_CORNERS = Uint8Array.from(CELL_EDGES, ([corner]) => corner)
 const EDGE_AXES = Uint8Array.from(CELL_EDGES, ([, axis]) => axis)
 
@@ -71,42 +73,41 @@ class IsosurfaceTracer {
 
   /** @hot */
   protected traceLayer(layer: number): void {
-    const { values, level } = this
     const columns = this.counts[0]!
     const rows = this.counts[1]!
-    const up = this.strides[2]!
+    const start = layer * this.strides[2]!
     const cases = readIsosurfaceCases()
 
     for (let row = 0; row + 1 < rows; row++) {
-      let place = layer * up + row * columns
+      const first = start + row * columns
+      let face = this.readFace(first)
 
-      for (let column = 0; column + 1 < columns; column++, place++) {
-        const first = values[place]!
-        const second = values[place + 1]!
-        const third = values[place + columns]!
-        const fourth = values[place + columns + 1]!
-        const fifth = values[place + up]!
-        const sixth = values[place + up + 1]!
-        const seventh = values[place + up + columns]!
-        const eighth = values[place + up + columns + 1]!
-        const shape =
-          (first > level ? 1 : 0) |
-          (second > level ? 2 : 0) |
-          (third > level ? 4 : 0) |
-          (fourth > level ? 8 : 0) |
-          (fifth > level ? 16 : 0) |
-          (sixth > level ? 32 : 0) |
-          (seventh > level ? 64 : 0) |
-          (eighth > level ? 128 : 0)
+      // Two neighbours share the face between them
+      for (let place = first; place + 1 < first + columns; place++) {
+        const next = this.readFace(place + 1)
+        const shape = face | (next << 1)
 
-        if (shape === 0 || shape === 255) continue
+        // Next to a hole, which makes it negative, there is no surface
+        if (shape > 0 && shape < 255) this.addTriangles(cases[shape]!, place)
 
-        // Next to a hole there is no surface
-        if (Number.isNaN(first + second + third + fourth + fifth + sixth + seventh + eighth)) continue
-
-        this.addTriangles(cases[shape]!, place)
+        face = next
       }
     }
+  }
+
+  /** Which of the four corners of a cell in one column are above the level, as the bits 0, 2, 4 and 6; HOLE when one has no value. @hot */
+  protected readFace(place: number): number {
+    const { values, level } = this
+    const columns = this.strides[1]!
+    const up = this.strides[2]!
+    const first = values[place]!
+    const second = values[place + columns]!
+    const third = values[place + up]!
+    const fourth = values[place + up + columns]!
+
+    if (Number.isNaN(first + second + third + fourth)) return HOLE
+
+    return (first > level ? 1 : 0) | (second > level ? 4 : 0) | (third > level ? 16 : 0) | (fourth > level ? 64 : 0)
   }
 
   /** @hot */

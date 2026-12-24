@@ -49,6 +49,7 @@ interface VolumeUniforms {
   readonly shape: Vector4
 }
 
+/** What a `VolumeMark` draws with: its own, as the textures are part of it. */
 export interface VolumeMaterial {
   readonly material: NodeMaterial
   readonly uniforms: VolumeUniforms
