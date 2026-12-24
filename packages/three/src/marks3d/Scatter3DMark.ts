@@ -13,9 +13,10 @@ import type { MarkHit } from './Mark3D.js'
 import { PointMark3D } from './PointMark3D.js'
 import { applySelectedBox, PointHeights } from './pointSelection.js'
 import { findPoint, type PointRange } from './PointPositions.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `Scatter3DMark`. */
-export interface Scatter3DMarkOptions extends MarkOptions, SampleColorOptions {
+export interface Scatter3DMarkOptions extends MarkOptions, SampleColorOptions, MovingMarkOptions {
   /** The points: `{ x, y, z }`, `[x, y, z]` triples, or a `PointSeries`. A NaN leaves its point out. */
   data: PointData
   /** In pixels, in the middle of the plot: nearer ones look larger. Default: 4. */
@@ -76,6 +77,10 @@ export class Scatter3DMark extends PointMark3D<Scatter3DMarkOptions> {
   constructor(options: Scatter3DMarkOptions) {
     super(options)
     this.add(this.mesh, this.others)
+  }
+
+  protected override get movingOptions(): MovingNames<Scatter3DMarkOptions> {
+    return { data: 'points', sizes: 'numbers', radius: 'numbers' }
   }
 
   override findHit(xPixels: number, yPixels: number, frame: PlotFrame3D): MarkHit | null {

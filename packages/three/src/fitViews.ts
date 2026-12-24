@@ -70,7 +70,7 @@ export const fitViews = (plot: ViewedPlot, marks: readonly Mark[]): void => {
     if (!mark.visible) continue
 
     const { x = plot.x, y = plot.y } = used[i]!
-    const extent: MarkExtent | null = mark.readExtent({ x: x.scale, y: y.scale })
+    const extent: MarkExtent | null = mark.readFittedExtent({ x: x.scale, y: y.scale })
 
     if (extent === null) continue
 

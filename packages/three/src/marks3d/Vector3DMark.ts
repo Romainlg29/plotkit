@@ -14,9 +14,10 @@ import type { PlotFrame3D } from '../PlotFrame.js'
 import type { MarkHit } from './Mark3D.js'
 import { PointMark3D } from './PointMark3D.js'
 import { findPoint } from './PointPositions.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `Vector3DMark`. */
-export interface Vector3DMarkOptions extends MarkOptions, ArrowOptions {
+export interface Vector3DMarkOptions extends MarkOptions, ArrowOptions, MovingMarkOptions {
   /**
    * Where each arrow stands and how far it goes along x, y and z. `sampleVectorField3D` makes it from a function. Read once: pass another
    * object after a change.
@@ -95,6 +96,10 @@ export class Vector3DMark extends PointMark3D<Vector3DMarkOptions> {
   constructor(options: Vector3DMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<Vector3DMarkOptions> {
+    return { data: 'columns' }
   }
 
   /** The largest magnitude there is. */

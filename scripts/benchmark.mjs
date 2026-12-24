@@ -87,6 +87,40 @@ for (const count of [100_000, 1_000_000, 10_000_000]) {
   })
 }
 
+/** What a frame of a transition costs: options between the old and the new, and drawing them. */
+const measureTransition = (name, mark, ...data) => {
+  const frames = []
+
+  globalThis.requestAnimationFrame = callback => frames.push(callback)
+  globalThis.cancelAnimationFrame = () => frames.splice(0)
+  const plot = new Plot({ x: [0, data[0].length - 1], y: [-1, 2] }).add(mark)
+
+  plot.setSize(800, 400)
+  plot.prepare()
+  measure(name, i => {
+    // Longer than the frames measured, so that it never ends
+    if (i === 0) mark.setOptions({ data: data[1], transition: { seconds: 1e6 } })
+
+    for (const callback of frames.splice(0)) callback(i * 16)
+
+    plot.prepare()
+  })
+  plot.dispose()
+  delete globalThis.requestAnimationFrame
+}
+
+for (const count of [1000, 100_000]) {
+  const next = createValues(count).map(value => 1 - value)
+
+  measureTransition(
+    `${count.toLocaleString('en')} samples: a line on its way to others`,
+    new LineMark({ data: createValues(count) }),
+    createValues(count),
+    next,
+  )
+  measureTransition(`${count.toLocaleString('en')} samples: points on their way`, new ScatterMark({ data: createValues(count) }), createValues(count), next)
+}
+
 const plot = new Plot({ x: [0, 999_999], y: [-1, 2] }).add(
   new GridMark(),
   new LineMark({ data: createValues(1_000_000) }),

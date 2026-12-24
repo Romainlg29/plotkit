@@ -4,9 +4,10 @@ import { placeFraction } from './framePosition.js'
 import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 import type { MarkSwatch } from './markColors.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `RuleMark`. */
-export interface RuleMarkOptions extends ViewedMarkOptions, StrokeStyle {
+export interface RuleMarkOptions extends ViewedMarkOptions, StrokeStyle, MovingMarkOptions {
   /** Draws a line across the plot at this x (from the centre out, in a polar plot). */
   x?: number
   /** Draws a line across the plot at this y (a circle, in a polar plot). */
@@ -33,6 +34,10 @@ export class RuleMark extends Mark<RuleMarkOptions> {
   constructor(options: RuleMarkOptions) {
     super(options)
     this.add(this.xMesh, this.yMesh)
+  }
+
+  protected override get movingOptions(): MovingNames<RuleMarkOptions> {
+    return { x: 'numbers', y: 'numbers' }
   }
 
   override get swatch(): MarkSwatch {

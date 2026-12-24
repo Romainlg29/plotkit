@@ -18,9 +18,10 @@ import type { MarkExtent, MarkScales, Subscribable, ViewedMarkOptions } from './
 import type { MarkSwatch } from './markColors.js'
 import type { ReadableParts } from './readableParts.js'
 import type { StrokeStyle } from './StrokeMesh.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `TrendMark`. */
-export interface TrendMarkOptions extends ViewedMarkOptions, StrokeStyle, TrendOptions {
+export interface TrendMarkOptions extends ViewedMarkOptions, StrokeStyle, TrendOptions, MovingMarkOptions {
   /** The samples to fit, in any order: those of the scatter it goes with. */
   data: SampleData
   /** Shades where the true trend lies with this confidence, such as 0.95. Default: no shade. */
@@ -67,6 +68,10 @@ export class TrendMark extends CompositeMark<TrendMarkOptions> {
   constructor(options: TrendMarkOptions) {
     super(options)
     this.compose(this.shade, this.line)
+  }
+
+  protected override get movingOptions(): MovingNames<TrendMarkOptions> {
+    return { data: 'samples' }
   }
 
   /** Its formula, how well it fits and what it predicts; null with too few samples. */

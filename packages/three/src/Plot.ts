@@ -361,9 +361,9 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
   /** Zooms by a factor around the middle, for a button: 2 shows half as much. */
   zoomBy(factor: number, axes: InteractionAxes = 'both'): void {
-    if (axes !== 'y') this.xView.zoomBy(factor)
+    if (axes !== 'y') this.xView.zoomBy(factor, 0.5, this.xView.transition)
 
-    if (axes !== 'x') this.yView.zoomBy(factor)
+    if (axes !== 'x') this.yView.zoomBy(factor, 0.5, this.yView.transition)
   }
 
   /** Shows everything again. */

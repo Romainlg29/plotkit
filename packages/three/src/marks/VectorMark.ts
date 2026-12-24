@@ -7,9 +7,10 @@ import { placeFraction, placeValue } from './framePosition.js'
 import { Mark, type MarkExtent, type NearPart, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import type { MarkColorScale, MarkSwatch } from './markColors.js'
 import { type ReadableParts, readList } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `VectorMark`. */
-export interface VectorMarkOptions extends ViewedMarkOptions, ArrowOptions {
+export interface VectorMarkOptions extends ViewedMarkOptions, ArrowOptions, MovingMarkOptions {
   /** Where each arrow stands and how far it goes along x and y. `sampleVectorField` makes it from a field. Read once: pass another object after a change. */
   data: VectorData
 }
@@ -68,6 +69,10 @@ export class VectorMark extends Mark<VectorMarkOptions> {
   constructor(options: VectorMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<VectorMarkOptions> {
+    return { data: 'columns' }
   }
 
   /** The largest magnitude there is. */

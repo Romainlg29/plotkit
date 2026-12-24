@@ -1,10 +1,10 @@
+import { cancelFrame, scheduleFrame } from '@plotkit/core'
 import { OrthographicCamera, Scene } from 'three'
 
 import type { Plot } from './Plot.js'
 import { createColorReader } from './plotColors.js'
 import { PlotPointer } from './PlotPointer.js'
 import { type FrameCallback, FrameLoop, type FrameOptions } from './rendering/FrameLoop.js'
-import { cancelFrame, scheduleFrame } from './rendering/frameScheduler.js'
 import { watchPageTheme } from './rendering/pageTheme.js'
 import { acquireRenderer, type PlotBackend, type PlotRenderer, type RendererKind, releaseRenderer } from './rendering/PlotRenderer.js'
 

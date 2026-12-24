@@ -8,9 +8,10 @@ import { addTriangles, createTriangleGeometry, createTriangleLists } from '../no
 import type { PlotFrame } from '../PlotFrame.js'
 import type { ViewedMarkOptions } from './Mark.js'
 import { SeriesMark } from './SeriesMark.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `PolygonMark`. */
-export interface PolygonMarkOptions extends ViewedMarkOptions {
+export interface PolygonMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** The corners in order, without crossing edges. The last joins the first. */
   data: SampleData
   /** Any CSS colour. Default: the plot's ink. */
@@ -37,6 +38,10 @@ export class PolygonMark extends SeriesMark<PolygonMarkOptions> {
   constructor(options: PolygonMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<PolygonMarkOptions> {
+    return { data: 'samples' }
   }
 
   override update(frame: PlotFrame): void {

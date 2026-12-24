@@ -60,7 +60,7 @@ export class DragRange extends DragInteraction<DragRangeOptions> {
         if (part === 'start' || part === 'end') this.moveEdge(area, part, edge + position - pressed)
         else view.panBy(this.readFraction(area, position) - held)
       },
-      cancel: () => view.setRange(start, end),
+      cancel: () => view.setRange(start, end, false),
     }
   }
 
@@ -76,10 +76,10 @@ export class DragRange extends DragInteraction<DragRangeOptions> {
     const { view } = this.options
     const [back, forth] = this.axis === 'x' ? (['ArrowLeft', 'ArrowRight'] as const) : (['ArrowDown', 'ArrowUp'] as const)
 
-    if (isPressOf(back, event)) view.panBy(-KEY_STEP)
-    else if (isPressOf(forth, event)) view.panBy(KEY_STEP)
-    else if (isPressOf(['+', '='], event)) view.zoomBy(KEY_FACTOR)
-    else if (isPressOf(['-', '_'], event)) view.zoomBy(1 / KEY_FACTOR)
+    if (isPressOf(back, event)) view.panBy(-KEY_STEP, view.transition)
+    else if (isPressOf(forth, event)) view.panBy(KEY_STEP, view.transition)
+    else if (isPressOf(['+', '='], event)) view.zoomBy(KEY_FACTOR, 0.5, view.transition)
+    else if (isPressOf(['-', '_'], event)) view.zoomBy(1 / KEY_FACTOR, 0.5, view.transition)
     else return false
 
     return true

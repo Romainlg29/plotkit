@@ -321,7 +321,7 @@ checks.set('react-linked', async page => {
   check(countColor(pixels, BLUE) > 300 && countColor(pixels, ORANGE) > 300, 'a chart is missing')
 })
 
-addControlChecks(checks, { check, photograph })
+addControlChecks(checks, { check, photograph, results: RESULTS })
 
 checks.set('react-drag', async page => {
   await page.goto('/?example=drag-limit&view=chart')

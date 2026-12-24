@@ -54,7 +54,7 @@ export class KeyZoom extends Interaction<KeyZoomOptions> {
 
     if (!isIn && !isPressOf(zoomOut, event)) return false
 
-    area.zoomAt(isIn ? factor : 1 / factor, point, point === null ? axes : this.axesAt(point))
+    area.zoomAt(isIn ? factor : 1 / factor, point, point === null ? axes : this.axesAt(point), true)
 
     return true
   }

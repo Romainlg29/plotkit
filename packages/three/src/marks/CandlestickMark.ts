@@ -7,6 +7,7 @@ import type { MarkExtent, ViewedMarkOptions, PlotPlace } from './Mark.js'
 import type { MarkSwatch } from './markColors.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** Prices over some periods, a list for each kind. */
 export interface CandlestickData {
@@ -19,7 +20,7 @@ export interface CandlestickData {
 }
 
 /** The options of a `CandlestickMark`. */
-export interface CandlestickMarkOptions extends ViewedMarkOptions {
+export interface CandlestickMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** Read once: pass another object after a change. */
   data: CandlestickData
   /** How wide a candle is, in x values. Default: 0.8 of the smallest step between two. */
@@ -68,6 +69,10 @@ export class CandlestickMark extends CompositeMark<CandlestickMarkOptions> {
     // A period that closes where it opened still shows as a line
     this.bodies = new BarMark({ data: { x, y: close }, base: open, minimumLength: 1, mergeBelow: 0 })
     this.compose(...this.wicks, this.bodies)
+  }
+
+  protected override get movingOptions(): MovingNames<CandlestickMarkOptions> {
+    return { data: 'columns' }
   }
 
   override get swatch(): MarkSwatch {

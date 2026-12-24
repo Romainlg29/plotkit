@@ -11,9 +11,10 @@ import type { PlotFrame3D } from '../PlotFrame.js'
 import { Mark3D, type MarkHit } from './Mark3D.js'
 import { findSurfaceHit } from './surfaceHit.js'
 import { readCells, type ReadableParts } from '../marks/readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `SurfaceMark`. */
-export interface SurfaceMarkOptions extends MarkOptions {
+export interface SurfaceMarkOptions extends MarkOptions, MovingMarkOptions {
   /** The heights, on an even grid. A NaN leaves a hole. */
   data: GridData
   /** The x of the first column and of the last. Default: a unit apart, from 0. */
@@ -110,6 +111,10 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
     }
   }
 
+  protected override get movingOptions(): MovingNames<SurfaceMarkOptions> {
+    return { data: 'grid', values: 'grid' }
+  }
+
   protected get xRange(): Domain {
     return this.options.xRange ?? [0, Math.max(1, this.options.data.columns - 1)]
   }
@@ -192,7 +197,9 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
   protected refreshTextures(): void {
     const { data, values } = this.options
 
-    if (data !== this.heights.data || values !== this.colors?.data) {
+    const isKept = this.heights.replace(data) && (values === undefined ? this.colors === null : this.colors?.replace(values) === true)
+
+    if (!isKept) {
       requireSameSize(data, values)
       if (data.columns !== this.heights.data.columns) {
         this.mesh.geometry.dispose()

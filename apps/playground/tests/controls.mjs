@@ -1,5 +1,5 @@
 /** The checks of what stands over a chart, or beside it to control it. */
-export const addControlChecks = (checks, { check, photograph }) => {
+export const addControlChecks = (checks, { check, photograph, results }) => {
   checks.set('three-tooltip', async page => {
     await page.goto('/?example=three-tooltip&view=chart')
     await page.waitForTimeout(1200)
@@ -44,4 +44,31 @@ export const addControlChecks = (checks, { check, photograph }) => {
       await photograph(page, name)
     })
   }
+
+  /** A change moves the picture over some frames, then leaves it still; less motion shows the end at once. */
+  checks.set('transitions', async page => {
+    await page.goto('/?example=transitions&view=chart')
+    await page.waitForTimeout(2500)
+    const readPicture = () => page.locator('canvas').first().screenshot()
+    const before = await photograph(page, 'transitions-before')
+
+    await page.getByRole('button', { name: '2026' }).click()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: `${results}transitions-moving.png` })
+    await page.waitForTimeout(1500)
+    const after = await photograph(page, 'transitions-after')
+    const settled = await readPicture()
+
+    check(!before.every((value, i) => value === after[i]), 'the bars did not move')
+    await page.waitForTimeout(300)
+    check(settled.equals(await readPicture()), 'the chart still moves')
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: '2023' }).click()
+    await page.waitForTimeout(250)
+    const quick = await readPicture()
+
+    await page.waitForTimeout(700)
+    check(quick.equals(await readPicture()), 'the chart moves for a reader who wants less motion')
+  })
 }

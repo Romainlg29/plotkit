@@ -11,9 +11,10 @@ import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions, type 
 import { type ReadableParts, readSamples, readSpan } from './readableParts.js'
 import { findSamplesInside } from './findInside.js'
 import type { PixelOutline } from './PixelOutline.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of an `AreaMark`. */
-export interface AreaMarkOptions extends ViewedMarkOptions {
+export interface AreaMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** The samples, in ascending x. Arrays are read in place; a NaN leaves a gap. */
   data: SampleData
   /** The y the area reaches down (or up) to; a list has one per sample, for a band or a stack. Default: 0, or the start of the y view where 0 has no place. */
@@ -56,6 +57,14 @@ export class AreaMark extends Mark<AreaMarkOptions> {
   constructor(options: AreaMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<AreaMarkOptions> {
+    return { data: 'samples', base: 'numbers' }
+  }
+
+  protected override readEntry(name: keyof AreaMarkOptions): number | NumberList | null {
+    return name === 'data' ? (this.options.base ?? 0) : null
   }
 
   /** The samples drawn. */

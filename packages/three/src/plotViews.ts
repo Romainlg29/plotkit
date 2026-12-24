@@ -28,6 +28,7 @@ export const resolveView = (axis: PlotAxis = {}, previous: AxisView | null = nul
 
   if (previous === null || (scale === undefined ? previous.scale !== linearScale : scale !== previous.scale)) return new AxisView(options)
 
+  previous.transition = options.transition ?? false
   if (domain === undefined) return previous.isAutomatic ? previous : new AxisView(options)
 
   previous.setDomain(domain)
