@@ -49,7 +49,8 @@ export const Load = ({ values }: { values: Float32Array }) => (
 The axes fit what the marks draw. Give `x` or `y` to set one: `y={[0, 100]}`, names in a row (`x={['Mon', 'Tue']}`), or the options
 of a view (`x={{ domain, scale }}`).
 
-`<Chart>` is a `<PlotCanvas>` with one `<Plot>`. Write those two yourself for several plots on one canvas, each with a `region`.
+`<Chart>` is a `<PlotCanvas>` with one `<Plot>`. Write those two yourself for several plots on one canvas, each with a `region`. `usePlotGrid` lines them up, and
+`<SmallMultiples>` draws one per category: see `small-multiples`.
 
 Axes and text take the CSS `color` and `font-family` around the canvas, and colours can be CSS variables. Both follow a change of
 class, style or `data-theme` on the page's root, so dark mode needs nothing more. It renders on a server as an empty box.

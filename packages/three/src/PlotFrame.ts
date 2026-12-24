@@ -1,5 +1,6 @@
 import type { AxisView, ColorChannels } from '@plotkit/core'
 
+import type { CellPlacement } from './PlotGrid.js'
 import type { SpaceProjection } from './SpaceProjection.js'
 
 /** Where a polar plot turns around, in pixels from the plot's top left. Angles grow clockwise on screen, from the right. */
@@ -30,6 +31,8 @@ export interface PlotFrame {
   readonly pixelRatio: number
   readonly x: AxisView
   readonly y: AxisView
+  /** Its place in a `PlotGrid`, whose axes stand on the outside. Null for a plot in none. */
+  readonly cell: CellPlacement | null
   /** Null for a cartesian plot. */
   readonly polar: PolarFrame | null
   /** The colour of axes, grids and text that name no other. */

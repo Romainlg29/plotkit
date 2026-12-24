@@ -56,6 +56,7 @@ export {
   Shapes,
   Streamlines,
   Sunburst,
+  Title,
   Tree,
   Treemap,
   Trend,
@@ -67,5 +68,7 @@ export { Axes3D, Bars3D, Crosshair3D, Isosurfaces, Labels3D, Line3D, Scatter3D, 
 export { Plot, type PlotProps } from './Plot.js'
 export { Chart3D, type Chart3DProps, Plot3D, type Plot3DProps } from './Plot3D.js'
 export { PlotCanvas, type PlotCanvasProps } from './PlotCanvas.js'
+export { SmallMultiples, type SmallMultiplesProps } from './SmallMultiples.js'
+export { usePlotGrid } from './usePlotGrid.js'
 export { useInstance } from './useInstance.js'
 export type { PlotPointerProps } from './usePlotInstance.js'

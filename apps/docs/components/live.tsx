@@ -39,6 +39,7 @@ const EXAMPLES = {
   'pick-points.tsx': load(() => import('@/examples/pick-points')),
   'drag-a-limit.tsx': load(() => import('@/examples/drag-a-limit')),
   'grouped-bars.tsx': load(() => import('@/examples/grouped-bars')),
+  'small-multiples.tsx': load(() => import('@/examples/small-multiples')),
   'transitions.tsx': load(() => import('@/examples/transitions')),
   'waterfall.tsx': load(() => import('@/examples/waterfall')),
   'treemap.tsx': load(() => import('@/examples/treemap')),

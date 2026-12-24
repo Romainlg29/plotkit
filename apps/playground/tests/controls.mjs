@@ -1,5 +1,11 @@
+import { addGridChecks } from './grids.mjs'
+
 /** The checks of what stands over a chart, or beside it to control it. */
-export const addControlChecks = (checks, { check, photograph, results }) => {
+export const addControlChecks = (checks, tools) => {
+  const { check, photograph } = tools
+
+  addGridChecks(checks, tools)
+  addTransitionCheck(checks, tools)
   checks.set('three-tooltip', async page => {
     await page.goto('/?example=three-tooltip&view=chart')
     await page.waitForTimeout(1200)
@@ -44,7 +50,9 @@ export const addControlChecks = (checks, { check, photograph, results }) => {
       await photograph(page, name)
     })
   }
+}
 
+const addTransitionCheck = (checks, { check, photograph, results }) => {
   /** A change moves the picture over some frames, then leaves it still; less motion shows the end at once. */
   checks.set('transitions', async page => {
     await page.goto('/?example=transitions&view=chart')

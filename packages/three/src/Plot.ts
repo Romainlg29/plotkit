@@ -23,14 +23,13 @@ import { createColorReader } from './plotColors.js'
 import type { PlotEventMap } from './PlotEvents.js'
 import type { ColorReader, PlotFrame, PlotMargin } from './PlotFrame.js'
 import { findFlatHit, findPartsOf } from './plotHits.js'
+import { type CellPlacement, isCell, type PlotCell } from './PlotGrid.js'
 import { PlotPicker } from './PlotPicker.js'
 import type { PlotHit, PlotPoint, PlotSelection } from './PlotPoint.js'
 import { isInteraction, isMark, isOverlay, type PlotPart } from './plotParts.js'
 import { type PlotAxis, resolveView } from './plotViews.js'
-import { growMargin, placeArea, placeCircle, type PlotRegion, type PolarProjection, readFractions, resolveMargin } from './plotLayout.js'
+import { growMargin, measureParts, placeArea, placeCircle, type PlotRegion, type PolarProjection, readFractions, resolveMargin } from './plotLayout.js'
 import { readAtlas } from './text/GlyphAtlas.js'
-
-export type { PlotRegion }
 
 /** The options of a `Plot`. */
 export interface PlotOptions {
@@ -44,8 +43,8 @@ export interface PlotOptions {
   margin?: 'auto' | number | Partial<PlotMargin>
   /** Keeps a unit of y this many times as long as a unit of x: 1 for maps and shapes. Default: the area fills the plot. */
   aspect?: number
-  /** Where the plot goes on its canvas. Default: all of it. */
-  region?: PlotRegion
+  /** Where the plot goes on its canvas: a part of it, or a cell of a `PlotGrid`, which lines plots up. Default: all of it. */
+  region?: PlotRegion | PlotCell
   /** False leaves the views still, whatever interactions were added. Default: true. */
   interactive?: boolean
   /** Give one cursor to several plots and pointing at one shows on all. Default: the plot's own. */
@@ -69,7 +68,6 @@ const EDGES = ['top', 'right', 'bottom', 'left'] as const
 const PREPARE_EVENT = { type: 'plotprepare' } as const
 const DEFAULT_SIZE = { width: 640, height: 400 } as const
 
-const POLAR: PolarProjection = {}
 const NO_INTERACTIONS: readonly Interaction[] = []
 const DEFAULT_INTERACTIONS: readonly Interaction[] = /* @__PURE__ */ createDefaultInteractions()
 /** Over every mark, and under nothing. */
@@ -98,6 +96,8 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   protected theme: PlotTheme = { ink: '#000000', font: 'system-ui, sans-serif', readColor: createColorReader() }
   protected readonly automaticMargin: PlotMargin = { top: 0, right: 0, bottom: 0, left: 0 }
   protected readonly listeners = new Set<() => void>()
+  /** Where its grid put it; null in none, or before the first frame. @internal */
+  cellPlacement: CellPlacement | null = null
   /** Marks to update before the next frame, when not all of them. */
   protected readonly staleMarks = new Set<Mark>()
   protected isStale = true
@@ -152,7 +152,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     return false
   }
 
-  get region(): PlotRegion {
+  get region(): PlotRegion | PlotCell {
     return this.options.region ?? {}
   }
 
@@ -174,12 +174,15 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     const x = 'x' in options ? resolveView(options.x, previous.x instanceof AxisView ? null : this.xView) : this.xView
     const y = 'y' in options ? resolveView(options.y, previous.y instanceof AxisView ? null : this.yView) : this.yView
 
+    if ('region' in options) this.cellPlacement = null
+
     if (x !== this.xView || y !== this.yView) {
       releaseViews(this)
       this.xView = x
       this.yView = y
-      this.watchViews()
     }
+
+    this.watchViews()
 
     // Marks that follow the plot's cursor follow the new one
     if (this.cursor !== cursor) {
@@ -198,12 +201,27 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
     if (size.width === width && size.height === height && size.pixelRatio === pixelRatio) return
 
-    size.width = width
-    size.height = height
-    size.pixelRatio = pixelRatio
+    Object.assign(size, { width, height, pixelRatio })
     this.resetMargin()
     this.watchViews()
     this.invalidate()
+  }
+
+  /** Takes the place its grid gives it. In one arranged anew, margins may shrink. A `PlotCanvas` calls it. @internal */
+  placeInCell(placement: CellPlacement, pixelRatio: number, isRearranged: boolean): void {
+    if (this.cellPlacement === placement) return
+
+    if (isRearranged) this.resetMargin()
+
+    this.cellPlacement = placement
+    Object.assign(this.size, { width: placement.width, height: placement.height, pixelRatio })
+    this.watchViews()
+    this.invalidate()
+  }
+
+  /** What stands around its area, for the grid that it is in. @internal */
+  get neededMargin(): Readonly<PlotMargin> {
+    return resolveMargin(this.options.margin, this.automaticMargin)
   }
 
   /** Remembers the margins, which only grow while the reader pans: after a picture at another size, the plot stands as before. @internal */
@@ -253,7 +271,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
     if (!this.needsPrepare) return
 
-    this.fit()
+    this.fitAxes()
     const isStale = this.isStale
     const staleMarks = [...this.staleMarks]
 
@@ -492,7 +510,8 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
     else this.invalidate()
   }
 
-  protected fit(): void {
+  /** Fits automatic axes to the marks. A canvas does it for all of its plots before it lays out any, as they may share views. @internal */
+  fitAxes(): void {
     this.isFitting = true
     fitViews(this, this.listMarks())
     this.isFitting = false
@@ -506,7 +525,7 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
   }
 
   protected listSources(): { subscribe(listener: () => void): () => void }[] {
-    return [this.xView, this.yView, readAtlas(this.size.pixelRatio)]
+    return [this.xView, this.yView, readAtlas(this.size.pixelRatio), ...(isCell(this.region) ? [this.region.grid] : [])]
   }
 
   protected updateMark(mark: Mark): void {
@@ -524,32 +543,26 @@ export class Plot extends Object3D<PlotEventMap> implements MarkHost {
 
     // Ticks depend on the area and the area on their labels: a second pass settles it
     for (let pass = 0; pass < 2; pass++) {
-      const measured: PlotMargin = { top: 0, right: 0, bottom: 0, left: 0 }
-
       this.frame = this.createFrame()
-      for (const mark of marks) mark.measure(this.frame, measured)
-
-      for (const mark of marks) if (mark.visible) mark.measureOutside(this.frame, measured)
-
-      this.overlays.measureOutside(this.frame, measured)
-
-      if (!growMargin(this.automaticMargin, measured)) return
+      // In a grid, the canvas asks the others too before it moves any
+      if (!growMargin(this.automaticMargin, measureParts(this.frame, marks, this.overlays)) || this.cellPlacement !== null) return
     }
 
     this.frame = this.createFrame()
   }
 
   protected createFrame(): PlotFrame {
-    const { options, size, theme, xView: x, yView: y, linearOutput } = this
+    const { options, size, theme, xView: x, yView: y, linearOutput, cellPlacement: cell } = this
     const { projection = 'cartesian', aspect, ink = theme.ink, font = theme.font } = options
-    const area = placeArea(size, resolveMargin(this.options.margin, this.automaticMargin), { x, y, aspect })
+    const area = placeArea(size, cell?.margin ?? this.neededMargin, { x, y, aspect })
 
     return {
       ...size,
       ...area,
       x,
       y,
-      polar: projection === 'cartesian' ? null : placeCircle(area, projection === 'polar' ? POLAR : projection),
+      cell,
+      polar: projection === 'cartesian' ? null : placeCircle(area, projection === 'polar' ? {} : projection),
       ink,
       font,
       readColor: theme.readColor,

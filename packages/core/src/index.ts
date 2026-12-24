@@ -74,6 +74,7 @@ export {
   type SphereShapeOptions,
 } from './shapes.js'
 export { SeriesWindow, type SeriesWindowRequest } from './SeriesWindow.js'
+export { type DataGroup, type GroupKey, type SampleColumns, splitBy, type SplitOptions } from './splitBy.js'
 export {
   type BoxSummary,
   createHistogram,
