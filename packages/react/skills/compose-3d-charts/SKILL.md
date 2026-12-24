@@ -172,7 +172,29 @@ export const Neighbours = ({ cloud }: { cloud: Cloud }) => {
 }
 ```
 
-`<LassoSelect>` takes what shows inside it, at any depth. For a box, a sphere or a shape of your own, ask the series with `findInside`.
+`<SelectionBox3D>` is a box to drag and resize. Where it starts is its `x`, `y` and `z`, and it then moves by itself:
+
+```tsx
+import { Chart3D, DefaultInteractions, Scatter3D, SelectionBox3D } from '@plotkit/react'
+import type { SelectionBox } from '@plotkit/three'
+import { useState } from 'react'
+
+const START: SelectionBox = { x: [0, 5], y: [0, 5], z: [0, 5] }
+
+export const Picker = ({ cloud }: { cloud: { x: Float32Array; y: Float32Array; z: Float32Array } }) => {
+  const [box, setBox] = useState(START)
+
+  return (
+    <Chart3D style={{ height: 400 }}>
+      <Scatter3D data={cloud} selectedBox={box} />
+      <SelectionBox3D {...START} onChange={setBox} />
+      <DefaultInteractions />
+    </Chart3D>
+  )
+}
+```
+
+For the points themselves: `toPointSeries(cloud).findInside(new BoxShape(box))`. `<LassoSelect>` takes what shows inside it, at any depth. For a box, a sphere or a shape of your own, ask the series with `findInside`.
 
 ### Live data
 
