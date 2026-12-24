@@ -60,7 +60,7 @@ export {
   Violins,
   Waterfall,
 } from './marks.js'
-export { Axes3D, Bars3D, Crosshair3D, Labels3D, Line3D, Scatter3D, Surface } from './marks3D.js'
+export { Axes3D, Bars3D, Crosshair3D, Labels3D, Line3D, Scatter3D, SelectionBox3D, Surface } from './marks3D.js'
 export { Plot, type PlotProps } from './Plot.js'
 export { Chart3D, type Chart3DProps, Plot3D, type Plot3DProps } from './Plot3D.js'
 export { PlotCanvas, type PlotCanvasProps } from './PlotCanvas.js'

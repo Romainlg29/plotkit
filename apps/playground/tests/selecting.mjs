@@ -67,3 +67,32 @@ export const checkSelectingInSpace = async (page, { check, photograph }) => {
   check(/[\d,]+ neighbours/.test(text), `the click found no neighbours: ${text}`)
   await photograph(page, 'nearby-points')
 }
+
+/** Drags a handle of a box in space, then the plot beside it. */
+export const checkSelectionBox = async (page, { check, photograph }) => {
+  await page.goto('/?example=selection-box&view=chart&points=20000')
+  await page.waitForTimeout(1500)
+  const box = await page.locator('canvas').boundingBox()
+  const readCount = async () => Number((await page.locator('p').textContent()).replaceAll(/\D/g, ''))
+  const readCursor = () => page.locator('canvas').evaluate(({ style }) => style.cursor)
+  const before = await readCount()
+  let handle = null
+
+  for (let y = box.height * 0.25; y < box.height * 0.8 && handle === null; y += 6) {
+    for (let x = box.width * 0.3; x < box.width * 0.7 && handle === null; x += 6) {
+      await page.mouse.move(box.x + x, box.y + y)
+      if ((await readCursor()) === 'grab') handle = [box.x + x, box.y + y]
+    }
+  }
+
+  check(handle !== null, 'the pointer found no handle')
+  await photograph(page, 'selection-box')
+  await page.mouse.down()
+  await page.mouse.move(handle[0], handle[1] - 40, { steps: 4 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  const after = await readCount()
+
+  check(before > 0 && after > before, `the box went from ${before} points to ${after}`)
+  await photograph(page, 'selection-box-dragged')
+}
