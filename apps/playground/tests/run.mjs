@@ -15,7 +15,7 @@ import { countColor, readPixels } from './pixels.mjs'
 import { EXAMPLES, RAMP_SCENES, SCENES } from './scenes.mjs'
 import { checkLegend } from './legend.mjs'
 import { checkReading } from './reading.mjs'
-import { checkSelecting, checkSelectingInSpace } from './selecting.mjs'
+import { checkSelecting, checkSelectingInSpace, checkSelectionBox } from './selecting.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
@@ -393,6 +393,8 @@ checks.set('selecting', page => checkSelecting(page, { check, photograph }))
 
 checks.set('selecting-in-space', page => checkSelectingInSpace(page, { check, photograph }))
 
+checks.set('selection-box', page => checkSelectionBox(page, { check, photograph }))
+
 checks.set('playground', async page => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
@@ -435,13 +437,13 @@ export default function Example() { return <Chart label="Mine"><Line data={[1, 2
   check((await readLabel()) === 'Orders over a week', 'reset did not bring the example back')
 })
 
-/** Every example of the playground draws something and logs nothing. */
+/** Every example of the playground draws something and logs nothing. Those of a million points have checks of their own, with fewer. */
 checks.set('examples', async page => {
   await page.goto('/')
   const links = await page.locator('.card').evaluateAll(cards => cards.map(card => card.getAttribute('href')))
 
   check(links.length > 20, `only ${links.length} examples`)
-  for (const link of links.filter(name => !/million/.test(name))) {
+  for (const link of links.filter(name => !/million|selection-box/.test(name))) {
     await page.goto(`/${link}&view=chart`)
     await page.locator('canvas').first().waitFor()
     await page.waitForTimeout(500)

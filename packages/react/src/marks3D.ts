@@ -13,6 +13,8 @@ import {
   type Line3DMarkOptions,
   Scatter3DMark,
   type Scatter3DMarkOptions,
+  SelectionBox3DMark,
+  type SelectionBox3DMarkOptions,
   SurfaceMark,
   type SurfaceMarkOptions,
   Vector3DMark,
@@ -195,3 +197,27 @@ export const Isosurfaces = /* @__PURE__ */ createMarkComponent('Isosurfaces', (o
  * ```
  */
 export const Volume = /* @__PURE__ */ createMarkComponent('Volume', (options: VolumeMarkOptions) => new VolumeMark(options))
+
+/**
+ * A box to drag and resize in a 3D chart. Give what `onChange` says to the `selectedBox` of a scatter, which follows at no cost, or to
+ * `findInside` for the points. Beside the box a drag turns the chart, with `<DefaultInteractions>` after it.
+ *
+ * @example
+ * ```tsx
+ * import { Chart3D, DefaultInteractions, Scatter3D, SelectionBox3D } from '@plotkit/react'
+ * import type { SelectionBox } from '@plotkit/three'
+ * import { useState } from 'react'
+ * const START: SelectionBox = { x: [2, 5], y: [2, 5], z: [2, 5] }
+ * const Picker = ({ points }: { points: [number, number, number][] }) => {
+ *   const [box, setBox] = useState(START)
+ *   return (
+ *     <Chart3D>
+ *       <Scatter3D data={points} selectedBox={box} />
+ *       <SelectionBox3D {...START} onChange={setBox} />
+ *       <DefaultInteractions />
+ *     </Chart3D>
+ *   )
+ * }
+ * ```
+ */
+export const SelectionBox3D = /* @__PURE__ */ createMarkComponent('SelectionBox3D', (options: SelectionBox3DMarkOptions) => new SelectionBox3DMark(options))

@@ -123,6 +123,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('surface-map', 'Landscape', 'Lines of equal height, over the same grid laid flat.'),
       entry('scatter-3d', 'Points in space', 'Three measures of each flower, and a tooltip for each.'),
       entry('nearby-points', 'Points near another', 'Click a star for those within some light years of it.'),
+      entry('selection-box', 'A box to select with', 'Drag a handle or a face. A million points follow.', { isHeavy: true }),
       entry('bars-3d', 'Bars in space', 'A bar for each day and hour.'),
       entry('line-3d', 'Paths in space', 'Two that start together and part. New points come with each frame.'),
       entry('linked-orbits', 'Turned together', 'Two 3D plots and a flat one on a canvas, sharing their views.'),

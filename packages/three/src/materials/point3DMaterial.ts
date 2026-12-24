@@ -25,7 +25,7 @@ const createShading = (): SpaceShading => {
   const value = attribute<'float'>('value', 'float')
   const ownColor = attribute<'vec4'>('color', 'vec4')
   const within = step(selectedLow.xyz, place).mul(step(place, selectedHigh.xyz))
-  const strength = select(selectedLow.w.greaterThan(0.5), mix(UNSELECTED_OPACITY, 1, within.x.mul(within.y).mul(within.z)), 1)
+  const strength = mix(UNSELECTED_OPACITY, 1, within.x.mul(within.y).mul(within.z))
   const pointColor = vec4(ownColor.rgb, ownColor.a.mul(strength))
   const isSelected = step(SELECTED_ALPHA, pointColor.a)
   const isInPass = select(valueRange.x.lessThan(0.5), 1, select(valueRange.x.lessThan(1.5), isSelected, isSelected.oneMinus()))
@@ -67,6 +67,22 @@ const readFadedMaterials = shareSpaceMaterial('point-3d-faded', () => {
 
   return { projected, color: drawn(), alpha }
 })
+
+const readHandleMaterials = shareSpaceMaterial('point-3d-handle', createShading)
+
+/**
+ * For symbols to take hold of, which nothing hides.
+ * @example
+ *
+ * @internal
+ */
+export const readHandle3DMaterial = (): NodeMaterial => {
+  const material = readHandleMaterials(false)
+
+  material.depthTest = false
+
+  return material
+}
 
 /**
  * For the points not selected: see-through, but hiding each other, or thousands of them would add up to a solid cloud.

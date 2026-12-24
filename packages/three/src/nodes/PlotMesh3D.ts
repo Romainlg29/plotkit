@@ -10,6 +10,9 @@ export interface MeshOrigin {
   originZ?: number
 }
 
+/** Further than any view shows, and safe in a shader, where infinity is not. */
+export const EVERYWHERE = 1e30
+
 /** How high the light stands over the reader's line of sight, and how far to the left. */
 const LIGHT_UP = 0.7
 const LIGHT_LEFT = 0.45
@@ -34,9 +37,9 @@ export class PlotMesh3D extends PlotMesh {
   readonly boxOffset = new Vector4()
   /** Where the light comes from, along x, y and z. */
   readonly light = new Vector4(0, 0, 1, 0)
-  /** For marks that let what is in a box stand out: its lowest corner in the plot's box with a 1 when there is one, and its highest. */
-  readonly selectedLow = new Vector4()
-  readonly selectedHigh = new Vector4()
+  /** For marks that let what is in a box stand out: its lowest corner and its highest, as places in the plot's box. Default: everything. */
+  readonly selectedLow = new Vector4(-EVERYWHERE, -EVERYWHERE, -EVERYWHERE, 0)
+  readonly selectedHigh = new Vector4(EVERYWHERE, EVERYWHERE, EVERYWHERE, 0)
 }
 
 /**
