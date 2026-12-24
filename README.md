@@ -21,6 +21,8 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 - **Your keys.** Zoom, pan, box zoom, selection and reset are components too: `<WheelZoom axes="x" keys="Shift" />`. Bind each to
   any key, button or wheel, or write another.
 - **Science.** Trend lines with their confidence, vector fields, streamlines, isosurfaces and volumes: `<Volume data={scan} ramp={inferno} />`.
+- **Animated.** `transition` on a mark moves it, and the axes with it, to new data. Readers who ask for less motion see the end at once.
+- **Side by side.** `SmallMultiples` draws one plot per category, with axes, zoom and cursor in common.
 - **For print.** `toSvg(canvas)` writes a chart as an SVG file with texts that can be edited, and `canvas.toBlob()` as a PNG of any size.
 - **Linked.** Two charts that share a view pan and zoom together. The same marks work in a polar plot and in a 3D scene.
 - **Made for a page of charts.** Every canvas shares one GPU device, and only the ones on screen draw.
@@ -82,8 +84,10 @@ A `Chart` is a `PlotCanvas` with one `Plot`. `Plot` is an `Object3D`: add it to 
 
 Each ships [Agent Skills](https://agentskills.io) that teach a coding agent to use it:
 [views and data](packages/core/skills/views-and-data/SKILL.md), [charts with three.js](packages/three/skills/draw-charts/SKILL.md),
-[in 3D](packages/three/skills/draw-3d-charts/SKILL.md), [scientific charts](packages/three/skills/scientific-charts/SKILL.md), [marks of your own](packages/three/skills/custom-marks/SKILL.md),
-[charts with React](packages/react/skills/compose-charts/SKILL.md) and [in 3D](packages/react/skills/compose-3d-charts/SKILL.md).
+[in 3D](packages/three/skills/draw-3d-charts/SKILL.md), [scientific charts](packages/three/skills/scientific-charts/SKILL.md), [transitions](packages/three/skills/animate-charts/SKILL.md),
+[small multiples](packages/three/skills/small-multiples/SKILL.md), [files](packages/three/skills/export-charts/SKILL.md), [marks of your own](packages/three/skills/custom-marks/SKILL.md),
+and with React [charts](packages/react/skills/compose-charts/SKILL.md), [in 3D](packages/react/skills/compose-3d-charts/SKILL.md), [scientific charts](packages/react/skills/compose-scientific-charts/SKILL.md),
+[transitions](packages/react/skills/animate-charts/SKILL.md), [small multiples](packages/react/skills/small-multiples/SKILL.md) and [files](packages/react/skills/export-charts/SKILL.md).
 
 ## Working on it
 
