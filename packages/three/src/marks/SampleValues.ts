@@ -1,5 +1,14 @@
-import type { Domain, NumberList, SampleSeries, SeriesWindow } from '@plotkit/core'
+import type { Domain, NumberList, SeriesWindow } from '@plotkit/core'
 import type { Vector4 } from 'three'
+
+/** What gives each of its samples a number. A `SampleSeries` does. */
+export interface ValueSource {
+  readonly firstIndex: number
+  readonly length: number
+  readonly hasValues: boolean
+  getValue(index: number): number
+  readValueRange(): Domain | null
+}
 
 /** What a sample without a value holds: below any range shown, and safe in a shader, where NaN is not. */
 const NO_VALUE = -3e38
@@ -27,18 +36,18 @@ interface WrittenSamples {
  * @internal
  */
 export class SampleValues {
-  protected series: SampleSeries | null = null
+  protected series: ValueSource | null = null
   protected list: NumberList | undefined
   protected target: Float32Array | null = null
   protected origin = 0
 
   /** Takes the samples of a series, with a list in the order of the data in place of their own values. Returns whether nothing written before counts. */
-  follow(series: SampleSeries, list: NumberList | undefined, target: Float32Array): boolean {
+  follow(series: ValueSource, list: NumberList | undefined, target: Float32Array): boolean {
     if (list === undefined && !series.hasValues && series.length > 0) {
-      throw new Error('ScatterMark: ramp and filterRange read a number per sample: give it `values`, or data with `values`.')
+      throw new Error("A scatter's ramp and filterRange read a number per sample: give it `values`, or data with `values`.")
     }
 
-    if (list !== undefined && list.length < series.length) throw new Error(`ScatterMark: give a value per sample: ${series.length}, not ${list.length}.`)
+    if (list !== undefined && list.length < series.length) throw new Error(`A scatter needs a value per sample: ${series.length}, not ${list.length}.`)
 
     const isOther = series !== this.series || list !== this.list || target !== this.target
 
@@ -140,5 +149,5 @@ const readListRange = (list: NumberList): Domain | null => {
  *
  * @internal
  */
-export const readSampleRange = (series: SampleSeries, list: NumberList | undefined): Domain | null =>
+export const readSampleRange = (series: ValueSource, list: NumberList | undefined): Domain | null =>
   list === undefined ? series.readValueRange() : readListRange(list)

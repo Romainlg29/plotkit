@@ -5,7 +5,7 @@ import type { Node, UniformNode } from 'three/webgpu'
 import { meshUniforms } from './meshUniforms.js'
 import type { PlotMesh3D } from './PlotMesh3D.js'
 
-type VectorName = 'boxScale' | 'boxOffset' | 'light'
+type VectorName = 'boxScale' | 'boxOffset' | 'light' | 'selectedLow' | 'selectedHigh'
 
 const readFromMesh = (name: VectorName): UniformNode<'vec4', Vector4> =>
   uniform(new Vector4()).onObjectUpdate(({ object }) => (object as unknown as PlotMesh3D)[name])
@@ -25,6 +25,8 @@ export const meshUniforms3D: Readonly<Record<VectorName, Node<'vec4'>> & { toPix
   boxScale: /* @__PURE__ */ readFromMesh('boxScale'),
   boxOffset: /* @__PURE__ */ readFromMesh('boxOffset'),
   light: /* @__PURE__ */ readFromMesh('light'),
+  selectedLow: /* @__PURE__ */ readFromMesh('selectedLow'),
+  selectedHigh: /* @__PURE__ */ readFromMesh('selectedHigh'),
 }
 
 /**

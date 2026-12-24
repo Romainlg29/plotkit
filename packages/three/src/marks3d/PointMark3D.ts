@@ -32,7 +32,12 @@ export abstract class PointMark3D<Options extends MarkOptions & { data: PointDat
   }
 
   override findInside(outline: PixelOutline, frame: PlotFrame): readonly number[] {
-    return isFrame3D(frame) ? findPointsInside(this.series, outline, frame) : []
+    return isFrame3D(frame) ? findPointsInside(this.series, outline, frame, index => this.isLeftOut(index)) : []
+  }
+
+  /** Whether a point is not drawn, whatever the view. */
+  protected isLeftOut(_index: number): boolean {
+    return false
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {

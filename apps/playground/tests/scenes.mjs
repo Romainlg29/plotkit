@@ -27,6 +27,7 @@ export const SCENES = [
   'regions',
   'surface',
   'space-scatter',
+  'space-selected',
   'space-line',
   'space-bars',
   'space-clear',

@@ -1,8 +1,8 @@
 import { AxisView, ClickSelect, DragSelect, InteractionController, LassoSelect, type PickedParts, PointSeries, SampleSeries } from '@plotkit/core'
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { AreaMark, BarMark, CandlestickMark, LineMark, type Mark, Plot, Plot3D, Scatter3DMark, ScatterMark } from '../src/index.js'
-import type { PlotMesh } from '../src/nodes/index.js'
+import { AreaMark, BarMark, CandlestickMark, LineMark, type Mark, Plot, Plot3D, Scatter3DMark, type Scatter3DMarkOptions, ScatterMark } from '../src/index.js'
+import type { PlotMesh, PlotMesh3D } from '../src/nodes/index.js'
 
 /** 100 pixels for 10 values each way, y going up. */
 const createPlot = (...marks: Mark[]): Plot => {
@@ -148,6 +148,67 @@ it('finds the same with an index as without, flat and in space', () => {
   }
 
   expect(read(true)).toEqual(read(false))
+})
+
+describe('a scatter in space', () => {
+  const data = { x: [0.2, 0.5, 0.8], y: [0.5, 0.5, 0.5], z: [0.2, 0.5, 0.8] }
+  const show = (options: Partial<Scatter3DMarkOptions>): { plot: Plot3D; points: Scatter3DMark } => {
+    const points = new Scatter3DMark({ data, fill: '#000000', ...options })
+    const plot = new Plot3D({ x: [0, 1], y: [0, 1], z: [0, 1], ink: '#000000' }).add(points)
+
+    plot.setSize(200, 200)
+    plot.prepare()
+
+    return { plot, points }
+  }
+  const all = [-500, -500, 700, -500, 700, 700, -500, 700]
+
+  it('fades the points not selected, behind the others, and shows them again', () => {
+    const { plot, points } = show({ selected: [1] })
+    const [main, others] = points.children as [PlotMesh, PlotMesh]
+
+    expect(readAlphas(points, 3)).toEqual([38, 255, 38])
+    expect([others.visible, others.material.transparent, main.material.transparent]).toEqual([true, true, false])
+    points.setOptions({ selected: null })
+    plot.prepare()
+    expect(readAlphas(points, 3)).toEqual([255, 255, 255])
+    expect(others.visible).toBe(false)
+  })
+
+  it('keeps those of a stream selected by their numbers, as it forgets the oldest', () => {
+    const stream = new PointSeries({ capacity: 4 })
+
+    stream.appendMany([0, 0, 0], [0, 0, 0], [0, 0, 0])
+    const { plot, points } = show({ data: stream, selected: [2] })
+
+    stream.appendMany([0, 0, 0], [0, 0, 0], [0, 0, 0])
+    plot.prepare()
+    // Slots 0 and 1 hold 4 and 5 by now
+    expect(readAlphas(points, 4)).toEqual([38, 38, 255, 38])
+  })
+
+  it('has a box stand out without writing anything per point', () => {
+    const { plot, points } = show({ selectedBox: { x: [0.6, 0.4], z: [0, Infinity] } })
+    const main = points.children[0] as PlotMesh3D
+
+    expect(main.selectedLow.toArray()).toEqual([expect.closeTo(0.4), -1e30, 0, 1])
+    expect(main.selectedHigh.toArray()).toEqual([expect.closeTo(0.6), 1e30, 1e30, 1])
+    expect(readAlphas(points, 3)).toEqual([255, 255, 255])
+    points.setOptions({ selectedBox: null })
+    plot.prepare()
+    expect(main.selectedLow.w).toBe(0)
+  })
+
+  it('filters by height, or by a list, and finds nothing where a point is left out', () => {
+    const { plot, points } = show({ filterRange: [0.4, 1] })
+    const readHit = (index: number) => plot.fromPixels(...plot.toPixels(data.x[index]!, data.y[index]!, data.z[index]!)).hit?.index
+
+    expect(plot.findInside(all)).toEqual([{ mark: points, indices: [1, 2] }])
+    expect([readHit(0), readHit(1)]).toEqual([undefined, 1])
+    points.setOptions({ values: [5, 6, 7], filterRange: [0, 5] })
+    plot.prepare()
+    expect(plot.findInside(all)).toEqual([{ mark: points, indices: [0] }])
+  })
 })
 
 it('fades the samples and bars that are not selected, and shows them again', () => {

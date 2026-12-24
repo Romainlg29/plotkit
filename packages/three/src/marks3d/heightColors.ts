@@ -1,6 +1,6 @@
 import { createRampTable, type ColorRamp, type Domain, type NumberList, type PointSeries } from '@plotkit/core'
 
-import { type SampleColors, writeColors } from '../marks/pointColors.js'
+import { fadeOthers, type SampleColors, writeColors } from '../marks/pointColors.js'
 import type { MarkColorScale } from '../marks/markColors.js'
 import type { ColorReader } from '../PlotFrame.js'
 import type { PointRange } from './PointPositions.js'
@@ -19,6 +19,11 @@ export interface ValueColorOptions {
 export interface SampleColorOptions extends ValueColorOptions {
   /** A colour per sample, in place of `fill`. */
   fills?: SampleColors
+}
+
+/** The same for marks that fade the samples not selected. */
+interface WrittenColorOptions extends SampleColorOptions {
+  selected?: NumberList | null
 }
 
 const findRange = (values: NumberList): Domain => {
@@ -67,12 +72,12 @@ export class SampleColorWriter {
   write(
     target: Uint8Array,
     series: PointSeries,
-    { options, range, readColor }: { options: SampleColorOptions; range: PointRange | null; readColor: ColorReader },
+    { options, range, readColor }: { options: WrittenColorOptions; range: PointRange | null; readColor: ColorReader },
   ): PointRange | null {
-    const { fills, ramp, values } = options
+    const { fills, ramp, values, selected = null } = options
     const all = { from: series.firstIndex, to: series.endIndex }
     const valueRange = ramp === undefined ? [0, 1] : readValueRange(options, series)
-    const sources = [fills, ramp, values, valueRange[0], valueRange[1], fills === undefined ? null : readColor, target]
+    const sources = [fills, ramp, values, valueRange[0], valueRange[1], fills === undefined ? null : readColor, target, selected]
     const isRestyled = sources.some((source, i) => source !== this.written[i])
 
     if (!isRestyled && range === null) return null
@@ -80,18 +85,31 @@ export class SampleColorWriter {
     if (ramp !== undefined && ramp !== this.written[1]) this.table = createRampTable(ramp)
 
     this.written = sources
-    if (ramp !== undefined && fills === undefined) {
-      // Numbered from the oldest sample, values move on with a stream
-      const part = isRestyled || values !== undefined ? all : range!
+    // Numbered from the oldest sample, values and colours move on with a stream
+    const part = isRestyled || [fills, values, selected ?? undefined].some(list => list !== undefined) ? all : range!
 
-      this.writeRamp(target, series, { ...part, values, low: valueRange[0]!, high: valueRange[1]! })
+    if (fills !== undefined) writeColors(target, fills, { count: series.length, first: series.getSlot(series.firstIndex) }, readColor)
+    else if (ramp === undefined) this.writeWhite(target, series, part)
+    else this.writeRamp(target, series, { ...part, values, low: valueRange[0]!, high: valueRange[1]! })
 
-      return part
+    if (selected !== null) fadeOthers(target, { selected, first: series.firstIndex, count: series.length, readSlot: index => series.getSlot(index) })
+
+    return part
+  }
+
+  /** For the mark's own colour to show. @hot */
+  protected writeWhite(target: Uint8Array, series: PointSeries, { from, to }: PointRange): void {
+    if (to - from >= series.length) {
+      target.fill(255, 0, series.length * 4)
+
+      return
     }
 
-    writeColors(target, fills, { count: series.length, first: series.getSlot(series.firstIndex) }, readColor)
+    for (let index = from; index < to; index++) {
+      const slot = series.getSlot(index) * 4
 
-    return all
+      target.fill(255, slot, slot + 4)
+    }
   }
 
   /** @hot */
