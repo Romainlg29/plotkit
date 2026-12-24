@@ -53,3 +53,17 @@ export const checkSelecting = async (page, { check, photograph }) => {
     await photograph(page, `lasso-${backend}`)
   }
 }
+
+/** Clicks a point of space, whose neighbours then stand out. */
+export const checkSelectingInSpace = async (page, { check, photograph }) => {
+  await page.goto('/?example=nearby-points&view=chart')
+  await page.waitForTimeout(1500)
+  const box = await page.locator('canvas').boundingBox()
+
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.waitForTimeout(400)
+  const text = await page.locator('p').textContent()
+
+  check(/[\d,]+ neighbours/.test(text), `the click found no neighbours: ${text}`)
+  await photograph(page, 'nearby-points')
+}

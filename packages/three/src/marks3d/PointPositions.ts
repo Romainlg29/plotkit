@@ -1,5 +1,6 @@
 import type { AxisView, PointSeries, Scale } from '@plotkit/core'
 
+import { createSpaceTest } from '../marks/boxTests.js'
 import type { PlotFrame3D } from '../PlotFrame.js'
 import type { MarkHit } from './Mark3D.js'
 
@@ -76,24 +77,40 @@ interface Candidate {
   depth: number
 }
 
+/** What to look through: the slots, or how many there are to look at all. */
+interface Searched {
+  readonly positions: Float32Array
+  readonly slots: Uint32Array | number
+  isLeftOut(slot: number): boolean
+}
+
+const place = new Float64Array(4)
+/** The lowest and highest position along each axis. */
+const walls = new Float64Array(6)
 const found: Candidate = { slot: -1, distance: 0, depth: 0 }
 
+/** Whether a point is between the walls of the plot: nothing is drawn outside. @hot */
+const isBetweenWalls = (x: number, y: number, z: number, walls: Float64Array): boolean =>
+  x >= walls[0]! && x <= walls[1]! && y >= walls[2]! && y <= walls[3]! && z >= walls[4]! && z <= walls[5]!
+
 /**
- * Looks through every point written for the one to pick at a place on screen: the nearest to the reader of those within
+ * Looks through the points written, or the `slots` given, for the one to pick at a place on screen: the nearest to the reader of those within
  * `touching` pixels, or else the closest within `reach`. Leaves it in `found`.
  * @hot
  */
-const search = (positions: Float32Array, count: number, elements: Float64Array, at: Float64Array): void => {
+const search = ({ positions, slots, isLeftOut }: Searched, elements: Float64Array, at: Float64Array): void => {
   const xPixels = at[0]!
   const yPixels = at[1]!
   const touching = at[2]!
   const reach = at[3]!
+  const count = typeof slots === 'number' ? slots : slots.length
   let isTouched = false
 
   found.slot = -1
   found.distance = reach * reach
   found.depth = -Infinity
-  for (let slot = 0; slot < count; slot++) {
+  for (let i = 0; i < count; i++) {
+    const slot = typeof slots === 'number' ? i : slots[i]!
     const x = positions[slot * 3]!
     const y = positions[slot * 3 + 1]!
     const z = positions[slot * 3 + 2]!
@@ -107,7 +124,7 @@ const search = (positions: Float32Array, count: number, elements: Float64Array, 
 
     const depth = (elements[2]! * x + elements[6]! * y + elements[10]! * z + elements[14]!) / weight
 
-    if (isTouched && depth <= found.depth) continue
+    if ((isTouched && depth <= found.depth) || !isBetweenWalls(x, y, z, walls) || isLeftOut(slot)) continue
 
     isTouched ||= distance <= touching * touching
     found.slot = slot
@@ -116,7 +133,6 @@ const search = (positions: Float32Array, count: number, elements: Float64Array, 
   }
 }
 
-const place = new Float64Array(4)
 const elements = new Float64Array(16)
 
 /**
@@ -125,11 +141,13 @@ const elements = new Float64Array(16)
  * @internal
  */
 export const findPoint = (
-  written: { series: PointSeries; positions: Float32Array; origin: readonly number[] },
+  written: { series: PointSeries; positions: Float32Array; origin: readonly number[]; isLeftOut?: (index: number) => boolean },
   { x: xPixels, y: yPixels, touching }: { x: number; y: number; touching: number },
   frame: PlotFrame3D,
 ): MarkHit | null => {
   const { series, positions, origin } = written
+  const { firstIndex } = series
+  const readIndex = (slot: number): number => firstIndex + series.getSlot(slot - firstIndex)
   const views = [frame.x, frame.y, frame.z]
   const source = frame.space.matrix.elements
 
@@ -139,24 +157,37 @@ export const findPoint = (
     const scale = 1 / (view.endPosition - view.startPosition)
     const offset = (origin[axis]! - view.startPosition) * scale
 
+    walls[axis * 2] = Math.min(view.startPosition, view.endPosition) - origin[axis]!
+    walls[axis * 2 + 1] = Math.max(view.startPosition, view.endPosition) - origin[axis]!
+
     for (let row = 0; row < 4; row++) {
       elements[axis * 4 + row] = source[axis * 4 + row]! * scale
       elements[12 + row] = elements[12 + row]! + source[axis * 4 + row]! * offset
     }
   }
 
-  place.set([xPixels, yPixels, touching, touching + REACH])
-  search(positions, series.length, elements, place)
+  const reach = touching + REACH
+
+  place.set([xPixels, yPixels, touching, reach])
+  series.prepareIndex()
+  const candidates = series.findCandidates(
+    createSpaceTest(frame, { left: xPixels - reach, right: xPixels + reach, top: yPixels - reach, bottom: yPixels + reach }),
+  )
+
+  const slots = candidates?.map(index => series.getSlot(index)) ?? series.length
+
+  search({ positions, slots, isLeftOut: slot => written.isLeftOut?.(readIndex(slot)) === true }, elements, place)
   if (found.slot < 0) return null
 
   const { slot, depth } = found
-  const [x, y, z] = [series.x[slot]!, series.y[slot]!, series.z[slot]!]
 
-  if (![frame.x.toFraction(x), frame.y.toFraction(y), frame.z.toFraction(z)].every(fraction => fraction >= 0 && fraction <= 1)) return null
-
-  const first = series.getSlot(series.firstIndex)
-
-  return { x, y, z, depth, index: slot >= first ? slot - first : slot - first + series.length }
+  return {
+    x: series.x[slot]!,
+    y: series.y[slot]!,
+    z: series.z[slot]!,
+    depth,
+    index: readIndex(slot),
+  }
 }
 
 /** How far from a point the pointer still picks it, in pixels. */

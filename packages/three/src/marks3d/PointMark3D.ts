@@ -1,7 +1,10 @@
 import { type PointData, type PointSeries, toPointSeries } from '@plotkit/core'
 
 import type { MarkExtent, MarkOptions, Subscribable } from '../marks/Mark.js'
-import { Mark3D } from './Mark3D.js'
+import type { PixelOutline } from '../marks/PixelOutline.js'
+import type { PlotFrame } from '../PlotFrame.js'
+import { findPointsInside } from './findPointsInside.js'
+import { isFrame3D, Mark3D } from './Mark3D.js'
 import { PointPositions } from './PointPositions.js'
 import { type ReadableParts, readPoints } from '../marks/readableParts.js'
 
@@ -26,6 +29,15 @@ export abstract class PointMark3D<Options extends MarkOptions & { data: PointDat
 
   override readParts(): ReadableParts {
     return readPoints(this.series)
+  }
+
+  override findInside(outline: PixelOutline, frame: PlotFrame): readonly number[] {
+    return isFrame3D(frame) ? findPointsInside(this.series, outline, frame, index => this.isLeftOut(index)) : []
+  }
+
+  /** Whether a point is not drawn, whatever the view. */
+  protected isLeftOut(_index: number): boolean {
+    return false
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {

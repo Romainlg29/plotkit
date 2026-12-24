@@ -60,6 +60,18 @@ export {
   offsetPosition,
   type Scale,
 } from './scale.js'
+export {
+  BoxShape,
+  type BoxShapeOptions,
+  CircleShape,
+  type CircleShapeOptions,
+  type PointShape,
+  PolygonShape,
+  type PolygonShapeOptions,
+  type ShapeBounds,
+  SphereShape,
+  type SphereShapeOptions,
+} from './shapes.js'
 export { SeriesWindow, type SeriesWindowRequest } from './SeriesWindow.js'
 export {
   type BoxSummary,

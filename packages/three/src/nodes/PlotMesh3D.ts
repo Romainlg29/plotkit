@@ -34,6 +34,9 @@ export class PlotMesh3D extends PlotMesh {
   readonly boxOffset = new Vector4()
   /** Where the light comes from, along x, y and z. */
   readonly light = new Vector4(0, 0, 1, 0)
+  /** For marks that let what is in a box stand out: its lowest corner in the plot's box with a 1 when there is one, and its highest. */
+  readonly selectedLow = new Vector4()
+  readonly selectedHigh = new Vector4()
 }
 
 /**

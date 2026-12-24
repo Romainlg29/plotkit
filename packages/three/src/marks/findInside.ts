@@ -1,6 +1,7 @@
 import type { AxisView, SampleSeries } from '@plotkit/core'
 
 import type { PlotFrame, PlotFrame3D } from '../PlotFrame.js'
+import { createFlatTest } from './boxTests.js'
 import { placeFraction } from './framePosition.js'
 import type { PixelOutline } from './PixelOutline.js'
 import type { ReadableParts } from './readableParts.js'
@@ -30,11 +31,10 @@ export const findPartsInside = ({ first, end, readPart }: ReadableParts, outline
     if (part === null) continue
 
     const [across, up] = [x.toFraction(part.x), y.toFraction(part.y)]
-    const [xPixels, yPixels] = isFrame3D(frame)
-      ? frame.space.project(across, up, frame.z.toFraction(part.z ?? frame.z.start))
-      : placeFraction(frame, across, up)
+    const height = isFrame3D(frame) ? frame.z.toFraction(part.z ?? frame.z.start) : 0
+    const [xPixels, yPixels] = isFrame3D(frame) ? frame.space.project(across, up, height) : placeFraction(frame, across, up)
 
-    if (outline.contains(xPixels, yPixels) && isShown(across) && isShown(up)) found.push(index)
+    if (outline.contains(xPixels, yPixels) && isShown(across) && isShown(up) && isShown(height)) found.push(index)
   }
 
   return found
@@ -64,14 +64,18 @@ export const findSamplesInside = (
   const [from, to] = findColumn(series, x, frame, [outline.left, outline.right])
   const [width, height] = [frame.right - frame.left, frame.bottom - frame.top]
 
-  for (let index = from; index < to; index++) {
+  const candidates = series.findCandidates(createFlatTest({ frame, x, y }, outline))
+  const count = candidates?.length ?? to - from
+
+  for (let i = 0; i < count; i++) {
+    const index = candidates === null ? from + i : candidates[i]!
     const across = x.toFraction(series.getX(index))
     const up = y.toFraction(series.getY(index))
 
     if (isShown(across) && isShown(up) && outline.contains(frame.left + across * width, frame.bottom - up * height) && !isLeftOut(index)) found.push(index)
   }
 
-  return found
+  return candidates === null ? found : found.sort((first, second) => first - second)
 }
 
 /**
