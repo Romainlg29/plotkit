@@ -20,6 +20,7 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
   Turning a million points costs the CPU 0.15 ms a frame.
 - **Your keys.** Zoom, pan, box zoom, selection and reset are components too: `<WheelZoom axes="x" keys="Shift" />`. Bind each to
   any key, button or wheel, or write another.
+- **Science.** Trend lines with their confidence, vector fields, streamlines, isosurfaces and volumes: `<Volume data={scan} ramp={inferno} />`.
 - **Linked.** Two charts that share a view pan and zoom together. The same marks work in a polar plot and in a 3D scene.
 - **Made for a page of charts.** Every canvas shares one GPU device, and only the ones on screen draw.
 
@@ -80,7 +81,7 @@ A `Chart` is a `PlotCanvas` with one `Plot`. `Plot` is an `Object3D`: add it to 
 
 Each ships [Agent Skills](https://agentskills.io) that teach a coding agent to use it:
 [views and data](packages/core/skills/views-and-data/SKILL.md), [charts with three.js](packages/three/skills/draw-charts/SKILL.md),
-[in 3D](packages/three/skills/draw-3d-charts/SKILL.md), [marks of your own](packages/three/skills/custom-marks/SKILL.md),
+[in 3D](packages/three/skills/draw-3d-charts/SKILL.md), [scientific charts](packages/three/skills/scientific-charts/SKILL.md), [marks of your own](packages/three/skills/custom-marks/SKILL.md),
 [charts with React](packages/react/skills/compose-charts/SKILL.md) and [in 3D](packages/react/skills/compose-3d-charts/SKILL.md).
 
 ## Working on it

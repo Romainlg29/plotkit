@@ -43,9 +43,9 @@ not start over.
 
 | What moves | Marks |
 | --- | --- |
-| Samples | `Line`, `Area`, `Bars`, `Scatter` (and `sizes`, `values`, `radius`), `Polygon`, `Scatter3D`, `Line3D`, `Bars3D` |
+| Samples | `Line`, `Area`, `Bars`, `Scatter` (and `sizes`, `values`, `radius`), `Polygon`, `Scatter3D`, `Line3D`, `Bars3D`, `Trend` |
 | Values | `Pie`, `Gauge`, `Funnel`, `Waterfall`, `Rule`, `Band` |
-| Lists that go together | `Candlesticks`, `ErrorBars`, `Segments`, `BoxPlot` |
+| Lists that go together | `Candlesticks`, `ErrorBars`, `Segments`, `BoxPlot`, `Vectors`, `Vectors3D` |
 | Places of texts | `Labels`, `Labels3D` |
 | Grids of the same size | `Heatmap`, `Contours`, `Surface` |
 

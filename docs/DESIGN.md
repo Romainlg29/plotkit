@@ -156,6 +156,25 @@ follows the cursor.
 **Axes stay behind.** The three walls away from the reader have the lines, and values are written along the outer edges of the box.
 Which ones those are follows from the orbit. The number of values does not, or they would flicker as the plot turns.
 
+## Fields and volumes
+
+**The maths is in core.** Fitting, following a field and tracing a surface need no renderer, so they run in a worker or a test, and their
+results are plain arrays.
+
+**An isosurface is traced on the CPU.** A mesh hides and is hidden, is lit, and costs nothing to turn. The tracer visits each cell once, and cells
+share their corners, so a million values take some tens of milliseconds: fast enough for a slider. The table of its cases is generated, and
+picks the same diagonal on both sides of a face, which leaves no holes.
+
+**See-through surfaces are drawn in two halves.** All far sides from the outermost level to the innermost, then the near sides back out. For levels
+inside each other, that is the order from back to front from anywhere, without sorting a triangle.
+
+**A volume is marched on the GPU.** The mesh is the box, and each pixel reads a 3D texture along its line of sight, from once per place to 256 times. Values are half
+floats, which every device filters. Its cost is that of the pixels it covers and not that of its data. It does not read the depth of what is
+inside it, which would need a pass of its own: a solid mark inside looks as if it were behind. The CPU follows the same ray for the pointer.
+
+**Arrows bend with the axes.** A vector is given in the units of the data. The slope of both scales at its point turns it into a direction
+on screen, in the vertex shader, so panning and zooming write no vertex.
+
 ## Finding points in a place
 
 `findInside` of a series answers in the values of the data, so a query needs no chart, and a shape is an object with bounds and a
@@ -200,6 +219,9 @@ was available, so there is no frame rate here, and the browser checks run on a s
 | Pan 1,000,000 candles | about 14 µs, 2.4 ms when others are chosen |
 | Find the nearest of 1,000,000 samples of a line, or the bar, under the pointer | about 1 ms |
 | Find what a lasso holds of 1,000,000 points (once, on release) | 0.03 to 0.1 s |
+| Trace an isosurface through 1,000,000 values (once per level) | about 25 ms |
+| Fit a line to 1,000,000 samples, with its R² (once per change) | about 60 ms |
+| Trace a flow with 30 streamlines side by side (once) | about 7 ms |
 | First draw of 1,000,000 samples (once) | about 10 ms |
 | First draw of 10,000,000 samples (once) | about 100 ms |
 
@@ -209,6 +231,7 @@ A scatter draws every point, so its limit is the GPU. The first draw of a long l
 
 - Trails that fade over time (phosphor persistence). A `HeatmapMark` fed with rows shows history in the meantime.
 - Building the pyramid of very long series in a worker.
-- See-through surfaces and points sorted by distance: they blend in the order they are drawn.
+- See-through surfaces and points sorted by distance: they blend in the order they are drawn. Isosurfaces inside each other are the exception.
+- Solid marks inside a volume, hidden by the part of it before them.
 - A 3D plot inside a scene of your own: `<ScenePlot>` takes flat plots.
 - Bindings for other frameworks.

@@ -1,4 +1,4 @@
-import type { ColorRamp, Domain, Scale } from '@plotkit/core'
+import { type ColorRamp, type Domain, type Scale, viridis } from '@plotkit/core'
 
 import type { Subscribable } from './Mark.js'
 
@@ -27,3 +27,16 @@ export interface MarkColorScale {
  * @internal
  */
 export const createRampSwatch = (ramp: ColorRamp): string => `linear-gradient(90deg, ${ramp.join(', ')})`
+
+/** Options of a mark drawn in one colour, or else in those of a ramp. */
+interface FillOrRamp {
+  readonly fill?: string | undefined
+  readonly ramp?: ColorRamp | undefined
+}
+
+/** @internal */
+export const createFillSwatch = ({ fill, ramp = viridis }: FillOrRamp): MarkSwatch => ({ shape: 'box', color: fill ?? createRampSwatch(ramp) })
+
+/** @internal */
+export const createFillScale = ({ fill, ramp = viridis }: FillOrRamp, range: Domain, source: Subscribable): MarkColorScale | null =>
+  fill === undefined ? { ramp, range, source } : null
