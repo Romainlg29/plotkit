@@ -10,7 +10,7 @@ metadata:
   type: framework
   framework: 'three'
   library: '@plotkit/three'
-  library_version: '0.0.0'
+  library_version: '0.1.0-beta.0'
 sources:
   - 'Romainlg29/plotkit:packages/three/src/Chart.ts'
   - 'Romainlg29/plotkit:packages/three/src/Plot.ts'
@@ -471,7 +471,7 @@ export const render = (): void => {
 - **One canvas for a whole page of charts, to save contexts.** Not needed: every `PlotCanvas` shares one device.
 - **One interaction added, and the drag no longer pans.** Yours replaced the default ones: add `createDefaultInteractions()` too.
 - **A new mark for each update.** Append to its series, or call `setOptions`.
-- **A second y axis on the wrong scale.** Give the mark and its `AxisMark` the same view: `new LineMark({ data, y: second })` and
+- **A second y axis on the wrong scale.** Give the mark and its `AxisMark` the same view: `new LineMark({ data, yView: second })` and
   `new AxisMark({ edge: 'right', view: second })`.
 
 ## Completion

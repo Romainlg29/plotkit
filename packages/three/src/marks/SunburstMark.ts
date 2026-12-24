@@ -162,7 +162,7 @@ export class SunburstMark extends CompositeMark<SunburstMarkOptions> {
 
     const text = cutText(node.name, (isAcross ? across : along) - 2 * PADDING, measure)
 
-    return text === '' ? [] : [{ text, x, y, size, color: this.readInk(index, frame), angle: readTextAngle(angle, isAcross, frame) }]
+    return text === '' ? [] : [{ text, x, y, size, color: this.readInk(index, frame), angleDegrees: (readTextAngle(angle, isAcross, frame) * 180) / Math.PI }]
   }
 
   /** On a faint part the plot's own ink reads best. */

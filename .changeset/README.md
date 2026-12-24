@@ -54,8 +54,8 @@ Before the first release:
   authentication and disallow tokens**: trusted publishing still works, and nothing else can publish.
 - **The `npm` environment**: Settings → Environments → New environment `npm`, with **Required reviewers** set to
   yourself and **Deployment branches and tags** limited to `main`.
-- **The GitHub release of the first version**: `gh release create v0.1.0-beta.0 --target main --prerelease
-  --generate-notes --title "plotkit 0.1.0-beta.0"`.
+- **The GitHub release of the first version**: `gh release create v<version> --target main --prerelease
+  --generate-notes --title "plotkit <version>"`, with the version that went up.
 - **Actions may open pull requests**: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 
 ## Versions and peer ranges

@@ -77,6 +77,7 @@ export class PlotCanvas {
   protected pixelRatio = 1
   protected isVisible = true
   protected needsRender = true
+  protected hasCheckedHeight = false
   protected readonly frameLoop = new FrameLoop()
 
   constructor({ container, label, maximumPixelRatio = 2, backend = 'auto' }: PlotCanvasOptions = {}) {
@@ -412,7 +413,20 @@ export class PlotCanvas {
 
   /** Draws in the same frame the size changed: a canvas is empty after it is resized. */
   protected readonly onResize = (): void => {
+    this.checkHeight()
     if (this.resize()) this.render()
+  }
+
+  /** Once the page was laid out: a container without a height shows nothing, with no other sign of why. */
+  protected checkHeight(): void {
+    const { container } = this
+
+    if (this.hasCheckedHeight || container === null || container.clientWidth === 0) return
+
+    this.hasCheckedHeight = true
+    if (container.clientHeight === 0) {
+      console.warn('PlotCanvas: its container is 0 pixels high, so nothing shows. Give it a height, such as `height: 300px`.', container)
+    }
   }
 
   protected resize(): boolean {

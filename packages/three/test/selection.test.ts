@@ -32,7 +32,7 @@ it('finds the nearest line, between its samples too, and which of two', () => {
 it('follows the corners of a stepped line, leaves out gaps, and takes a view of its own', () => {
   const stepped = new LineMark({ data: { x: [0, 10], y: [0, 10] }, curve: 'step' })
   const broken = new LineMark({ data: { x: [0, 5, 10], y: [5, Number.NaN, 5] } })
-  const onRight = new LineMark({ data: { x: [0, 10], y: [50, 50] }, y: new AxisView({ domain: [0, 100] }) })
+  const onRight = new LineMark({ data: { x: [0, 10], y: [50, 50] }, yView: new AxisView({ domain: [0, 100] }) })
 
   expect(createPlot(stepped).fromPixels(50, 50).hit).toBeNull()
   expect(createPlot(stepped).fromPixels(50, 98).hit).toMatchObject({ mark: stepped })

@@ -69,9 +69,9 @@ export class ViolinMark extends CompositeMark<ViolinMarkOptions> {
   }
 
   protected override optionsChanged(): void {
-    const { data, places, violinWidth, bandwidth, x, y, fill, fills, opacity = 0.75, stroke, quartiles = true } = this.options
+    const { data, places, violinWidth, bandwidth, xView, yView, fill, fills, opacity = 0.75, stroke, quartiles = true } = this.options
     const { shapesFor } = this
-    const views = { x, y } as ViewedMarkOptions
+    const views = { xView, yView } as ViewedMarkOptions
 
     if (shapesFor?.data !== data || shapesFor.places !== places || shapesFor.violinWidth !== violinWidth || shapesFor.bandwidth !== bandwidth) {
       this.shapesFor = this.options

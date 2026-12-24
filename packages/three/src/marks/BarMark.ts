@@ -223,7 +223,7 @@ export class BarMark extends Mark<BarMarkOptions> {
 
   override update(frame: PlotFrame): void {
     const { mesh, options } = this
-    const { x = frame.x, y = frame.y, fill = frame.ink, fills, opacity = 1, cornerRadius = 0, roundedCorners = 'end' } = options
+    const { xView: x = frame.x, yView: y = frame.y, fill = frame.ink, fills, opacity = 1, cornerRadius = 0, roundedCorners = 'end' } = options
     const isAcross = options.direction === 'across'
     const [red, green, blue, alpha] = fills === undefined ? frame.readColor(fill) : ([1, 1, 1, 1] as const)
 
@@ -244,7 +244,7 @@ export class BarMark extends Mark<BarMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.series, this.options.x, this.options.y]
+    return [this.series, this.options.xView, this.options.yView]
   }
 
   /** From the outer edge of the first bar to that of the last. */

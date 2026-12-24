@@ -77,7 +77,7 @@ export class DensityMark extends SeriesMark<DensityMarkOptions> {
 
   override update(frame: PlotFrame): void {
     const { density, heatmap, series, options } = this
-    const { x = frame.x, y = frame.y, cellSize = 2, scale = logarithmicScale, ramp, opacity } = options
+    const { xView: x = frame.x, yView: y = frame.y, cellSize = 2, scale = logarithmicScale, ramp, opacity } = options
     const [width, height] = [frame.right - frame.left, frame.bottom - frame.top]
 
     heatmap.visible = width > 0 && height > 0 && series.length > 0
@@ -89,8 +89,8 @@ export class DensityMark extends SeriesMark<DensityMarkOptions> {
     const [fewest, most] = this.valueRange
 
     heatmap.setOptions({
-      x,
-      y,
+      xView: x,
+      yView: y,
       data: this.grid,
       // A heatmap takes positions on the scales' lines as they are, so this works on any scale
       xRange: [originX, originX + cellWidth * columns],

@@ -63,7 +63,7 @@ describe('a plot without x or y', () => {
 
   it('counts a mark on another view for that view only', () => {
     const y = new AxisView()
-    const plot = show({}, new LineMark({ data: [0, 1] }), new LineMark({ data: [0, 1000], y }))
+    const plot = show({}, new LineMark({ data: [0, 1] }), new LineMark({ data: [0, 1000], yView: y }))
 
     expect(plot.y.domain[1]).toBeCloseTo(1.05)
     expect(y.domain[1]).toBeCloseTo(1050)
@@ -151,7 +151,9 @@ describe('curves and symbols', () => {
 it('finds the slice at a place around a pie', () => {
   const pie = new PieMark({ data: [1, 3] })
 
-  expect([pie.findAt(0.1), pie.findAt(0.5), pie.findAt(2)]).toEqual([0, 1, null])
+  const findAt = (x: number, y = 0.5) => pie.findPart({ x, y, xPixels: 0, yPixels: 0 })
+
+  expect([findAt(0.1), findAt(0.5), findAt(2), findAt(0.1, 1.2)]).toEqual([0, 1, null, null])
 })
 
 it('replaces the default interactions with those added', () => {

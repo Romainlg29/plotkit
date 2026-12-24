@@ -52,7 +52,7 @@ export class SegmentMark extends Mark<SegmentMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { data, x = frame.x, y = frame.y } = this.options
+    const { data, xView: x = frame.x, yView: y = frame.y } = this.options
     const { mesh, written } = this
 
     if (written?.data !== data || written.xScale !== x.scale || written.yScale !== y.scale) {
@@ -70,7 +70,7 @@ export class SegmentMark extends Mark<SegmentMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.options.x, this.options.y]
+    return [this.options.xView, this.options.yView]
   }
 
   protected writeSegments({ x, y, toX = x, toY = y }: SegmentData, xScale: Scale, yScale: Scale): void {

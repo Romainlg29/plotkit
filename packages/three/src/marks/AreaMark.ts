@@ -100,7 +100,7 @@ export class AreaMark extends Mark<AreaMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { x = frame.x, y = frame.y, base = 0, curve = 'linear' } = this.options
+    const { xView: x = frame.x, yView: y = frame.y, base = 0, curve = 'linear' } = this.options
     const { series, surface, band } = this
     const request = { series, x, y, pixels: readDevicePixels(frame) }
     const isBand = typeof base !== 'number'
@@ -124,7 +124,7 @@ export class AreaMark extends Mark<AreaMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.series, this.options.x, this.options.y]
+    return [this.series, this.options.xView, this.options.yView]
   }
 
   protected override optionsChanged(): void {

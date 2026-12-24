@@ -128,7 +128,7 @@ export class ShapeMark extends Mark<ShapeMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { x = frame.x, y = frame.y, fill = frame.ink, fills, opacity = 1, stroke, strokeWidth = 1 } = this.options
+    const { xView: x = frame.x, yView: y = frame.y, fill = frame.ink, fills, opacity = 1, stroke, strokeWidth = 1 } = this.options
     const { mesh, outlines, origin } = this
     const [red, green, blue, alpha] = fills === undefined ? frame.readColor(fill) : ([1, 1, 1, 1] as const)
 
@@ -150,7 +150,7 @@ export class ShapeMark extends Mark<ShapeMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.options.x, this.options.y]
+    return [this.options.xView, this.options.yView]
   }
 
   protected readBounds(): readonly Bounds[] {

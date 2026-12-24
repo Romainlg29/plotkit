@@ -177,6 +177,6 @@ export class AxisMark extends Mark<AxisMarkOptions> {
 
     const titleX = edge === 'left' ? size / 2 + 2 : frame.width - size / 2 - 2
 
-    return [...texts, { ...style, weight: 500, opacity: 1, text: title, x: titleX, y: (top + bottom) / 2, angle: -Math.PI / 2 }]
+    return [...texts, { ...style, weight: 500, opacity: 1, text: title, x: titleX, y: (top + bottom) / 2, angleDegrees: -90 }]
   }
 }

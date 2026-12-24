@@ -1,22 +1,18 @@
-import type { AxisView, Domain } from '@plotkit/core'
+import type { Domain } from '@plotkit/core'
 
 import { readBoxMaterial } from '../materials/boxMaterial.js'
 import { applyPixelFrame } from '../nodes/applyFrame.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
-import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
+import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 
 /** The options of a `BandMark`. */
-export interface BandMarkOptions extends MarkOptions {
+export interface BandMarkOptions extends ViewedMarkOptions {
   /** From one x to another. Default: the whole width. */
   x?: Domain
   /** From one y to another. Default: the whole height. */
   y?: Domain
-  /** Default: the plot's x view. */
-  xView?: AxisView
-  /** Default: the plot's y view. */
-  yView?: AxisView
   /** Any CSS colour. Default: the plot's ink. */
   fill?: string
   /** Default: 0.12. */

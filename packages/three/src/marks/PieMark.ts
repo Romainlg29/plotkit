@@ -51,15 +51,10 @@ export class PieMark extends CompositeMark<PieMarkOptions> {
     return this.laidOut.slices
   }
 
-  /** The number of the slice at an x of the plot, such as the cursor's; null when there is none. */
-  findAt(x: number): number | null {
-    const index = this.slices.findIndex(({ start, end }) => x >= start && x < end)
+  override findPart({ x, y }: PlotPlace): number | null {
+    const index = y >= 0 && y <= 1 ? this.slices.findIndex(({ start, end }) => x >= start && x < end) : -1
 
     return index === -1 ? null : index
-  }
-
-  override findPart({ x, y }: PlotPlace): number | null {
-    return y >= 0 && y <= 1 ? this.findAt(x) : null
   }
 
   override readParts(): ReadableParts {

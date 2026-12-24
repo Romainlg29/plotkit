@@ -22,7 +22,7 @@ export interface BoxPlotMarkOptions extends ViewedMarkOptions {
   /** The colour of the lines. Default: `fill`. */
   stroke?: string
   /** The width of the lines, in pixels. Default: 1.5. */
-  width?: number
+  strokeWidth?: number
   /** The radius of an outlier, in pixels; 0 leaves them out. Default: 2.5. */
   outlierRadius?: number
 }
@@ -101,9 +101,9 @@ export class BoxPlotMark extends CompositeMark<BoxPlotMarkOptions> {
   }
 
   protected override optionsChanged(): void {
-    const { data, places, boxWidth = 0.6, fill, opacity = 0.3, stroke = fill, width = 1.5, outlierRadius = 2.5, x, y } = this.options
+    const { data, places, boxWidth = 0.6, fill, opacity = 0.3, stroke = fill, strokeWidth = 1.5, outlierRadius = 2.5, xView, yView } = this.options
     const { shapesFor } = this
-    const views = { x, y } as ViewedMarkOptions
+    const views = { xView, yView } as ViewedMarkOptions
     const colors = { fill } as { fill?: string }
 
     if (shapesFor?.data !== data || shapesFor.places !== places || shapesFor.boxWidth !== boxWidth) {
@@ -116,7 +116,7 @@ export class BoxPlotMark extends CompositeMark<BoxPlotMarkOptions> {
     }
 
     this.boxes.setOptions({ ...views, ...colors, opacity })
-    this.lines.setOptions({ ...views, ...({ stroke } as { stroke?: string }), width })
+    this.lines.setOptions({ ...views, ...({ stroke } as { stroke?: string }), width: strokeWidth })
     this.outliers.setOptions({ ...views, ...colors, radius: outlierRadius })
     this.outliers.visible = outlierRadius > 0
   }

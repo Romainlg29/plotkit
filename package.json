@@ -10,7 +10,7 @@
     "test:changed": "vitest run --changed origin/main --passWithNoTests",
     "test:scripts": "node --test scripts/releaseNotes.test.mjs",
     "changeset": "changeset",
-    "version-packages": "changeset version && node scripts/fillChangelogs.mjs",
+    "version-packages": "changeset version && node scripts/fillChangelogs.mjs && node scripts/stampSkills.mjs",
     "validate:skills": "node scripts/validate-skills.mjs",
     "check:examples": "node scripts/check-examples.mjs",
     "lint": "oxlint",

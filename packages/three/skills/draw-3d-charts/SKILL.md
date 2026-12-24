@@ -8,7 +8,7 @@ metadata:
   type: framework
   framework: 'three'
   library: '@plotkit/three'
-  library_version: '0.0.0'
+  library_version: '0.1.0-beta.0'
 sources:
   - 'Romainlg29/plotkit:packages/three/src/Plot3D.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks3d/SurfaceMark.ts'

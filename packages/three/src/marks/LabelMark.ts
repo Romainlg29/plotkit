@@ -1,10 +1,8 @@
-import type { AxisView } from '@plotkit/core'
-
 import type { PlotFrame } from '../PlotFrame.js'
 import { TextMesh, type TextStyle } from '../text/TextMesh.js'
 import { removeOverlaps } from '../text/fitText.js'
 import { placeValue } from './framePosition.js'
-import { Mark, type MarkOptions, type Subscribable } from './Mark.js'
+import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 
 /** A text at a value of each view. */
 export interface PlotLabel extends TextStyle {
@@ -16,14 +14,10 @@ export interface PlotLabel extends TextStyle {
 }
 
 /** The options of a `LabelMark`. Its text style is that of every label that sets no other. */
-export interface LabelMarkOptions extends MarkOptions, TextStyle {
+export interface LabelMarkOptions extends ViewedMarkOptions, TextStyle {
   labels: readonly PlotLabel[]
   /** `'hide'` leaves out a label that would cover one before it in the list: put those that matter first. Default: `'show'`. */
   overlap?: 'show' | 'hide'
-  /** Default: the plot's x view. */
-  xView?: AxisView
-  /** Default: the plot's y view. */
-  yView?: AxisView
 }
 
 /**

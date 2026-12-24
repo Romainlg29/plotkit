@@ -3,12 +3,12 @@ import { accumulate, type NumberList } from '@plotkit/core'
 import { BarMark } from './BarMark.js'
 import { CompositeMark } from './CompositeMark.js'
 import { LabelMark } from './LabelMark.js'
-import type { ViewedMarkOptions, PlotPlace } from './Mark.js'
+import type { MarkOptions, PlotPlace } from './Mark.js'
 import { SegmentMark } from './SegmentMark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
 
 /** The options of a `WaterfallMark`. */
-export interface WaterfallMarkOptions extends Omit<ViewedMarkOptions, 'x' | 'y'> {
+export interface WaterfallMarkOptions extends MarkOptions {
   /** How much each step adds or takes away. Read once: pass another array after a change. */
   data: NumberList
   /** The numbers of the bars that show the whole so far, from 0; their own values are not read. Default: none. */

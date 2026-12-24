@@ -234,7 +234,15 @@ export class Axes3DMark extends Mark3D<Axes3DMarkOptions> {
 
     return [
       ...placed,
-      { text: title, size: size * TITLE_RATIO, weight: 600, color, x: center[0] + awayX * distance, y: center[1] + awayY * distance, angle: upright },
+      {
+        text: title,
+        size: size * TITLE_RATIO,
+        weight: 600,
+        color,
+        x: center[0] + awayX * distance,
+        y: center[1] + awayY * distance,
+        angleDegrees: (upright * 180) / Math.PI,
+      },
     ]
   }
 

@@ -37,7 +37,7 @@ const NOWHERE: PlotPoint = { x: Number.NaN, y: Number.NaN, z: Number.NaN, isInsi
 
 /**
  * Marks in space: x and y along the floor, z up. Put it on a `PlotCanvas`, beside flat plots if you like. Dragging turns it, the
- * right button moves it, the wheel zooms. It takes the marks whose name ends in `3D`, and `SurfaceMark`.
+ * right button moves it, the wheel zooms. It takes the marks whose name ends in `3D`, `SurfaceMark` and `ColorBarMark`.
  *
  * @example
  * ```ts

@@ -22,12 +22,12 @@ export interface SurfaceMarkOptions extends MarkOptions {
   yRange?: Domain
   /** One colour for all of it, in place of `ramp`. */
   fill?: string
-  /** Colours it by height, or by `colors`. Default: `viridis`. */
+  /** Colours it by height, or by `values`. Default: `viridis`. */
   ramp?: ColorRamp
   /** The values of the ramp's first and last colours. Default: the lowest and highest. */
   valueRange?: Domain
   /** Other values to colour it by, on a grid as large as `data`. */
-  colors?: GridData
+  values?: GridData
   /** Lines over it: along its cells, or at equal heights as on a map. Default: `'none'`. */
   lines?: 'none' | 'cells' | 'heights'
   /** About how many lines. Default: 20. */
@@ -95,11 +95,11 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
 
   constructor(options: SurfaceMarkOptions) {
     super(options)
-    const { data, colors } = options
+    const { data, values } = options
 
-    requireSameSize(data, colors)
+    requireSameSize(data, values)
     this.heights = new GridTexture(data)
-    this.colors = colors === undefined ? null : new GridTexture(colors)
+    this.colors = values === undefined ? null : new GridTexture(values)
     this.material = this.createMaterial()
     this.mesh = new PlotMesh3D(createRow(Math.min(data.columns - 1, MOST_CELLS)), this.material.solid)
     this.add(this.mesh)
@@ -125,9 +125,9 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
   }
 
   override get colorScale(): MarkColorScale | null {
-    const { fill, ramp = viridis, colors, data } = this.options
+    const { fill, ramp = viridis, values, data } = this.options
 
-    return fill === undefined ? { ramp, range: this.readValueRange(), source: colors ?? data } : null
+    return fill === undefined ? { ramp, range: this.readValueRange(), source: values ?? data } : null
   }
 
   override readExtent(): MarkExtent {
@@ -165,7 +165,7 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.options.data, this.options.colors]
+    return [this.options.data, this.options.values]
   }
 
   protected override draw(frame: PlotFrame3D): void {
@@ -184,9 +184,9 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
   }
 
   protected readValueRange(): Domain {
-    const { valueRange, colors, data } = this.options
+    const { valueRange, values, data } = this.options
 
-    return valueRange ?? (colors ?? data).readRange() ?? [0, 1]
+    return valueRange ?? (values ?? data).readRange() ?? [0, 1]
   }
 
   protected createMaterial(): SurfaceMaterial {
@@ -194,10 +194,10 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
   }
 
   protected refreshTextures(): void {
-    const { data, colors } = this.options
+    const { data, values } = this.options
 
-    if (data !== this.heights.data || colors !== this.colors?.data) {
-      requireSameSize(data, colors)
+    if (data !== this.heights.data || values !== this.colors?.data) {
+      requireSameSize(data, values)
       if (data.columns !== this.heights.data.columns) {
         this.mesh.geometry.dispose()
         this.mesh.geometry = createRow(Math.min(data.columns - 1, MOST_CELLS))
@@ -208,7 +208,7 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
       this.material.solid.dispose()
       this.material.clear.dispose()
       this.heights = new GridTexture(data)
-      this.colors = colors === undefined ? null : new GridTexture(colors)
+      this.colors = values === undefined ? null : new GridTexture(values)
       this.material = this.createMaterial()
     }
 
@@ -262,8 +262,8 @@ export class SurfaceMark extends Mark3D<SurfaceMarkOptions> {
   }
 }
 
-const requireSameSize = (data: GridData, colors: GridData | undefined): void => {
-  if (colors === undefined || (colors.columns === data.columns && colors.rows === data.rows)) return
+const requireSameSize = (data: GridData, values: GridData | undefined): void => {
+  if (values === undefined || (values.columns === data.columns && values.rows === data.rows)) return
 
-  throw new Error(`SurfaceMark: colors needs the ${data.columns} columns and ${data.rows} rows of data, not ${colors.columns} and ${colors.rows}.`)
+  throw new Error(`SurfaceMark: values needs the ${data.columns} columns and ${data.rows} rows of data, not ${values.columns} and ${values.rows}.`)
 }

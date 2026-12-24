@@ -40,7 +40,7 @@ export class PolygonMark extends SeriesMark<PolygonMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { x = frame.x, y = frame.y, fill = frame.ink, opacity = 1 } = this.options
+    const { xView: x = frame.x, yView: y = frame.y, fill = frame.ink, opacity = 1 } = this.options
     const { series, written, mesh } = this
     const [red, green, blue, alpha] = frame.readColor(fill)
 

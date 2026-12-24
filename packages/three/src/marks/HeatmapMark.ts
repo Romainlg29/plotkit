@@ -93,7 +93,7 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
   }
 
   override update(frame: PlotFrame): void {
-    const { data, ramp = viridis, interpolation = 'nearest', opacity = 1, x = frame.x, y = frame.y } = this.options
+    const { data, ramp = viridis, interpolation = 'nearest', opacity = 1, xView: x = frame.x, yView: y = frame.y } = this.options
     const { xRange, yRange } = this
     const valueRange = this.options.valueRange ?? data.readRange() ?? [0, 1]
 
@@ -128,7 +128,7 @@ export class HeatmapMark extends Mark<HeatmapMarkOptions> {
   }
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
-    return [this.options.data, this.options.x, this.options.y]
+    return [this.options.data, this.options.xView, this.options.yView]
   }
 
   protected replaceGrid(data: GridData): void {
