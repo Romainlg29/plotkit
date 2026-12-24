@@ -161,7 +161,9 @@ export const findPoint = (
 
   place.set([xPixels, yPixels, touching, reach])
   series.prepareIndex()
-  const candidates = series.findCandidates(createSpaceTest(frame, { left: xPixels - reach, right: xPixels + reach, top: yPixels - reach, bottom: yPixels + reach }))
+  const candidates = series.findCandidates(
+    createSpaceTest(frame, { left: xPixels - reach, right: xPixels + reach, top: yPixels - reach, bottom: yPixels + reach }),
+  )
 
   search(positions, candidates?.map(index => series.getSlot(index)) ?? series.length, elements, place)
   if (found.slot < 0) return null

@@ -26,7 +26,18 @@ it('finds points in boxes, slices, spheres, cylinders and prisms, their edges in
   expect(series.findInside(new SphereShape({ center: [0, 0, 0], radius: 2 }))).toEqual([0, 1])
   expect(series.findInside(new SphereShape({ center: [0, 0, 0], radius: [10, 10, 1] }))).toEqual([0])
   expect(series.findInside(new CircleShape({ center: [1, 1], radius: 1.5, z: [1, 9] }))).toEqual([1, 2])
-  expect(series.findInside(new PolygonShape({ corners: [[1.5, 0], [9, 0], [1.5, 9]], z: [0, 5] }))).toEqual([2])
+  expect(
+    series.findInside(
+      new PolygonShape({
+        corners: [
+          [1.5, 0],
+          [9, 0],
+          [1.5, 9],
+        ],
+        z: [0, 5],
+      }),
+    ),
+  ).toEqual([2])
 })
 
 it('knows what is inside a star of many corners, and that nothing is in an empty or a flat outline', () => {
@@ -45,7 +56,14 @@ it('knows what is inside a star of many corners, and that nothing is in an empty
   }
 
   expect(new PolygonShape({ corners: [] }).contains(0, 0, 0)).toBe(false)
-  expect(new PolygonShape({ corners: [[0, 1], [5, 1]] }).contains(2, 1, 0)).toBe(false)
+  expect(
+    new PolygonShape({
+      corners: [
+        [0, 1],
+        [5, 1],
+      ],
+    }).contains(2, 1, 0),
+  ).toBe(false)
 })
 
 it('finds samples of a flat series, in order or not, evenly spaced or not', () => {

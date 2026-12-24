@@ -2,7 +2,16 @@
  * Times what a frame costs the CPU, on the built packages: run `pnpm build` first. No GPU takes part, so these are not frame
  * rates. `--json` prints the numbers alone.
  */
-import { AxisView, BoxShape, GridData, PointSeries, SampleSeries, SeriesWindow, SphereShape, viridis } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
+import {
+  AxisView,
+  BoxShape,
+  GridData,
+  PointSeries,
+  SampleSeries,
+  SeriesWindow,
+  SphereShape,
+  viridis,
+} from '../packages/three/node_modules/@plotkit/core/dist/index.js'
 import {
   Axes3DMark,
   AxisMark,
