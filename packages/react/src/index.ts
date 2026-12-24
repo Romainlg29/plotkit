@@ -54,9 +54,12 @@ export {
   Scatter,
   Segments,
   Shapes,
+  Streamlines,
   Sunburst,
   Tree,
   Treemap,
+  Trend,
+  Vectors,
   Violins,
   Waterfall,
 } from './marks.js'

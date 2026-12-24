@@ -25,6 +25,12 @@ export const SCENES = [
   'trees',
   'flows',
   'regions',
+  'arrows',
+  'streamlines',
+  'trends',
+  'isosurfaces',
+  'volume',
+  'space-arrows',
   'surface',
   'space-scatter',
   'space-line',
@@ -34,4 +40,4 @@ export const SCENES = [
 ]
 
 /** Scenes whose colours are a ramp's, or mixed with what is behind. */
-export const RAMP_SCENES = new Set(['density', 'heatmap', 'color-bars', 'contours', 'surface', 'space-clear', 'space-stream'])
+export const RAMP_SCENES = new Set(['density', 'heatmap', 'color-bars', 'contours', 'surface', 'volume', 'space-clear', 'space-stream'])

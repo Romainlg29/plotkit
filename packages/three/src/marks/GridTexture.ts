@@ -87,9 +87,14 @@ export class RampTexture {
   write(ramp: ColorRamp): void {
     if (ramp === this.ramp) return
 
-    this.texture.image.data!.set(createRampTable(ramp))
-    this.texture.needsUpdate = true
+    this.writeTable(createRampTable(ramp))
     this.ramp = ramp
+  }
+
+  /** Colours worked out elsewhere: 256 of them, four bytes each. */
+  writeTable(table: Uint8Array): void {
+    this.texture.image.data!.set(table)
+    this.texture.needsUpdate = true
   }
 
   dispose(): void {
