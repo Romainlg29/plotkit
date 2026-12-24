@@ -141,6 +141,8 @@ day.reset()
   draw, and follows them. `setDomain` keeps the reader's zoom.
 - `clamp: true` (the default) keeps the view inside the domain. Set it to false to follow live data.
 - `[360, 0]` as a domain draws the axis the other way round.
+- `transition: true` makes it glide to a new domain, to `setRange` and back on `reset`: see `animate-charts` in the other packages. A
+  drag and the wheel stay with the hand.
 - `subscribe` and `getVersion` fit `useSyncExternalStore`.
 
 `view.describe(value)` writes a value for a tooltip or a screen reader: a date in full, a name, or a number without the digits too small to

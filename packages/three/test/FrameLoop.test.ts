@@ -1,7 +1,7 @@
+import { cancelFrame, scheduleFrame } from '@plotkit/core'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { FrameLoop } from '../src/rendering/FrameLoop.js'
-import { cancelFrame, scheduleFrame } from '../src/rendering/frameScheduler.js'
 
 /** What the page asked its next frame for, by request. */
 const requests = new Map<number, FrameRequestCallback>()

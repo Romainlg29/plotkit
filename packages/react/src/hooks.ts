@@ -8,7 +8,7 @@ import { isSameOption } from './changedOptions.js'
 
 /**
  * A view to share between plots, which then pan and zoom together. Without a domain it fits what all of them draw. A new
- * domain keeps the reader's zoom; the other options are read once.
+ * domain keeps the reader's zoom; `transition` makes the view glide there. The other options are read once.
  *
  * @example
  * ```tsx
@@ -18,10 +18,11 @@ import { isSameOption } from './changedOptions.js'
  */
 export const useAxisView = (options: AxisViewOptions = {}): AxisView => {
   const view = useInstance(() => new AxisView(options), [])
-  const { domain } = options
+  const { domain, transition = false } = options
   const applied = useRef(domain)
 
   useLayoutEffect(() => {
+    view.transition = transition
     if (isSameOption(applied.current, domain)) return
 
     applied.current = domain

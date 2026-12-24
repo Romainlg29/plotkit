@@ -9,9 +9,10 @@ import type { NearPart, PlotPlace, ViewedMarkOptions } from './Mark.js'
 import type { MarkSwatch } from './markColors.js'
 import { SeriesMark } from './SeriesMark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `LineMark`. */
-export interface LineMarkOptions extends ViewedMarkOptions, StrokeStyle {
+export interface LineMarkOptions extends ViewedMarkOptions, StrokeStyle, MovingMarkOptions {
   /** The samples. Arrays are read in place; a NaN breaks the line. */
   data: SampleData
   /** Joins the last sample to the first, for an outline. Default: false. */
@@ -40,6 +41,10 @@ export class LineMark extends SeriesMark<LineMarkOptions> {
   constructor(options: LineMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<LineMarkOptions> {
+    return { data: 'samples' }
   }
 
   override get swatch(): MarkSwatch {

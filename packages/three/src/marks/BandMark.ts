@@ -6,9 +6,10 @@ import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { PlotFrame } from '../PlotFrame.js'
 import { Mark, type Subscribable, type ViewedMarkOptions } from './Mark.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `BandMark`. */
-export interface BandMarkOptions extends ViewedMarkOptions {
+export interface BandMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** From one x to another. Default: the whole width. */
   x?: Domain
   /** From one y to another. Default: the whole height. */
@@ -45,6 +46,10 @@ export class BandMark extends Mark<BandMarkOptions> {
   constructor(options: BandMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<BandMarkOptions> {
+    return { x: 'numbers', y: 'numbers' }
   }
 
   override update(frame: PlotFrame): void {

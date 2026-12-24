@@ -6,9 +6,11 @@ import type { ViewedMarkOptions } from './Mark.js'
 import { ScatterMark } from './ScatterMark.js'
 import { type SegmentData, SegmentMark } from './SegmentMark.js'
 import { readBoxes, type ReadableParts } from './readableParts.js'
+import type { MixCreator } from '../transitions/mixes.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `BoxPlotMark`. */
-export interface BoxPlotMarkOptions extends ViewedMarkOptions {
+export interface BoxPlotMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** The values of each group, or what `summarizeBox` made of them elsewhere. Read once: pass another array after a change. */
   data: readonly (NumberList | BoxSummary)[]
   /** Where each box stands. Default: 0, 1, 2…, the categories of the x axis. */
@@ -28,6 +30,28 @@ export interface BoxPlotMarkOptions extends ViewedMarkOptions {
 }
 
 const isSummary = (group: NumberList | BoxSummary): group is BoxSummary => 'median' in group
+
+const SUMMARY_NUMBERS = ['low', 'lowerQuartile', 'median', 'upperQuartile', 'high'] as const
+
+const readSummary = (group: NumberList | BoxSummary | undefined): BoxSummary | null =>
+  group === undefined || isSummary(group) ? (group ?? null) : summarizeBox(group)
+
+/** Moves what is drawn of each group: its values have no counterparts in the new ones. Outliers change at once. */
+const mixBoxes: MixCreator = (from, to, { match }) => {
+  const last = to as BoxPlotMarkOptions['data']
+  const first = (from ?? []) as BoxPlotMarkOptions['data']
+  const pairs = last.map((group, i) => [readSummary(first[match === null ? i : match[i]!]), readSummary(group), group] as const)
+  const isMoving = pairs.some(([start, end]) => start !== null && end !== null && SUMMARY_NUMBERS.some(name => start[name] !== end[name]))
+
+  if (!isMoving) return null
+
+  return progress =>
+    pairs.map(([start, end, group]) =>
+      start === null || end === null
+        ? group
+        : { ...end, ...Object.fromEntries(SUMMARY_NUMBERS.map(name => [name, start[name] + (end[name] - start[name]) * progress])) },
+    )
+}
 
 /** What a box plot draws, from its groups. */
 interface BoxShapes {
@@ -92,6 +116,10 @@ export class BoxPlotMark extends CompositeMark<BoxPlotMarkOptions> {
   constructor(options: BoxPlotMarkOptions) {
     super(options)
     this.compose(this.boxes, this.lines, this.outliers)
+  }
+
+  protected override get movingOptions(): MovingNames<BoxPlotMarkOptions> {
+    return { data: mixBoxes, places: 'numbers' }
   }
 
   override readParts(): ReadableParts {

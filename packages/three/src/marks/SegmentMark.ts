@@ -5,6 +5,7 @@ import type { PlotFrame } from '../PlotFrame.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 import type { MarkSwatch } from './markColors.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The two ends of each segment. An end left out is the same as the start: `{ x, y, toY }` is upright. */
 export interface SegmentData {
@@ -15,7 +16,7 @@ export interface SegmentData {
 }
 
 /** The options of a `SegmentMark`. */
-export interface SegmentMarkOptions extends ViewedMarkOptions, StrokeStyle {
+export interface SegmentMarkOptions extends ViewedMarkOptions, StrokeStyle, MovingMarkOptions {
   /** Read once: pass another object after a change. A NaN leaves its segment out. */
   data: SegmentData
 }
@@ -39,6 +40,10 @@ export class SegmentMark extends Mark<SegmentMarkOptions> {
   constructor(options: SegmentMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<SegmentMarkOptions> {
+    return { data: 'columns' }
   }
 
   override readExtent(): MarkExtent {

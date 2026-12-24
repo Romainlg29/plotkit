@@ -7,6 +7,7 @@ export { accumulate, type ColumnName, pickColumns, type RunningTotals, stackLaye
 export { traceContour } from './contours.js'
 export { Cursor } from './Cursor.js'
 export { DensityGrid, type DensityGridRequest } from './DensityGrid.js'
+export { cancelFrame, type FrameAnimation, type FrameTask, scheduleFrame, startAnimation, stopAnimation } from './frameScheduler.js'
 export { EMPTY_CELL, GridData, type GridDataOptions } from './GridData.js'
 export { createDefaultInteractions, type DefaultInteractionOptions } from './interactions/defaults.js'
 export {
@@ -93,6 +94,7 @@ export { type FlowBand, type FlowLayoutOptions, type FlowNode, layoutFlows } fro
 export { type LinkedNode, type NodeLink, resolveLinks, type ResolvedLink } from './links.js'
 export { type MapProjection, projectLocation, projectRegions, type RegionCollection } from './maps.js'
 export { layoutNetwork, type NetworkLayoutOptions } from './network.js'
+export { type Easing, readTransition, Transition, type TransitionOptions } from './Transition.js'
 export {
   layoutSpans,
   layoutTree,

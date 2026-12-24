@@ -6,9 +6,10 @@ import { LabelMark } from './LabelMark.js'
 import type { MarkOptions, PlotPlace } from './Mark.js'
 import { SegmentMark } from './SegmentMark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `WaterfallMark`. */
-export interface WaterfallMarkOptions extends MarkOptions {
+export interface WaterfallMarkOptions extends MarkOptions, MovingMarkOptions {
   /** How much each step adds or takes away. Read once: pass another array after a change. */
   data: NumberList
   /** The numbers of the bars that show the whole so far, from 0; their own values are not read. Default: none. */
@@ -49,6 +50,14 @@ export class WaterfallMark extends CompositeMark<WaterfallMarkOptions> {
     this.compose(this.lines, this.bars, this.values)
   }
 
+  protected override get movingOptions(): MovingNames<WaterfallMarkOptions> {
+    return { data: 'numbers' }
+  }
+
+  protected override readEntry(name: keyof WaterfallMarkOptions): number | NumberList | null {
+    return name === 'data' ? 0 : null
+  }
+
   override findPart(place: PlotPlace): number | null {
     return this.bars.findPart(place)
   }
@@ -67,10 +76,10 @@ export class WaterfallMark extends CompositeMark<WaterfallMarkOptions> {
     const { data, totals = [], rising = '#00a884', falling = '#f47230', total = '#257de0', barWidth = 0.7, cornerRadius = 3, stroke, format } = this.options
     const isTotal = new Set(totals)
     // A total in the first place is where it starts
-    const { base, ends } = accumulate(
-      data,
-      totals.filter(index => index > 0),
-    )
+    const later = totals.filter(index => index > 0)
+    const { base, ends } = accumulate(data, later)
+    const { data: written } = this.wantedOptions
+    const writtenEnds = written === data ? ends : accumulate(written, later).ends
     const steps = Array.from(ends.subarray(1), (_end, i) => i)
     const readFill = (value: number, i: number): string => {
       if (isTotal.has(i)) return total
@@ -89,8 +98,8 @@ export class WaterfallMark extends CompositeMark<WaterfallMarkOptions> {
       labels:
         format === undefined
           ? []
-          : Array.from(data, (value, i) => ({
-              text: format(isTotal.has(i) ? ends[i]! : value, i),
+          : Array.from(written, (value, i) => ({
+              text: format(isTotal.has(i) ? writtenEnds[i]! : value, i),
               x: i,
               y: Math.max(base[i]!, ends[i]!),
               offset: [0, -10] as const,

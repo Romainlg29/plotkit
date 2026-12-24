@@ -19,9 +19,10 @@ import { readBasePosition, widenRange } from './AreaMark.js'
 import { Mark, type MarkExtent, type MarkScales, type Subscribable, type ViewedMarkOptions, type PlotPlace } from './Mark.js'
 import { fadeOtherGroups, pickColors, type SampleColors, writeColors } from './pointColors.js'
 import { type ReadableParts, readSamples, readSpan } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `BarMark`. */
-export interface BarMarkOptions extends ViewedMarkOptions {
+export interface BarMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** The middle and the end of each bar. Arrays are read in place. */
   data: SampleData
   /** `'across'` lays the bars on their side: the middles are on the y axis and the ends on the x axis. Default: `'up'`. */
@@ -128,6 +129,19 @@ export class BarMark extends Mark<BarMarkOptions> {
   constructor(options: BarMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<BarMarkOptions> {
+    return { data: 'samples', base: 'numbers', barWidth: 'numbers', offset: 'numbers' }
+  }
+
+  protected override readEntry(name: keyof BarMarkOptions): number | NumberList | null {
+    return name === 'data' ? (this.options.base ?? 0) : null
+  }
+
+  /** Bars that pass each other would look narrow: the smallest step between them says nothing then. */
+  protected override pinOptions({ data, barWidth, base = 0, offset = 0 }: BarMarkOptions): Partial<BarMarkOptions> {
+    return { barWidth: barWidth ?? findSmallestStep(toSampleSeries(data)) * 0.8, base, offset }
   }
 
   /** The samples drawn. */
