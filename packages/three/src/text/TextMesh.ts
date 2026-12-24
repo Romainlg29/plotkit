@@ -41,7 +41,8 @@ export interface PlacedText extends TextStyle {
 const CAPITAL_HEIGHT = 0.72
 const DESCENT = 0.2
 
-const BASELINE_OFFSETS = { top: CAPITAL_HEIGHT, middle: CAPITAL_HEIGHT / 2, alphabetic: 0, bottom: -DESCENT } as const
+/** How far below its point a text's baseline is, as a part of its size. @internal */
+export const BASELINE_OFFSETS = { top: CAPITAL_HEIGHT, middle: CAPITAL_HEIGHT / 2, alphabetic: 0, bottom: -DESCENT } as const
 const RADIANS_PER_DEGREE = Math.PI / 180
 const ALIGN_OFFSETS = { left: 0, center: -0.5, right: -1 } as const
 
@@ -54,7 +55,8 @@ const ALIGN_OFFSETS = { left: 0, center: -0.5, right: -1 } as const
 export class TextMesh extends PlotMesh {
   protected readonly buffers: InstanceBuffers
   protected atlas: GlyphAtlas
-  protected texts: readonly PlacedText[] = []
+  /** What it shows, and the frame that has their default style, for an export. */
+  protected shown: { readonly texts: readonly PlacedText[]; readonly frame: PlotFrame } | null = null
   protected generation = -1
   protected glyphCount = 0
 
@@ -73,16 +75,21 @@ export class TextMesh extends PlotMesh {
     this.atlas = atlas
   }
 
+  /** @internal */
+  get content(): { readonly texts: readonly PlacedText[]; readonly frame: PlotFrame } | null {
+    return this.shown
+  }
+
   /** Shows `texts` in place of what was there. */
   write(texts: readonly PlacedText[], frame: PlotFrame): void {
     this.atlas = readAtlas(frame.pixelRatio)
     this.material = this.atlas.material
-    this.texts = texts
+    this.shown = { texts, frame }
     applyPixelFrame(this, frame)
     // A glyph that did not fit empties the atlas, and those written before it with it: once more, they are all there
     for (let attempt = 0; attempt < 2; attempt++) {
       this.generation = this.atlas.generation
-      this.layOut(frame)
+      this.layOut(texts, frame)
       if (this.generation === this.atlas.generation) return
     }
   }
@@ -91,15 +98,15 @@ export class TextMesh extends PlotMesh {
     this.buffers.dispose()
   }
 
-  protected layOut(frame: PlotFrame): void {
+  protected layOut(texts: readonly PlacedText[], frame: PlotFrame): void {
     let capacity = 0
 
-    for (const { text } of this.texts) capacity += text.length
+    for (const { text } of texts) capacity += text.length
 
     this.buffers.reserve(capacity)
     this.geometry = this.buffers.geometry
     this.glyphCount = 0
-    for (const text of this.texts) this.layOutText(text, frame)
+    for (const text of texts) this.layOutText(text, frame)
 
     this.buffers.commit(this.glyphCount)
     this.visible = this.glyphCount > 0

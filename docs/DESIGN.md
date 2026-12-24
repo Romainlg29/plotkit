@@ -185,6 +185,18 @@ Sorting a million points takes more than a frame. A mark that is pointed at ther
 every point until it is there. It starts only after several looks at points that did not change, so a stream never pays for one. Sorted
 samples need none: their x finds them. When a query wants more than a sixteenth of the points, reading all of them in order is faster.
 
+## SVG is for files only
+
+Charts on a page are drawn by the GPU. `toSvg` is a function beside the classes, so an app that never exports does not ship it.
+
+**It reads what the shaders read.** A mark writes nothing for it. Each material has a writer that turns the same instance buffers and vectors into
+paths, so a new mark made of the usual parts exports by itself, with its zoom, theme and rounding. A browser check draws scenes both ways and
+compares the pixels: a material that changes without its writer fails there.
+
+**What has no writer is a picture.** Grids, volumes, lit things in space, custom shaders and scatters over 20,000 symbols are drawn alone, at 300 pixels
+per inch, and placed at their turn between the shapes. In a 3D plot the lines on the walls come first, as nothing is behind them. All that
+hides each other shares one picture, and texts come last.
+
 ## One renderer for the page
 
 A GPU device per chart costs memory and start-up time, and browsers allow about 16 WebGL contexts. On WebGPU one

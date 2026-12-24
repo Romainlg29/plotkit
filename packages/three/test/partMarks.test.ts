@@ -191,9 +191,9 @@ it('leaves out labels that would cover one before them', () => {
   ]
   const readGlyphs = (mark: LabelMark): number => {
     show({ x: [0, 10], y: [0, 10] }, mark)
-    const mesh = mark.children[0] as unknown as { texts: readonly unknown[] }
+    const { content } = mark.children[0] as unknown as { content: { texts: readonly unknown[] } }
 
-    return mesh.texts.length
+    return content.texts.length
   }
 
   expect(readGlyphs(new LabelMark({ labels }))).toBe(3)

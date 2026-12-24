@@ -28,5 +28,6 @@ Every export has its documentation and an example in the types. For longer guide
 - [Compose charts](skills/compose-charts/SKILL.md)
 - [Compose 3D charts](skills/compose-3d-charts/SKILL.md)
 - [Trends, vector fields and volumes](skills/compose-scientific-charts/SKILL.md)
+- [Save charts as files](skills/export-charts/SKILL.md)
 
 Part of [plotkit](https://github.com/Romainlg29/plotkit). MIT.

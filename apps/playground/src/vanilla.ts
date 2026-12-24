@@ -1,4 +1,4 @@
-import { PlotCanvas } from '@plotkit/three'
+import { PlotCanvas, toSvg } from '@plotkit/three'
 
 import { vanillaScenes } from './scenes/vanilla.ts'
 
@@ -30,4 +30,4 @@ for (const [name, scene] of vanillaScenes) {
   canvases.set(name, canvas)
 }
 
-Object.assign(globalThis, { canvases })
+Object.assign(globalThis, { canvases, toSvg })

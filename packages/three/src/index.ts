@@ -88,3 +88,4 @@ export { type SpacePoint, SpaceProjection, type SpaceProjectionOptions } from '.
 export type { FrameCallback, FrameOptions } from './rendering/FrameLoop.js'
 export type { PlotBackend } from './rendering/PlotRenderer.js'
 export { TextMesh, type PlacedText, type TextAlign, type TextBaseline, type TextStyle } from './text/TextMesh.js'
+export { type SvgOptions, toSvg } from './svg/toSvg.js'

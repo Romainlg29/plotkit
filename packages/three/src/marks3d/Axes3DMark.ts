@@ -137,6 +137,9 @@ export class Axes3DMark extends Mark3D<Axes3DMarkOptions> {
     super(options)
     this.texts.matrix.makeTranslation(0, 0, FRONT)
     this.texts.matrixAutoUpdate = false
+    // An export draws them first, as nothing is behind the walls
+    for (const lines of [this.gridLines, this.frameLines]) lines.userData['isBackdrop'] = true
+
     this.add(this.gridLines, this.frameLines, this.texts)
   }
 

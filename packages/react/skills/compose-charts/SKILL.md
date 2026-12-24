@@ -431,31 +431,9 @@ export const Threshold = () => {
 }
 ```
 
-### Save it as an image
+### Save it as a file
 
-`canvasRef` is the canvas of a chart. Its `toBlob` lays the chart out at any size, with text as large as on the page.
-
-```tsx
-import { Chart, Line } from '@plotkit/react'
-import type { PlotCanvas } from '@plotkit/three'
-import { useRef } from 'react'
-
-export const Shareable = ({ values, share }: { values: Float32Array; share: (image: Blob) => void }) => {
-  const canvas = useRef<PlotCanvas>(null)
-  const makeImage = async () => {
-    if (canvas.current !== null) share(await canvas.current.toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' }))
-  }
-
-  return (
-    <>
-      <button type="button" onClick={() => void makeImage()}>Share</button>
-      <Chart canvasRef={canvas}><Line data={values} /></Chart>
-    </>
-  )
-}
-```
-
-HTML over the chart, such as `<Tooltip>` and `<Anchor>`, is not in the picture; `<Label>` is.
+`canvasRef` is the canvas of a chart: its `toBlob()` makes a PNG, and `toSvg(canvas)` an SVG for print. See `export-charts`.
 
 ### In a React Three Fiber scene
 

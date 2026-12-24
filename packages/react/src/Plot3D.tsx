@@ -43,7 +43,7 @@ export const Plot3D = ({ children, ref, onPointerDown, onPointerMove, onPointerU
 
 /** The props of `<Chart3D>`: those of its plot and of its canvas. `ref` is the `Plot3D` of `@plotkit/three`. */
 export interface Chart3DProps extends Omit<Plot3DProps, 'region'>, Omit<PlotCanvasProps, 'children' | 'ref'> {
-  /** The canvas, for `toBlob`: `ref` is the plot. */
+  /** The canvas, for `toBlob` and `toSvg`: `ref` is the plot. */
   canvasRef?: Ref<PlotCanvasInstance>
 }
 

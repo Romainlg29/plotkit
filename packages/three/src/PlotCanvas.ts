@@ -2,6 +2,7 @@ import { cancelFrame, scheduleFrame } from '@plotkit/core'
 import { OrthographicCamera, Scene } from 'three'
 
 import type { Plot } from './Plot.js'
+import type { ColorReader } from './PlotFrame.js'
 import { createColorReader } from './plotColors.js'
 import { PlotPointer } from './PlotPointer.js'
 import { type FrameCallback, FrameLoop, type FrameOptions } from './rendering/FrameLoop.js'
@@ -40,6 +41,47 @@ export interface PlotImageOptions {
 
 /** The largest side of an image that every GPU can draw. */
 const LARGEST_IMAGE = 8192
+
+type PictureSize = Pick<PlotImageOptions, 'width' | 'height' | 'pixelRatio'>
+
+/** What an export draws from, while the plots are laid out at its size. */
+export interface PictureStage {
+  /** In CSS pixels. */
+  readonly width: number
+  readonly height: number
+  readonly scene: Scene
+  readonly readColor: ColorReader
+  /** What the GPU draws of the scene, over a background or none. */
+  drawPicture(background: PlotColor | null): HTMLCanvasElement
+}
+
+type PlotColor = ReturnType<ColorReader>
+
+/** A canvas to draw a picture on. */
+const createPicture = ({ width, height, pixelRatio }: Required<PictureSize>, background: PlotColor | null): HTMLCanvasElement => {
+  const picture = document.createElement('canvas')
+
+  picture.width = Math.round(width * pixelRatio)
+  picture.height = Math.round(height * pixelRatio)
+  if (Math.min(picture.width, picture.height) < 1 || Math.max(picture.width, picture.height) > LARGEST_IMAGE) {
+    throw new Error(
+      `PlotCanvas: cannot draw an image of ${width} by ${height} at ${pixelRatio} pixels each. Its sides must have from 1 to ${LARGEST_IMAGE} pixels.`,
+    )
+  }
+
+  const context = picture.getContext('2d')
+
+  if (context === null) throw new Error('PlotCanvas: the browser has no memory left for an image. Ask for a smaller one.')
+
+  if (background !== null) {
+    const [red, green, blue, alpha] = background
+
+    context.fillStyle = `rgb(${red * 255} ${green * 255} ${blue * 255} / ${alpha})`
+    context.fillRect(0, 0, picture.width, picture.height)
+  }
+
+  return picture
+}
 
 /** Draws a little before a canvas scrolls into view. */
 const VISIBILITY_MARGIN = '200px'
@@ -267,35 +309,27 @@ export class PlotCanvas {
     }
   }
 
-  /** Lays the plots out at another size, draws them on a canvas of their own, and puts them back. */
-  protected drawPicture(options: Pick<PlotImageOptions, 'width' | 'height' | 'pixelRatio'>, background: string | null): HTMLCanvasElement {
+  /** Draws the plots at another size on a canvas of their own. */
+  protected drawPicture(options: PictureSize, background: string | null): HTMLCanvasElement {
+    if (this.renderer === null) throw new Error('PlotCanvas: attach it to an element, and wait for its first frame, before toBlob().')
+
+    return this.drawAt(options, ({ readColor, drawPicture }) => drawPicture(background === null ? null : readColor(background)))
+  }
+
+  /**
+   * Lays the plots out at another size, calls `draw`, and puts them back.
+   *
+   * @internal
+   */
+  drawAt<Result>(options: PictureSize, draw: (stage: PictureStage) => Result): Result {
     const { renderer, width: shownWidth, height: shownHeight, pixelRatio: shownRatio } = this
-
-    if (renderer === null) throw new Error('PlotCanvas: attach it to an element, and wait for its first frame, before toBlob().')
-
-    const proportions = shownWidth / shownHeight
+    const proportions = shownWidth / shownHeight || 1
     const width = options.width ?? (options.height === undefined ? shownWidth : options.height * proportions)
     const height = options.height ?? (options.width === undefined ? shownHeight : options.width / proportions)
     const { pixelRatio = shownRatio } = options
-    const picture = document.createElement('canvas')
 
-    picture.width = Math.round(width * pixelRatio)
-    picture.height = Math.round(height * pixelRatio)
-    if (!(width > 0) || !(height > 0) || !(pixelRatio > 0) || Math.max(picture.width, picture.height) > LARGEST_IMAGE) {
-      throw new Error(
-        `PlotCanvas: cannot draw an image of ${width} by ${height} at ${pixelRatio} pixels each. Give toBlob() sides from 1 to ${LARGEST_IMAGE} pixels.`,
-      )
-    }
-
-    const context = picture.getContext('2d')
-
-    if (context === null) throw new Error('PlotCanvas: the browser has no memory left for an image. Ask toBlob() for a smaller one.')
-
-    if (background !== null) {
-      const [red, green, blue, alpha] = createColorReader(this.element)(background)
-
-      context.fillStyle = `rgb(${red * 255} ${green * 255} ${blue * 255} / ${alpha})`
-      context.fillRect(0, 0, picture.width, picture.height)
+    if (!(width > 0) || !(height > 0) || !(pixelRatio > 0) || !Number.isFinite(width * height * pixelRatio)) {
+      throw new Error(`PlotCanvas: cannot draw an image of ${width} by ${height} at ${pixelRatio} pixels each. Give it a width and a height above 0.`)
     }
 
     const restores = [...this.plots.keys()].map(plot => plot.keepLayout())
@@ -303,22 +337,36 @@ export class PlotCanvas {
     try {
       this.setSize(width, height, pixelRatio)
       this.preparePlots(renderer)
-      renderer.renderOnce(this.scene, this.camera, picture)
+      this.scene.updateMatrixWorld()
+
+      return draw({
+        width,
+        height,
+        scene: this.scene,
+        readColor: createColorReader(this.element),
+        drawPicture: background => {
+          if (renderer === null) throw new Error('PlotCanvas: attach it to an element, and wait for its first frame, to draw a picture.')
+
+          const picture = createPicture({ width, height, pixelRatio }, background)
+
+          renderer.renderOnce(this.scene, this.camera, picture)
+
+          return picture
+        },
+      })
     } finally {
       this.setSize(shownWidth, shownHeight, shownRatio)
       for (const restore of restores) restore()
+
+      // Now, or HTML that follows the plot would stand in the picture's places until the next frame
+      this.render()
     }
-
-    // Now, or HTML that follows the plot would stand in the picture's places until the next frame
-    this.render()
-
-    return picture
   }
 
   /** Text that fills the glyph atlas asks for another round. */
-  protected preparePlots(renderer: PlotRenderer): void {
+  protected preparePlots(renderer: PlotRenderer | null): void {
     for (const plot of this.plots.keys()) {
-      for (let round = 0; round < 3 && plot.needsPrepare; round++) plot.prepare(renderer.renderer)
+      for (let round = 0; round < 3 && plot.needsPrepare; round++) plot.prepare(renderer?.renderer)
     }
   }
 

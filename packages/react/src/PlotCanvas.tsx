@@ -11,7 +11,7 @@ export interface PlotCanvasProps extends Omit<PlotCanvasOptions, 'container'> {
   className?: string
   /** The canvas fills its parent; give another size here or with a class. */
   style?: CSSProperties
-  /** The instance, for `toBlob` and `backend`. */
+  /** The instance, for `toBlob`, `toSvg` and `backend`. */
   ref?: Ref<PlotCanvasInstance>
 }
 

@@ -15,6 +15,7 @@ import { countColor, readPixels } from './pixels.mjs'
 import { EXAMPLES, RAMP_SCENES, SCENES } from './scenes.mjs'
 import { checkLegend } from './legend.mjs'
 import { checkReading } from './reading.mjs'
+import { checkSvg } from './svg.mjs'
 import { checkSelecting, checkSelectingInSpace, checkSelectionBox } from './selecting.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -172,6 +173,8 @@ checks.set('image', async page => {
     }
   }
 })
+
+checks.set('svg', page => checkSvg(page, { check, openScene, results: RESULTS }))
 
 checks.set('orbit', async page => {
   for (const backend of ['webgpu', 'webgl2']) {

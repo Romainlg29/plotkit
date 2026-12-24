@@ -6,7 +6,7 @@ import { PlotCanvas, type PlotCanvasProps } from './PlotCanvas.js'
 
 /** The props of `<Chart>`: those of its plot and of its canvas. `ref` is the `Plot` of `@plotkit/three`. */
 export interface ChartProps extends Omit<PlotProps, 'region'>, Omit<PlotCanvasProps, 'children' | 'ref'> {
-  /** The canvas, for `toBlob`: `ref` is the plot. */
+  /** The canvas, for `toBlob` and `toSvg`: `ref` is the plot. */
   canvasRef?: Ref<PlotCanvasInstance>
 }
 
