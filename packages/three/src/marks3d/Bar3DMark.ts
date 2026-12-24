@@ -3,9 +3,10 @@ import { GridData, type NumberList, type PointData, PointSeries, toPointSeries }
 import type { MarkExtent, MarkOptions, Subscribable } from '../marks/Mark.js'
 import { createRampSwatch, type MarkColorScale, type MarkSwatch } from '../marks/markColors.js'
 import { readBar3DMaterial } from '../materials/bar3DMaterial.js'
-import { InstanceBuffers, type InstanceShape } from '../nodes/InstanceBuffers.js'
+import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { applyFrame3D, PlotMesh3D } from '../nodes/PlotMesh3D.js'
 import type { PlotFrame3D } from '../PlotFrame.js'
+import { createCube } from './createCube.js'
 import { hasOwnColors, type SampleColorOptions, SampleColorWriter, readColorScale } from './heightColors.js'
 import { Mark3D, type MarkHit } from './Mark3D.js'
 import { PointPositions } from './PointPositions.js'
@@ -28,39 +29,6 @@ export interface Bar3DMarkOptions extends MarkOptions, SampleColorOptions, Movin
   fill?: string
   /** Default: 1. */
   opacity?: number
-}
-
-const createCube = (): InstanceShape => {
-  const positions: number[] = []
-  const normals: number[] = []
-  const triangles: number[] = []
-
-  for (let axis = 0; axis < 3; axis++) {
-    for (const side of [-1, 1]) {
-      const first = positions.length / 3
-
-      for (const [across, up] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ] as const) {
-        const corner = [0, 0, 0]
-        const normal = [0, 0, 0]
-
-        corner[axis] = side
-        corner[(axis + 1) % 3] = across
-        corner[(axis + 2) % 3] = up
-        normal[axis] = side
-        positions.push(...corner)
-        normals.push(...normal)
-      }
-
-      triangles.push(first, first + 1, first + 2, first, first + 2, first + 3)
-    }
-  }
-
-  return { positions, normals, triangles }
 }
 
 /** The cells of a grid as points at their column and row. */

@@ -191,12 +191,12 @@ describe('a scatter in space', () => {
     const { plot, points } = show({ selectedBox: { x: [0.6, 0.4], z: [0, Infinity] } })
     const main = points.children[0] as PlotMesh3D
 
-    expect(main.selectedLow.toArray()).toEqual([expect.closeTo(0.4), -1e30, 0, 1])
-    expect(main.selectedHigh.toArray()).toEqual([expect.closeTo(0.6), 1e30, 1e30, 1])
+    expect(main.selectedLow.toArray()).toEqual([expect.closeTo(0.4), -1e30, 0, 0])
+    expect(main.selectedHigh.toArray()).toEqual([expect.closeTo(0.6), 1e30, 1e30, 0])
     expect(readAlphas(points, 3)).toEqual([255, 255, 255])
     points.setOptions({ selectedBox: null })
     plot.prepare()
-    expect(main.selectedLow.w).toBe(0)
+    expect(main.selectedLow.x).toBe(-1e30)
   })
 
   it('filters by height, or by a list, and finds nothing where a point is left out', () => {

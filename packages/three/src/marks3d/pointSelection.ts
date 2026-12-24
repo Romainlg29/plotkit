@@ -1,7 +1,7 @@
 import type { BoxShapeOptions, Domain, PointSeries } from '@plotkit/core'
 
 import type { ValueSource } from '../marks/SampleValues.js'
-import type { PlotMesh3D } from '../nodes/PlotMesh3D.js'
+import { EVERYWHERE, type PlotMesh3D } from '../nodes/PlotMesh3D.js'
 import type { PlotFrame3D } from '../PlotFrame.js'
 
 /**
@@ -35,9 +35,6 @@ export class PointHeights implements ValueSource {
   }
 }
 
-/** Large enough for any view, and safe in a shader, where infinity is not. */
-const FAR = 1e30
-
 /**
  * Has what is in a box of data stand out: as places in the box of the plot, for a shader.
  * @example
@@ -45,13 +42,10 @@ const FAR = 1e30
  * @internal
  */
 export const applySelectedBox = (mesh: PlotMesh3D, frame: PlotFrame3D, box: BoxShapeOptions | null): void => {
-  mesh.selectedLow.setW(box === null ? 0 : 1)
-  if (box === null) return
-
   for (const axis of ['x', 'y', 'z'] as const) {
-    const fractions = box[axis]?.map(value => frame[axis].toFraction(value)) ?? []
+    const fractions = box?.[axis]?.map(value => frame[axis].toFraction(value)) ?? []
 
-    mesh.selectedLow[axis] = Math.max(-FAR, fractions.length === 0 ? -FAR : Math.min(...fractions))
-    mesh.selectedHigh[axis] = Math.min(FAR, fractions.length === 0 ? FAR : Math.max(...fractions))
+    mesh.selectedLow[axis] = Math.max(-EVERYWHERE, fractions.length === 0 ? -EVERYWHERE : Math.min(...fractions))
+    mesh.selectedHigh[axis] = Math.min(EVERYWHERE, fractions.length === 0 ? EVERYWHERE : Math.max(...fractions))
   }
 }

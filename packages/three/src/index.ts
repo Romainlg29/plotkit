@@ -59,6 +59,7 @@ export { Label3DMark, type Label3DMarkOptions, type PlotLabel3D } from './marks3
 export { Line3DMark, type Line3DMarkOptions } from './marks3d/Line3DMark.js'
 export { Mark3D, type MarkHit } from './marks3d/Mark3D.js'
 export { Scatter3DMark, type Scatter3DMarkOptions } from './marks3d/Scatter3DMark.js'
+export { type SelectionBox, SelectionBox3DMark, type SelectionBox3DMarkOptions } from './marks3d/SelectionBox3DMark.js'
 export { SurfaceMark, type SurfaceMarkOptions } from './marks3d/SurfaceMark.js'
 export { Anchor, type AnchorOptions } from './overlays/Anchor.js'
 export { Legend, type LegendEntry, type LegendOptions } from './overlays/Legend.js'

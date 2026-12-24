@@ -9,6 +9,7 @@ import {
   Plot,
   Plot3D,
   Scatter3DMark,
+  SelectionBox3DMark,
   ScatterMark,
   SurfaceMark,
 } from '@plotkit/three'
@@ -85,14 +86,18 @@ export const spaceScenes: readonly (readonly [string, VanillaScene])[] = [
     'space-selected',
     {
       title: 'Points in space that stand out: in a box, in a sphere, and between two heights',
-      build(canvas, [first]) {
+      build(canvas, [first, second]) {
         const data = createCube(8000)
         const near = toPointSeries(data).findInside(new SphereShape({ center: [30, 30, 0], radius: 12 }))
         const chosen = [{ selectedBox: { x: [20, 45], y: [20, 45] } }, { selected: near }, { filterRange: [0, 1] }] as const
 
         canvas.add(
           ...chosen.map((options, i) =>
-            new Plot3D({ region: { left: i / 3, width: 1 / 3 } }).add(new Axes3DMark(), new Scatter3DMark({ data, fill: first, radius: 3, ...options })),
+            new Plot3D({ region: { left: i / 3, width: 1 / 3 } }).add(
+              new Axes3DMark(),
+              new Scatter3DMark({ data, fill: first, radius: 3, ...options }),
+              ...('selectedBox' in options ? [new SelectionBox3DMark({ ...options.selectedBox, stroke: second })] : []),
+            ),
           ),
         )
       },

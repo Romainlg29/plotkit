@@ -13,6 +13,7 @@ sources:
   - 'Romainlg29/plotkit:packages/three/src/Plot3D.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks3d/SurfaceMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks3d/Scatter3DMark.ts'
+  - 'Romainlg29/plotkit:packages/three/src/marks3d/SelectionBox3DMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks3d/Axes3DMark.ts'
   - 'Romainlg29/plotkit:packages/three/src/marks3d/Mark3D.ts'
   - 'Romainlg29/plotkit:packages/core/src/OrbitView.ts'
@@ -57,6 +58,7 @@ The axes fit what the marks draw, or take `x`, `y` and `z` as a flat chart does.
 | `Bar3DMark` | A bar per point, or per cell of a `GridData`; `barWidth` may be `[x, y]` |
 | `Label3DMark` | Texts at points, facing the reader |
 | `Axes3DMark` | Lines on the walls behind, values and titles, which change sides as the plot turns. Add it first |
+| `SelectionBox3DMark` | A box to drag and resize, to select what is in it |
 | `Crosshair3DMark` | Lines from what the pointer is on to the walls |
 
 A surface takes a `GridData`: `columns` along x, `rows` along y. Give it `xRange` and `yRange`, the values of its first and last
@@ -149,6 +151,31 @@ export const plot = new Plot3D().add(
   new ClickSelect({ onSelect: part => points.setOptions({ selected: part && findNear(part.index) }) }),
   ...createOrbitInteractions(),
 )
+```
+
+### A box to drag
+
+`SelectionBox3DMark` is a box whose handles move its sides, and whose faces slide it along themselves. `onChange` gives its `{ x, y, z }`
+at every move, for a `selectedBox`; `onChangeEnd` once it is let go, for slower work; `shape` is what `findInside` takes. As it
+brings an interaction, add the default ones after it, and a drag beside the box still turns the plot.
+
+```ts
+import { toPointSeries } from '@plotkit/core'
+import { Axes3DMark, Chart3D, Scatter3DMark, SelectionBox3DMark } from '@plotkit/three'
+
+declare const cloud: { x: Float32Array; y: Float32Array; z: Float32Array }
+declare const showCount: (count: number) => void
+const points = new Scatter3DMark({ data: cloud })
+const box: SelectionBox3DMark = new SelectionBox3DMark({
+  x: [0, 5],
+  y: [0, 5],
+  z: [0, 5],
+  onChange: selectedBox => points.setOptions({ selectedBox }),
+  onChangeEnd: () => showCount(toPointSeries(cloud).findInside(box.shape).length),
+})
+export const chart = new Chart3D({ container: document.querySelector<HTMLElement>('#chart')! })
+
+chart.add(new Axes3DMark(), points, box, ...chart.plot.createInteractions())
 ```
 
 A lasso takes what shows inside it, at any depth. For a box, a sphere or a shape of your own, ask the series (see `views-and-data`).
