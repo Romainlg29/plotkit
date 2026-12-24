@@ -58,3 +58,15 @@ export const readRampColor = (row: Node<'float'>, level: Node<'float'>): Node<'v
       int(row.add(0.5)),
     ),
   )
+
+/**
+ * The same on the CPU, from 0 to 1 per channel, for an export.
+ *
+ * @internal
+ */
+export const readRampColorAt = (row: number, level: number): readonly [number, number, number, number] => {
+  const column = Math.floor(Math.min(1, Math.max(0, level)) * (COLORS - 1) + 0.5)
+  const colors = readTexture().image.data!.subarray((row * COLORS + column) * 4)
+
+  return [colors[0]! / 255, colors[1]! / 255, colors[2]! / 255, colors[3]! / 255]
+}

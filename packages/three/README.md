@@ -22,6 +22,7 @@ Every export has its documentation and an example in the types. For longer guide
 - [Draw charts](skills/draw-charts/SKILL.md)
 - [Draw 3D charts](skills/draw-3d-charts/SKILL.md)
 - [Trends, vector fields and volumes](skills/scientific-charts/SKILL.md)
+- [Save charts as files](skills/export-charts/SKILL.md)
 - [Marks of your own](skills/custom-marks/SKILL.md)
 
 Part of [plotkit](https://github.com/Romainlg29/plotkit). MIT.

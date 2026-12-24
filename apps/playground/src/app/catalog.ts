@@ -156,7 +156,7 @@ export const GROUPS: readonly ExampleGroup[] = [
   },
   {
     title: 'Images',
-    entries: [entry('save-image', 'Save as an image', 'At the size and sharpness you ask for, whatever its size on the page.')],
+    entries: [entry('save-image', 'Save as an image', 'A PNG at any size and sharpness, or an SVG for print.')],
   },
   {
     title: 'three.js',

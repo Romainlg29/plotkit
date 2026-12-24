@@ -1,5 +1,5 @@
 import { Area, Axes, Chart, Line } from '@plotkit/react'
-import type { PlotCanvas, PlotImageOptions } from '@plotkit/three'
+import { type PlotCanvas, type PlotImageOptions, toSvg } from '@plotkit/three'
 import { useRef } from 'react'
 
 const load = Float32Array.from(
@@ -16,13 +16,23 @@ const IMAGES: { name: string; options: PlotImageOptions }[] = [
   { name: 'For print, 4 times sharper', options: { pixelRatio: 4, background: 'white' } },
 ]
 
-const save = async (canvas: PlotCanvas, options: PlotImageOptions) => {
+const save = (blob: Blob, name: string) => {
   const link = document.createElement('a')
 
-  link.href = URL.createObjectURL(await canvas.toBlob(options))
-  link.download = 'load.png'
+  link.href = URL.createObjectURL(blob)
+  link.download = name
   link.click()
   URL.revokeObjectURL(link.href)
+}
+
+const saveImage = async (canvas: PlotCanvas, options: PlotImageOptions) =>
+  save(await canvas.toBlob(options), 'load.png')
+
+/** 18 cm wide, with texts that a drawing program can change. */
+const saveDrawing = (canvas: PlotCanvas) => {
+  const drawing = toSvg(canvas, { width: 680, height: 380, background: 'white' })
+
+  save(new Blob([drawing], { type: 'image/svg+xml' }), 'load.svg')
 }
 
 export default function Example() {
@@ -36,12 +46,20 @@ export default function Example() {
             key={name}
             type="button"
             onClick={() => {
-              if (canvas.current !== null) void save(canvas.current, options)
+              if (canvas.current !== null) void saveImage(canvas.current, options)
             }}
           >
             {name}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            if (canvas.current !== null) saveDrawing(canvas.current)
+          }}
+        >
+          As SVG, for print
+        </button>
       </div>
       <Chart canvasRef={canvas} label="Load over a day">
         <Axes x="Time (min)" y="Load (kW)" />

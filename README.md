@@ -21,6 +21,7 @@ GPU charts for [three.js](https://threejs.org) and React, made of small parts yo
 - **Your keys.** Zoom, pan, box zoom, selection and reset are components too: `<WheelZoom axes="x" keys="Shift" />`. Bind each to
   any key, button or wheel, or write another.
 - **Science.** Trend lines with their confidence, vector fields, streamlines, isosurfaces and volumes: `<Volume data={scan} ramp={inferno} />`.
+- **For print.** `toSvg(canvas)` writes a chart as an SVG file with texts that can be edited, and `canvas.toBlob()` as a PNG of any size.
 - **Linked.** Two charts that share a view pan and zoom together. The same marks work in a polar plot and in a 3D scene.
 - **Made for a page of charts.** Every canvas shares one GPU device, and only the ones on screen draw.
 
