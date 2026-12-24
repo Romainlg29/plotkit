@@ -15,7 +15,7 @@ import { countColor, readPixels } from './pixels.mjs'
 import { RAMP_SCENES, SCENES } from './scenes.mjs'
 import { checkLegend } from './legend.mjs'
 import { checkReading } from './reading.mjs'
-import { checkSelecting } from './selecting.mjs'
+import { checkSelecting, checkSelectingInSpace } from './selecting.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const SWIFTSHADER = ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader']
@@ -404,6 +404,8 @@ checks.set('legend', page => checkLegend(page, { check, results: RESULTS }))
 checks.set('reading', page => checkReading(page, { check, photograph }))
 
 checks.set('selecting', page => checkSelecting(page, { check, photograph }))
+
+checks.set('selecting-in-space', page => checkSelectingInSpace(page, { check, photograph }))
 
 checks.set('playground', async page => {
   await page.setViewportSize({ width: 1280, height: 800 })

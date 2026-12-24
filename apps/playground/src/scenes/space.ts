@@ -1,4 +1,4 @@
-import { AxisView, GridData, KeyOrbit, logarithmicScale, OrbitView, PointSeries, viridis } from '@plotkit/core'
+import { AxisView, GridData, KeyOrbit, logarithmicScale, OrbitView, PointSeries, SphereShape, toPointSeries, viridis } from '@plotkit/core'
 import {
   Axes3DMark,
   AxesMark,
@@ -76,6 +76,23 @@ export const spaceScenes: readonly (readonly [string, VanillaScene])[] = [
           new Plot({ x: xView, y: yView, region: { left: 0.6, width: 0.4 } }).add(
             new AxesMark(),
             new ScatterMark({ data: { x, y }, fill: second, radius: 1.5 }),
+          ),
+        )
+      },
+    },
+  ],
+  [
+    'space-selected',
+    {
+      title: 'Points in space that stand out: in a box, in a sphere, and between two heights',
+      build(canvas, [first]) {
+        const data = createCube(8000)
+        const near = toPointSeries(data).findInside(new SphereShape({ center: [30, 30, 0], radius: 12 }))
+        const chosen = [{ selectedBox: { x: [20, 45], y: [20, 45] } }, { selected: near }, { filterRange: [0, 1] }] as const
+
+        canvas.add(
+          ...chosen.map((options, i) =>
+            new Plot3D({ region: { left: i / 3, width: 1 / 3 } }).add(new Axes3DMark(), new Scatter3DMark({ data, fill: first, radius: 3, ...options })),
           ),
         )
       },

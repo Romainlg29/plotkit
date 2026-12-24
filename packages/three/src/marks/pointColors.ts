@@ -68,8 +68,8 @@ export const pickColors = (target: Uint8Array, colors: SampleColors, chosen: Uin
   }
 }
 
-/** What is left of the opacity of a sample that is not selected. */
-const UNSELECTED_OPACITY = 0.15
+/** What is left of the opacity of a sample that is not selected. @internal */
+export const UNSELECTED_OPACITY = 0.15
 
 /** The samples whose colours were written, and where. */
 interface FadedSamples {
