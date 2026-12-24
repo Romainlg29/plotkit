@@ -4,13 +4,16 @@ description: >
   Use when giving data to a plotkit chart or controlling what part of it shows: large arrays, evenly spaced samples, a live
   stream at thousands of samples a second, gaps, heatmap grids and rows that scroll, linear, logarithmic and time axes,
   a logarithmic axis through zero, time zones, axes that skip weekends, nights and holidays, categories, rows from an API, stacks, histograms and box summaries, zoom limits, charts that pan and zoom together, a
-  shared cursor, finding the points inside a box, circle, polygon or sphere, or colour ramps.
+  shared cursor, finding the points inside a box, circle, polygon or sphere, fitting trends and regressions, vector fields, volumes, or colour ramps.
 metadata:
   purpose: 'Documents @plotkit/core: SampleSeries, GridData, the data helpers, AxisView, scales, Cursor and colour ramps.'
   type: core
   library: '@plotkit/core'
   library_version: '0.1.0-beta.1'
 sources:
+  - 'Romainlg29/plotkit:packages/core/src/trend.ts'
+  - 'Romainlg29/plotkit:packages/core/src/vectorField.ts'
+  - 'Romainlg29/plotkit:packages/core/src/VolumeData.ts'
   - 'Romainlg29/plotkit:packages/core/src/tree.ts'
   - 'Romainlg29/plotkit:packages/core/src/maps.ts'
   - 'Romainlg29/plotkit:packages/core/src/SampleSeries.ts'
@@ -120,6 +123,22 @@ export const sweeps = new GridData({ columns: 512, rows: 200 })
 declare const spectrum: Float32Array
 sweeps.appendRow(spectrum)
 ```
+
+### Trends, fields and volumes
+
+`fitTrend(samples, { method: 'polynomial', degree: 2 })` gives a formula, its R², `predict(x)` and `predictRange(x)`, or null with too few samples. `sampleVectorField` and
+`createVolumeData` turn functions into arrows and into a `VolumeData`:
+
+```ts
+import { createVolumeData, fitTrend, sampleVectorField } from '@plotkit/core'
+
+export const trend = fitTrend({ x: [1, 2, 3, 4], y: [2.1, 3.9, 6.2, 7.8] })
+export const whirl = sampleVectorField((x, y) => [-y, x], { xRange: [-1, 1], yRange: [-1, 1], columns: 20, rows: 20 })
+const area = { xRange: [-2, 2], yRange: [-2, 2], zRange: [-2, 2] } as const
+export const cloud = createVolumeData((x, y, z) => Math.exp(-x * x - y * y - z * z), { ...area, columns: 64, rows: 64, layers: 64 })
+```
+
+`traceStreamlines` and `traceIsosurface` give the lines and triangles the marks draw, for an export or marks of your own.
 
 ## Views
 

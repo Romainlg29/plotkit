@@ -107,6 +107,17 @@ export const GROUPS: readonly ExampleGroup[] = [
     ],
   },
   {
+    title: 'Science',
+    entries: [
+      entry('trend', 'Trend lines', 'A line, a curve or what is near, with how sure it is.'),
+      entry('vectors', 'Arrows', 'Which way a field goes at each place, and how strongly.'),
+      entry('streamlines', 'Flow', 'Lines that follow a field, with dashes that move along them.'),
+      entry('isosurface', 'Isosurfaces', 'Where a field is as strong as the slider says.'),
+      entry('volume', 'Volume', 'Values through space as a fog, thicker where they are higher.'),
+      entry('vectors-3d', 'Arrows in space', 'The field of a magnet, and its strength at each arrow.'),
+    ],
+  },
+  {
     title: 'In space',
     entries: [
       entry('surface', 'Surface', 'A grid of heights. Drag to turn it, point at it to read it.'),
@@ -159,6 +170,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('three-stream', 'A stream', 'Append to it: the chart draws by itself.', { kind: 'three' }),
       entry('three-keys', 'An interaction of your own', 'Double click to leave a pin.', { kind: 'three' }),
       entry('three-surface', 'A surface', 'A 3D chart with the classes alone.', { kind: 'three' }),
+      entry('three-isosurface', 'An isosurface', 'Traced from 700,000 values.', { kind: 'three' }),
       entry('three-composite', 'A mark of your own', 'Two marks made into one.', { kind: 'three' }),
       entry('scene', 'In a 3D scene', 'The same marks with React Three Fiber.'),
     ],

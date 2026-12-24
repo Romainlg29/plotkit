@@ -65,6 +65,12 @@ import {
   type GaugeMarkOptions,
   WaterfallMark,
   type WaterfallMarkOptions,
+  StreamlineMark,
+  type StreamlineMarkOptions,
+  TrendMark,
+  type TrendMarkOptions,
+  VectorMark,
+  type VectorMarkOptions,
   ViolinMark,
   type ViolinMarkOptions,
   ShapeMark,
@@ -626,3 +632,58 @@ export interface LabelProps extends PlotLabel, MarkOptions {}
  * ```
  */
 export const Label = /* @__PURE__ */ createMarkComponent('Label', (options: LabelProps) => new SingleLabelMark(options))
+
+/**
+ * The trend of some samples: a line, a curve with a formula, or one that follows them. `confidence` shades where it may lie, and an
+ * `xRange` past the samples predicts.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Scatter, Trend } from '@plotkit/react'
+ * const sales = { x: [1, 2, 3, 4, 5], y: [2.1, 3.9, 6.2, 7.8, 10.4] }
+ * const chart = (
+ *   <Chart>
+ *     <Axes />
+ *     <Scatter data={sales} />
+ *     <Trend data={sales} stroke="tomato" confidence={0.95} xRange={[0, 8]} />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const Trend = /* @__PURE__ */ createMarkComponent('Trend', (options: TrendMarkOptions) => new TrendMark(options))
+
+/**
+ * An arrow at each of some points: wind, currents, gradients.
+ *
+ * @example
+ * ```tsx
+ * import { sampleVectorField, viridis } from '@plotkit/core'
+ * import { Axes, Chart, Vectors } from '@plotkit/react'
+ * const wind = sampleVectorField((x, y) => [-y, x], { xRange: [-1, 1], yRange: [-1, 1], columns: 16, rows: 16 })
+ * const chart = (
+ *   <Chart>
+ *     <Axes />
+ *     <Vectors data={wind} ramp={viridis} />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const Vectors = /* @__PURE__ */ createMarkComponent('Vectors', (options: VectorMarkOptions) => new VectorMark(options))
+
+/**
+ * Lines that follow a vector field, evenly spaced, with a head on each. Keep `field` the same between renders: another one is traced again.
+ *
+ * @example
+ * ```tsx
+ * import type { VectorFunction } from '@plotkit/core'
+ * import { Axes, Chart, Streamlines } from '@plotkit/react'
+ * const flow: VectorFunction = (x, y) => [y, Math.sin(x)]
+ * const chart = (
+ *   <Chart aspect={1}>
+ *     <Axes />
+ *     <Streamlines field={flow} xRange={[-6, 6]} yRange={[-3, 3]} stroke="#257de0" />
+ *   </Chart>
+ * )
+ * ```
+ */
+export const Streamlines = /* @__PURE__ */ createMarkComponent('Streamlines', (options: StreamlineMarkOptions) => new StreamlineMark(options))

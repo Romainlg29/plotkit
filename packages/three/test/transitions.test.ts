@@ -2,7 +2,7 @@ import { AxisView, GridData, SampleSeries } from '@plotkit/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { stubFrames } from '../../core/test/stubFrames.js'
-import { BarMark, HeatmapMark, LabelMark, LineMark, PieMark, Plot, ScatterMark, WaterfallMark } from '../src/index.js'
+import { BarMark, HeatmapMark, LabelMark, LineMark, PieMark, Plot, ScatterMark, TrendMark, VectorMark, WaterfallMark } from '../src/index.js'
 
 const LINEAR = { seconds: 1, easing: 'linear' } as const
 
@@ -33,6 +33,20 @@ const readY = ({ series }: { series: SampleSeries }): number[] => Array.from({ l
 const readX = ({ series }: { series: SampleSeries }): number[] => Array.from({ length: series.length }, (_value, i) => series.getX(i))
 
 describe('a mark with a transition', () => {
+  it('fits a trend and turns arrows on the way', () => {
+    const trend = new TrendMark({ data: [0, 1, 2], transition: LINEAR })
+    const vectors = new VectorMark({ data: { x: [1], y: [1], alongX: [2], alongY: [0] }, transition: LINEAR })
+    const plot = createPlot().add(trend, vectors)
+
+    plot.prepare()
+    trend.setOptions({ data: [0, 3, 6] })
+    vectors.setOptions({ data: { x: [1], y: [1], alongX: [0], alongY: [4] } })
+    showAt(plot, 0)
+    showAt(plot, 500)
+    expect(trend.trend!.coefficients[1]).toBeCloseTo(2)
+    expect(vectors.largestMagnitude).toBeCloseTo(Math.hypot(1, 2))
+  })
+
   it('goes through what lies between, and ends on the very data it was given', () => {
     const mark = new LineMark({ data: [0, 10], transition: LINEAR })
     const data = [10, 30]

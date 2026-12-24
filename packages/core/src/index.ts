@@ -108,3 +108,16 @@ export {
   type TreePlace,
   type TreeSpan,
 } from './tree.js'
+export { fitTrend, type Trend, type TrendMethod, type TrendOptions } from './trend.js'
+export { type StreamlineOptions, type Streamlines, traceStreamlines } from './streamlines.js'
+export {
+  type FieldArea,
+  sampleVectorField,
+  sampleVectorField3D,
+  type VectorData,
+  type VectorData3D,
+  type VectorField,
+  type VectorFunction,
+} from './vectorField.js'
+export { type SurfaceTriangles, traceIsosurface } from './isosurface.js'
+export { createVolumeData, type VolumeArea, VolumeData, type VolumeDataOptions } from './VolumeData.js'
