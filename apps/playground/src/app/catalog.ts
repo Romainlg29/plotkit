@@ -49,6 +49,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('grouped-bars', 'Side by side', 'Names on the axis, two bars for each.'),
       entry('stacked-bars', 'Stacked', 'Above zero and below it.'),
       entry('horizontal-bars', 'Across', 'Bars on their side, with values at the end.'),
+      entry('transitions', 'Transitions', 'Bars go to their new places, and a view glides to the year.'),
       entry('timeline', 'Timeline', 'Bars from one date to another.'),
       entry('waterfall', 'Waterfall', 'Each bar starts where the last one ended, and totals are worked out.'),
       entry('dumbbell', 'Dumbbell', 'Two values and the way between them.'),
@@ -147,6 +148,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'three.js',
     entries: [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
+      entry('three-transitions', 'Transitions', 'New data, new points and new angles, over a moment.', { kind: 'three' }),
       entry('three-legend', 'Legend and colour bar', 'Names of marks, and what colours stand for.', { kind: 'three' }),
       entry('three-tooltip', 'A tooltip', 'HTML at the pointer, and a button at a value.', { kind: 'three' }),
       entry('three-range-slider', 'An overview slider', 'One chart that moves the view of another.', { kind: 'three' }),

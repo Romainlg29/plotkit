@@ -5,9 +5,10 @@ import type { ViewedMarkOptions } from './Mark.js'
 import { ScatterMark } from './ScatterMark.js'
 import { SegmentMark } from './SegmentMark.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of an `ErrorBarMark`. */
-export interface ErrorBarMarkOptions extends ViewedMarkOptions {
+export interface ErrorBarMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** Where each bar stands, and from which y to which it goes. */
   data: { readonly x: NumberList; readonly low: NumberList; readonly high: NumberList }
   /** Any CSS colour. Default: the plot's ink. */
@@ -44,6 +45,10 @@ export class ErrorBarMark extends CompositeMark<ErrorBarMarkOptions> {
     this.lows = new ScatterMark({ data: { x, y: low }, symbol: 'dash' })
     this.highs = new ScatterMark({ data: { x, y: high }, symbol: 'dash' })
     this.compose(this.stems, this.lows, this.highs)
+  }
+
+  protected override get movingOptions(): MovingNames<ErrorBarMarkOptions> {
+    return { data: 'columns' }
   }
 
   override readParts(): ReadableParts {

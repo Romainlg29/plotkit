@@ -16,8 +16,8 @@ interface Section {
 }
 
 const SECTIONS: Section[] = [
-  { packageFolder: 'react', section: 'react', packageName: '@plotkit/react', order: ['compose-charts', 'compose-3d-charts'] },
-  { packageFolder: 'three', section: 'three', packageName: '@plotkit/three', order: ['draw-charts', 'draw-3d-charts', 'custom-marks'] },
+  { packageFolder: 'react', section: 'react', packageName: '@plotkit/react', order: ['compose-charts', 'compose-3d-charts', 'animate-charts'] },
+  { packageFolder: 'three', section: 'three', packageName: '@plotkit/three', order: ['draw-charts', 'draw-3d-charts', 'animate-charts', 'custom-marks'] },
   { packageFolder: 'core', section: 'core', packageName: '@plotkit/core', order: ['views-and-data'] },
 ]
 

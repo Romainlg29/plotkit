@@ -1,5 +1,6 @@
 import { linearScale, type Domain, type Scale } from './scale.js'
 import { describeNumber } from './ticks.js'
+import { readTransition, Transition, type TransitionOptions } from './Transition.js'
 
 /**
  * The options of an `AxisView`.
@@ -21,7 +22,24 @@ export interface AxisViewOptions {
   minimumZoom?: number
   /** How far in the view zooms, as a factor of the domain. Default: 1,000,000. */
   maximumZoom?: number
+  /**
+   * Glides to a new domain, a range it is told to show, or the whole after a reset, and lets keys and buttons glide. What follows the
+   * hand, such as a drag or the wheel, never does. Default: false.
+   */
+  transition?: boolean | TransitionOptions
 }
+
+/** Where a view is on its way to, as positions of its scale. */
+interface Journey {
+  readonly fromStart: number
+  readonly fromEnd: number
+  readonly toStart: number
+  readonly toEnd: number
+  /** Whether it comes closer at an even pace, however far it goes, instead of moving its ends evenly. */
+  readonly isZoom: boolean
+}
+
+const mix = (from: number, to: number, progress: number): number => (progress === 1 ? to : from + (to - from) * progress)
 
 /** A function called after every change of a view. */
 export type AxisViewListener = () => void
@@ -42,6 +60,8 @@ export type AxisViewListener = () => void
  */
 export class AxisView {
   readonly scale: Scale
+  /** How it goes where it is told to; false for at once. */
+  transition: boolean | TransitionOptions
   /** Where the view starts and ends on the scale's straight line (`scale.forward`), which is what the GPU transform uses. */
   startPosition = 0
   endPosition = 1
@@ -56,13 +76,16 @@ export class AxisView {
   protected readonly listeners = new Set<AxisViewListener>()
   /** What each plot draws in a view without a domain of its own. Null once it has one. */
   protected drawn: Map<object, Domain> | null
+  protected journey: Journey | null = null
+  protected readonly runner = new Transition(progress => this.travel(progress))
 
-  constructor({ domain, scale = linearScale, clamp = true, minimumZoom = clamp ? 1 : 0.001, maximumZoom = 1e6 }: AxisViewOptions = {}) {
+  constructor({ domain, scale = linearScale, clamp = true, minimumZoom = clamp ? 1 : 0.001, maximumZoom = 1e6, transition = false }: AxisViewOptions = {}) {
     if (!(minimumZoom > 0) || !(maximumZoom >= minimumZoom)) {
       throw new Error(`AxisView: minimumZoom (${minimumZoom}) must be above 0 and at most maximumZoom (${maximumZoom}).`)
     }
 
     this.scale = scale
+    this.transition = transition
     this.clamp = clamp
     this.minimumZoom = minimumZoom
     this.maximumZoom = maximumZoom
@@ -109,9 +132,9 @@ export class AxisView {
   getVersion = (): number => this.version
 
   /** Replaces the whole domain. A view that showed all of it shows all of the new one; a zoomed one stays where it is. */
-  setDomain(domain: Domain): void {
+  setDomain(domain: Domain, transition = this.transition): void {
     this.drawn = null
-    this.changeDomain(domain)
+    this.changeDomain(domain, transition)
   }
 
   /**
@@ -136,23 +159,24 @@ export class AxisView {
     if (lowest <= highest) this.changeDomain([lowest, highest])
   }
 
-  protected changeDomain(domain: Domain): void {
+  protected changeDomain(domain: Domain, transition: boolean | TransitionOptions = false): void {
     if (domain[0] === this.base[0] && domain[1] === this.base[1]) return
 
-    const showedEverything = this.startPosition === this.baseStart && this.endPosition === this.baseEnd
+    const [start, end] = this.readDestination(true)
+    const showedEverything = start === this.baseStart && end === this.baseEnd
 
     this.applyDomain(domain)
     this.base = domain
 
-    if (showedEverything) this.move(this.baseStart, this.baseEnd)
-    else this.moveWithinLimits(this.startPosition, this.endPosition)
+    if (showedEverything) this.go(this.baseStart, this.baseEnd, transition, false)
+    else this.moveWithinLimits(start, end, transition)
 
     // The domain itself changed, even where the view did not
     this.notify()
   }
 
   /** Shows the values from `start` to `end`, within the zoom limits and, when clamped, the domain. */
-  setRange(start: number, end: number): void {
+  setRange(start: number, end: number, transition = this.transition): void {
     const startPosition = this.scale.forward(start)
     const endPosition = this.scale.forward(end)
 
@@ -160,28 +184,29 @@ export class AxisView {
       throw new Error(`AxisView: cannot show ${start} to ${end} on a ${this.scale.name} scale.`)
     }
 
-    if (this.moveWithinLimits(startPosition, endPosition)) this.notify()
+    if (this.moveWithinLimits(startPosition, endPosition, transition)) this.notify()
   }
 
-  /** Moves the view by a fraction of what it shows: 0.5 is half a screen towards the end. */
-  panBy(fraction: number): void {
-    const shift = (this.endPosition - this.startPosition) * fraction
+  /** Moves the view by a fraction of what it shows: 0.5 is half a screen towards the end. At once, unless given a transition. */
+  panBy(fraction: number, transition: boolean | TransitionOptions = false): void {
+    const [start, end] = this.readDestination(transition !== false)
+    const shift = (end - start) * fraction
 
-    if (this.moveWithinLimits(this.startPosition + shift, this.endPosition + shift)) this.notify()
+    if (this.moveWithinLimits(start + shift, end + shift, transition)) this.notify()
   }
 
-  /** Zooms by `factor` (2 shows half as much) around a point of the view, from 0 (its start) to 1 (its end). */
-  zoomBy(factor: number, anchorFraction = 0.5): void {
-    const span = this.endPosition - this.startPosition
-    const nextSpan = this.limitSpan(span / factor)
-    const start = this.startPosition + (span - nextSpan) * anchorFraction
+  /** Zooms by `factor` (2 shows half as much) around a point of the view, from 0 (its start) to 1 (its end). At once, unless given a transition. */
+  zoomBy(factor: number, anchorFraction = 0.5, transition: boolean | TransitionOptions = false): void {
+    const [from, to] = this.readDestination(transition !== false)
+    const nextSpan = this.limitSpan((to - from) / factor)
+    const start = from + (to - from - nextSpan) * anchorFraction
 
-    if (this.moveWithinLimits(start, start + nextSpan)) this.notify()
+    if (this.moveWithinLimits(start, start + nextSpan, transition)) this.notify()
   }
 
   /** Shows the whole domain. */
-  reset(): void {
-    if (this.move(this.baseStart, this.baseEnd)) this.notify()
+  reset(transition = this.transition): void {
+    if (this.go(this.baseStart, this.baseEnd, transition)) this.notify()
   }
 
   /** Where a value sits in the view, from 0 (its start) to 1 (its end). */
@@ -234,24 +259,66 @@ export class AxisView {
     return Math.sign(span) * Math.min(base / this.minimumZoom, Math.max(base / this.maximumZoom, Math.abs(span)))
   }
 
-  protected moveWithinLimits(start: number, end: number): boolean {
+  protected moveWithinLimits(start: number, end: number, transition: boolean | TransitionOptions = false): boolean {
     const span = this.limitSpan(end - start)
     let from = Math.abs(span - (end - start)) > 0 ? (start + end - span) / 2 : start
 
-    if (!this.clamp) return this.move(from, from + span)
+    if (!this.clamp) return this.go(from, from + span, transition)
 
     const low = Math.min(this.baseStart, this.baseEnd)
     const high = Math.max(this.baseStart, this.baseEnd)
 
     if (Math.abs(span) >= high - low) {
-      return this.minimumZoom < 1 ? this.move(from, from + span) : this.move(this.baseStart, this.baseEnd)
+      return this.minimumZoom < 1 ? this.go(from, from + span, transition) : this.go(this.baseStart, this.baseEnd, transition)
     }
 
     if (Math.min(from, from + span) < low) from = span > 0 ? low : low - span
 
     if (Math.max(from, from + span) > high) from = span > 0 ? high - span : high
 
-    return this.move(from, from + span)
+    return this.go(from, from + span, transition)
+  }
+
+  /** Where the view will stand, so that a key pressed again goes on from there, or where it is now. */
+  protected readDestination(isGliding: boolean): readonly [start: number, end: number] {
+    const { journey } = this
+
+    return isGliding && journey !== null ? [journey.toStart, journey.toEnd] : [this.startPosition, this.endPosition]
+  }
+
+  /** Moves at once, or sets off. Returns whether the view moved without having said so. */
+  protected go(toStart: number, toEnd: number, transition: boolean | TransitionOptions, isZoom = true): boolean {
+    const options = readTransition(transition)
+    const { journey, startPosition: fromStart, endPosition: fromEnd } = this
+
+    if (options === null || (toStart === fromStart && toEnd === fromEnd)) {
+      this.runner.stop()
+      this.journey = null
+
+      return this.move(toStart, toEnd)
+    }
+
+    if (journey?.toStart === toStart && journey.toEnd === toEnd) return false
+
+    this.journey = { fromStart, fromEnd, toStart, toEnd, isZoom: isZoom && (toEnd - toStart) * (fromEnd - fromStart) > 0 }
+    this.runner.run(options)
+
+    return false
+  }
+
+  protected travel(progress: number): void {
+    const { journey } = this
+
+    if (journey === null) return
+
+    const { fromStart, fromEnd, toStart, toEnd, isZoom } = journey
+    const [from, to] = [fromEnd - fromStart, toEnd - toStart]
+    // The part of the way at which the span has come as many times closer as the time says
+    const part = isZoom && progress < 1 && Math.abs(to - from) > Math.abs(from) * 1e-6 ? (from * (to / from) ** progress - from) / (to - from) : progress
+
+    if (progress === 1) this.journey = null
+
+    if (this.move(mix(fromStart, toStart, part), mix(fromEnd, toEnd, part))) this.notify()
   }
 
   protected move(start: number, end: number): boolean {

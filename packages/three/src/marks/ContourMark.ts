@@ -5,9 +5,10 @@ import type { PlotFrame } from '../PlotFrame.js'
 import { Mark, type MarkExtent, type Subscribable, type ViewedMarkOptions } from './Mark.js'
 import { StrokeMesh, type StrokeStyle } from './StrokeMesh.js'
 import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markColors.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `ContourMark`. */
-export interface ContourMarkOptions extends ViewedMarkOptions, Omit<StrokeStyle, 'dash' | 'dashOffset'> {
+export interface ContourMarkOptions extends ViewedMarkOptions, Omit<StrokeStyle, 'dash' | 'dashOffset'>, MovingMarkOptions {
   data: GridData
   /** The x from the left edge of the first column to the right edge of the last, as a heatmap of the same grid. Default: a unit each. */
   xRange?: Domain
@@ -34,6 +35,10 @@ export interface ContourMarkOptions extends ViewedMarkOptions, Omit<StrokeStyle,
 export class ContourMark extends Mark<ContourMarkOptions> {
   protected lines: { mesh: StrokeMesh; color: string | undefined }[] = []
   protected traced: { data: GridData; version: number; rows: number } | null = null
+
+  protected override get movingOptions(): MovingNames<ContourMarkOptions> {
+    return { data: 'grid' }
+  }
 
   override readExtent(): MarkExtent {
     const { data, xRange = [0, data.columns], yRange = [0, data.rows] } = this.options

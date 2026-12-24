@@ -1,9 +1,9 @@
-/** Something drawn at most once per frame. */
+/** Something drawn at most once per frame. @internal */
 export interface FrameTask {
   render(): void
 }
 
-/** Something that moves at every frame, before the page's canvases draw. */
+/** Something that moves at every frame, before the page's canvases draw. @internal */
 export interface FrameAnimation {
   advance(milliseconds: number): void
 }

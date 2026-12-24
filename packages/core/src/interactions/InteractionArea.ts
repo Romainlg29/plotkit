@@ -112,36 +112,35 @@ export class InteractionArea {
     if (yPixels !== 0 && moves(axes, 'y')) this.y.panBy(yPixels / (this.bottom - this.top))
   }
 
-  /** Moves the view by fractions of what it shows, right and up, as keys do. */
+  /** Moves the view by fractions of what it shows, right and up, as keys do: with the transition of each view. */
   moveBy(across: number, upwards: number): void {
-    if (this.orbit !== null) this.orbit.panBy(-across, -upwards)
+    if (this.orbit !== null) this.orbit.panBy(-across, -upwards, this.orbit.transition)
     else {
-      if (across !== 0) this.x.panBy(across)
+      if (across !== 0) this.x.panBy(across, this.x.transition)
 
-      if (upwards !== 0) this.y.panBy(upwards)
+      if (upwards !== 0) this.y.panBy(upwards, this.y.transition)
     }
   }
 
-  /** Zooms by a factor (2 shows half as much) around a point, or around the middle. */
-  zoomAt(factor: number, point: { x: number; y: number } | null, axes: InteractionAxes | 'none' = 'both'): void {
-    if (this.polar) {
-      if (moves(axes, 'y')) this.y.zoomBy(factor, 0)
-
-      return
-    }
-
-    if (this.orbit !== null && axes === 'both') {
-      this.zoomOrbit(this.orbit, factor, point)
+  /**
+   * Zooms by a factor (2 shows half as much) around a point, or around the middle. `isStep` lets views glide there, for a key; without
+   * it they follow at once, as they do the wheel.
+   */
+  zoomAt(factor: number, point: { x: number; y: number } | null, axes: InteractionAxes | 'none' = 'both', isStep = false): void {
+    if (this.orbit !== null && axes === 'both' && !this.polar) {
+      this.zoomOrbit(this.orbit, { factor, transition: isStep && this.orbit.transition }, point)
 
       return
     }
 
     // In a 3D plot the pointer is over no one value of an axis
     const around = this.orbit === null ? point : null
+    const [across, up] = around === null ? [0.5, 0.5] : [(around.x - this.left) / (this.right - this.left), (this.bottom - around.y) / (this.bottom - this.top)]
+    const zoom = (view: AxisView, anchor: number): void => view.zoomBy(factor, anchor, isStep && view.transition)
 
-    if (moves(axes, 'x')) this.x.zoomBy(factor, around === null ? 0.5 : (around.x - this.left) / (this.right - this.left))
+    if (!this.polar && moves(axes, 'x')) zoom(this.x, across)
 
-    if (moves(axes, 'y')) this.y.zoomBy(factor, around === null ? 0.5 : (this.bottom - around.y) / (this.bottom - this.top))
+    if (moves(axes, 'y')) zoom(this.y, this.polar ? 0 : up)
   }
 
   /** Shows the whole domain again. */
@@ -161,16 +160,15 @@ export class InteractionArea {
     return [this.x.fromFraction(across), this.y.fromFraction(up)]
   }
 
-  protected zoomOrbit(orbit: OrbitView, factor: number, point: { x: number; y: number } | null): void {
-    if (point === null) {
-      orbit.zoomBy(factor)
-
-      return
-    }
-
+  protected zoomOrbit(
+    orbit: OrbitView,
+    { factor, transition }: { factor: number; transition: AxisView['transition'] },
+    point: { x: number; y: number } | null,
+  ): void {
     const { side } = this
+    const [x, y] = point === null ? [0, 0] : [(point.x - (this.left + this.right) / 2) / side, ((this.top + this.bottom) / 2 - point.y) / side]
 
-    orbit.zoomBy(factor, (point.x - (this.left + this.right) / 2) / side, ((this.top + this.bottom) / 2 - point.y) / side)
+    orbit.zoomBy(factor, x, y, transition)
   }
 
   /** The shorter side, which an orbit view measures its moves with. */

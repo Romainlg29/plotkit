@@ -1,4 +1,4 @@
-import { type FrameAnimation, startAnimation, stopAnimation } from './frameScheduler.js'
+import { type FrameAnimation, startAnimation, stopAnimation } from '@plotkit/core'
 
 /**
  * What to do at each frame of a canvas: `seconds` counts from the callback's first call, and `deltaSeconds` from the call before.

@@ -1,7 +1,8 @@
-import type { AxisView, Cursor, Domain, Interaction, Scale } from '@plotkit/core'
+import { type AxisView, type Cursor, type Domain, type Interaction, type NumberList, readTransition, type Scale, Transition } from '@plotkit/core'
 import { Object3D } from 'three'
 
 import type { PlotFrame, PlotMargin } from '../PlotFrame.js'
+import { OptionMotion, type MovingMarkOptions, type MovingNames } from '../transitions/OptionMotion.js'
 import type { MarkColorScale, MarkSwatch } from './markColors.js'
 import { findPartsInside, type MarkPlacement } from './findInside.js'
 import type { PixelOutline } from './PixelOutline.js'
@@ -95,6 +96,11 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
   protected fading = 0
   protected isFaded = false
   protected readonly watched = new Map<Subscribable, () => void>()
+  /** What its options move through, on the way to those it was given last. */
+  protected motion: OptionMotion<Options> | null = null
+  protected readonly transition = new Transition(progress => this.advanceMotion(progress))
+  protected hasAppeared = false
+  protected fittedScales: MarkScales | undefined
 
   constructor(options: Options) {
     super()
@@ -199,24 +205,58 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
 
   /** Changes some options and keeps the others. An option set to undefined goes back to its default. */
   setOptions(options: Partial<Options>): void {
-    this.options = { ...this.options, ...options }
+    const next = { ...this.wantedOptions, ...options }
+
     if ('name' in options) this.name = options.name ?? ''
 
-    this.optionsChanged()
-    if (this.host !== null) this.watchSources()
-
-    this.host?.invalidate()
+    if (this.host === null || !this.moveTo(next, this.options)) {
+      this.endMotion()
+      this.applyOptions(next)
+    }
   }
 
   /** Called by the plot the mark is added to. @internal */
   connect(host: MarkHost): void {
     this.host = host
     this.watchSources()
+    if (this.hasAppeared) return
+
+    this.hasAppeared = true
+    if (readTransition((this.options as MovingMarkOptions).transition)?.appear === true) this.moveTo(this.options, this.dropEntering(this.options))
+  }
+
+  /** The options it was given, which it may still be on its way to: for texts, which would flicker through what lies between. */
+  protected get wantedOptions(): Options {
+    return this.motion?.wanted ?? this.options
+  }
+
+  /** Which options move to new values with the `transition` option, and what each holds. Default: none. */
+  protected get movingOptions(): MovingNames<Options> {
+    return {}
+  }
+
+  /** What the values of an option grow from where there were none; null for those that are there at once. Default: null. */
+  protected readEntry(_name: keyof Options): number | NumberList | null {
+    return null
+  }
+
+  /** What it works out from its data, as options, so that it moves evenly too. Default: nothing. */
+  protected pinOptions(_options: Options): Partial<Options> {
+    return {}
+  }
+
+  /** What the plot fits its axes to: on the way to other data, between what both draw. @internal */
+  readFittedExtent(scales?: MarkScales): MarkExtent | null {
+    this.fittedScales = scales
+
+    return this.motion === null ? this.readExtent(scales) : this.motion.mixExtents()
   }
 
   /** Called by the plot the mark is removed from. @internal */
   disconnect(): void {
     this.host = null
+    if (this.motion !== null) this.finishMotion(this.motion)
+
     for (const stop of this.watched.values()) stop()
 
     this.watched.clear()
@@ -229,6 +269,76 @@ export abstract class Mark<Options extends MarkOptions = MarkOptions> extends Ob
 
   /** Runs after `setOptions`, before the next `update`: drop what was made from the old options. */
   protected optionsChanged(): void {}
+
+  /** Sets off for other options. Returns false when they are to be taken at once: no transition was asked for, or nothing moves. */
+  protected moveTo(to: Options, from: Partial<Options>): boolean {
+    const transition = readTransition((to as MovingMarkOptions).transition)
+
+    if (transition === null) return false
+
+    const { movingOptions: names, motion: current } = this
+    const request = { from, to, pins: this.pinOptions(to), names, readEntry: (name: keyof Options) => this.readEntry(name) }
+
+    if (current?.accept(request) === true) {
+      this.applyOptions(current.readOptions())
+
+      return true
+    }
+
+    const motion = OptionMotion.create(request)
+
+    if (motion === null) return false
+
+    const before = from === this.options ? this.readFittedExtent(this.fittedScales) : null
+
+    this.endMotion()
+    this.takeOptions(to)
+    motion.extents = { from: before, to: this.readExtent(this.fittedScales) }
+    this.motion = motion
+    this.applyOptions(motion.readOptions(0))
+    this.transition.run(transition)
+
+    return true
+  }
+
+  protected advanceMotion(progress: number): void {
+    const { motion } = this
+
+    if (motion === null) return
+
+    if (progress === 1) this.finishMotion(motion)
+    else this.applyOptions(motion.readOptions(progress))
+  }
+
+  protected finishMotion(motion: OptionMotion<Options>): void {
+    this.endMotion()
+    this.applyOptions(motion.wanted)
+  }
+
+  protected endMotion(): void {
+    this.transition.stop()
+    this.motion = null
+  }
+
+  protected takeOptions(options: Options): void {
+    this.options = options
+    this.optionsChanged()
+  }
+
+  protected applyOptions(options: Options): void {
+    this.takeOptions(options)
+    if (this.host === null) return
+
+    this.watchSources()
+    this.host.invalidate()
+  }
+
+  /** The options without those that grow from nothing. */
+  protected dropEntering(options: Options): Partial<Options> {
+    const entering = Object.keys(this.movingOptions).filter(name => this.readEntry(name as keyof Options) !== null)
+
+    return { ...options, ...this.pinOptions(options), ...(Object.fromEntries(entering.map(name => [name, undefined])) as Partial<Options>) }
+  }
 
   /** Asks for this mark to be updated and the plot drawn again. */
   protected invalidate = (): void => {

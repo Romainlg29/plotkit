@@ -5,9 +5,10 @@ import { CompositeMark } from './CompositeMark.js'
 import type { MarkExtent, MarkOptions, PlotPlace } from './Mark.js'
 import { type Shape, ShapeMark } from './ShapeMark.js'
 import { readList, type ReadableParts } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The options of a `FunnelMark`. */
-export interface FunnelMarkOptions extends MarkOptions {
+export interface FunnelMarkOptions extends MarkOptions, MovingMarkOptions {
   /** What is left at each stage, from the first at the top. Read once: pass another array after a change. */
   data: NumberList
   /** What each stage is called. Default: only its value is written. */
@@ -62,6 +63,14 @@ export class FunnelMark extends CompositeMark<FunnelMarkOptions> {
     this.compose(this.stages, this.texts)
   }
 
+  protected override get movingOptions(): MovingNames<FunnelMarkOptions> {
+    return { data: 'numbers' }
+  }
+
+  protected override readEntry(name: keyof FunnelMarkOptions): number | NumberList | null {
+    return name === 'data' ? 0 : null
+  }
+
   override readExtent(): MarkExtent | null {
     const { data } = this.options
     const widest = Math.max(...Array.from(data))
@@ -86,7 +95,8 @@ export class FunnelMark extends CompositeMark<FunnelMarkOptions> {
 
   protected override optionsChanged(): void {
     const { data, names, sides = 'slope', gap = 0.06, labels = true, textSize = 12 } = this.options
-    const { fills, format = createPercentFormat(data) } = this.options
+    const { data: written } = this.wantedOptions
+    const { fills, format = createPercentFormat(written) } = this.options
     const values = Array.from(data)
     const isFaded = fills === undefined
 
@@ -104,7 +114,7 @@ export class FunnelMark extends CompositeMark<FunnelMarkOptions> {
         const place = values.length - 1 - i
 
         return {
-          lines: [...(names?.[i] === undefined ? [] : [names[i]]), format(value, i)],
+          lines: [...(names?.[i] === undefined ? [] : [names[i]]), format(written[i]!, i)],
           left: -width / 2,
           right: width / 2,
           outside: value / 2,

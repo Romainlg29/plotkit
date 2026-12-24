@@ -14,12 +14,13 @@ import { createRampSwatch, type MarkColorScale, type MarkSwatch } from './markCo
 import { fadeOthers, type SampleColors, writeColors } from './pointColors.js'
 import { readSampleRange, SampleValues } from './SampleValues.js'
 import { type ReadableParts, readSamples } from './readableParts.js'
+import type { MovingMarkOptions, MovingNames } from '../transitions/OptionMotion.js'
 
 /** The shape drawn at each sample. */
 export type ScatterSymbol = 'circle' | 'square' | 'diamond' | 'triangle' | 'cross' | 'dash'
 
 /** The options of a `ScatterMark`. */
-export interface ScatterMarkOptions extends ViewedMarkOptions {
+export interface ScatterMarkOptions extends ViewedMarkOptions, MovingMarkOptions {
   /** The samples, in any order. Arrays are read in place; a NaN leaves its sample out. */
   data: SampleData
   /** In pixels, whatever the zoom. Default: 3. */
@@ -85,6 +86,10 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   constructor(options: ScatterMarkOptions) {
     super(options)
     this.add(this.mesh)
+  }
+
+  protected override get movingOptions(): MovingNames<ScatterMarkOptions> {
+    return { data: 'samples', sizes: 'numbers', values: 'numbers', radius: 'numbers' }
   }
 
   /** The samples drawn. */

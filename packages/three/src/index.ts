@@ -73,6 +73,8 @@ export { PlotCanvas, type PlotCanvasOptions, type PlotImageOptions } from './Plo
 export type { PlotEventMap, PlotPointerEvent } from './PlotEvents.js'
 export type { ColorReader, PlotFrame, PlotFrame3D, PlotMargin, PolarFrame } from './PlotFrame.js'
 export type { PolarProjection } from './plotLayout.js'
+export type { MarkTransitionOptions, MovingMarkOptions, MovingNames } from './transitions/OptionMotion.js'
+export type { Mix, MixContext, MixCreator, MovingKind } from './transitions/mixes.js'
 export { type SpacePoint, SpaceProjection, type SpaceProjectionOptions } from './SpaceProjection.js'
 export type { FrameCallback, FrameOptions } from './rendering/FrameLoop.js'
 export type { PlotBackend } from './rendering/PlotRenderer.js'

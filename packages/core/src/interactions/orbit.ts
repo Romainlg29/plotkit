@@ -84,7 +84,7 @@ export class KeyOrbit extends Interaction<KeyOrbitOptions & InteractionOptions> 
 
     if ((across === 0 && upwards === 0) || orbit === null) return false
 
-    orbit.turnBy(across * stepDegrees, upwards * stepDegrees)
+    orbit.turnBy(across * stepDegrees, upwards * stepDegrees, orbit.transition)
 
     return true
   }
