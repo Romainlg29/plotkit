@@ -34,18 +34,33 @@ export const scheduleFrame = (task: FrameTask): void => {
   request ??= requestAnimationFrame(runFrame)
 }
 
-/** @internal */
+/**
+ * Takes back what `scheduleFrame` asked for.
+ * @example
+ *
+ * @internal
+ */
 export const cancelFrame = (task: FrameTask): void => {
   pending.delete(task)
 }
 
-/** @internal */
+/**
+ * Moves something at every frame until `stopAnimation`.
+ * @example
+ *
+ * @internal
+ */
 export const startAnimation = (animation: FrameAnimation): void => {
   animations.add(animation)
   request ??= requestAnimationFrame(runFrame)
 }
 
-/** @internal */
+/**
+ * Stops what `startAnimation` started; the page asks for no more frames once nothing is left.
+ * @example
+ *
+ * @internal
+ */
 export const stopAnimation = (animation: FrameAnimation): void => {
   animations.delete(animation)
   if (animations.size > 0 || pending.size > 0 || request === null) return
