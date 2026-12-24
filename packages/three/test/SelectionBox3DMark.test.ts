@@ -27,6 +27,7 @@ const createBox = (options: Partial<SelectionBox3DMarkOptions> = START, plotOpti
     // The plot stands away from the corner of its canvas
     findTarget: () => ({ area: plot.createInteractionArea(20, 10), interactions: plot.interactions }),
   })
+
   controllers.push(controller)
   const send = (type: string, [x, y]: readonly [number, number], others: object = {}): void => {
     const event = new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, ...others })
