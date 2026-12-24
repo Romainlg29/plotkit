@@ -38,6 +38,7 @@ export const GROUPS: readonly ExampleGroup[] = [
       entry('stacked-area', 'Stacked areas', 'Layers put on top of each other.'),
       entry('streamgraph', 'Streamgraph', 'Layers around the middle.'),
       entry('sparklines', 'Sparklines', 'Small charts in the rows of a table.'),
+      entry('small-multiples', 'Small multiples', 'One chart per city from one list of rows, on the same axes.'),
       entry('time', 'Dates', 'Rows from an API on a time axis.'),
       entry('through-zero', 'Through zero', 'A logarithmic axis for gains and losses.'),
       entry('second-axis', 'Two axes', 'Bars and a line, each with its own scale.'),
@@ -161,6 +162,7 @@ export const GROUPS: readonly ExampleGroup[] = [
     title: 'three.js',
     entries: [
       entry('three-line', 'Without React', 'A million samples with the classes alone.', { kind: 'three' }),
+      entry('three-small-multiples', 'Small multiples', 'One plot per machine from three lists.', { kind: 'three' }),
       entry('three-transitions', 'Transitions', 'New data, new points and new angles, over a moment.', { kind: 'three' }),
       entry('three-legend', 'Legend and colour bar', 'Names of marks, and what colours stand for.', { kind: 'three' }),
       entry('three-tooltip', 'A tooltip', 'HTML at the pointer, and a button at a value.', { kind: 'three' }),

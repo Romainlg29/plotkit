@@ -1,0 +1,8 @@
+---
+title: Small multiples
+description: 'One chart per category from a single data set, with axes in common.'
+---
+
+<Example file="small-multiples.tsx" />
+
+`<SmallMultiples>` splits the rows by a field and draws its children for each group. The plots share their axes and their cursor, so zooming or pointing at one does it on all, and an axis is written once on the outside. `shared="x"` lets each fit its own y.

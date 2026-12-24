@@ -33,6 +33,7 @@ const GAP = 5
 /** Room past the ends of an axis for half a label. */
 const OVERHANG = 14
 const LINE_OPACITY = 0.45
+const NO_TICKS: Ticks = { values: [], format: String }
 const LABEL_OPACITY = 0.8
 
 /**
@@ -67,7 +68,9 @@ export class AxisMark extends Mark<AxisMarkOptions> {
     const isHorizontal = this.isHorizontal()
     const labels = isHorizontal ? size : this.measureLabels(frame)
 
-    margin[edge] = Math.max(margin[edge], tickLength + GAP + labels + titleRoom + GAP)
+    if (!this.isShared(frame)) margin[edge] = Math.max(margin[edge], tickLength + GAP + labels + titleRoom + GAP)
+
+    // Also where a neighbour writes the values: the titles of a row stand as high
     if (isHorizontal) margin.right = Math.max(margin.right, OVERHANG)
     else margin.top = Math.max(margin.top, OVERHANG / 2)
   }
@@ -83,7 +86,7 @@ export class AxisMark extends Mark<AxisMarkOptions> {
     const view = this.readView(frame)
     const outwards = edge === 'bottom' || edge === 'right' ? 1 : -1
     const base = snapToPixel({ bottom, top, left, right }[edge], pixelRatio)
-    const ticks = this.readTicks(frame)
+    const ticks = this.isShared(frame) ? NO_TICKS : this.readTicks(frame)
     const ends: number[] = []
 
     if (lineWidth > 0) ends.push(...(isHorizontal ? [left, base, right, base] : [base, top, base, bottom]))
@@ -113,6 +116,18 @@ export class AxisMark extends Mark<AxisMarkOptions> {
   /** Longer labels can need a wider margin, which moves everything. */
   protected override invalidate = (): void => {
     this.host?.invalidate()
+  }
+
+  /** Whether the neighbour in a grid writes the same values, further out. */
+  protected isShared(frame: PlotFrame): boolean {
+    return frame.cell?.isShared(this.options.edge, this.readView(frame)) === true
+  }
+
+  /** The middle of the axis: of all of them together, for plots side by side in a grid, whose first one writes the title. */
+  protected readTitlePlace(frame: PlotFrame): number | null {
+    if (frame.cell !== null) return frame.cell.readTitlePlace(this.options.edge, this.readView(frame))
+
+    return this.isHorizontal() ? (frame.left + frame.right) / 2 : (frame.top + frame.bottom) / 2
   }
 
   protected isHorizontal(): boolean {
@@ -147,6 +162,7 @@ export class AxisMark extends Mark<AxisMarkOptions> {
     const { left, right, top, bottom } = frame
     const view = this.readView(frame)
     const style = { size, weight, opacity: LABEL_OPACITY, ...(color === undefined ? {} : { color }), ...(font === undefined ? {} : { font }) }
+    const titlePlace = title === undefined ? null : this.readTitlePlace(frame)
     const labelAt = { bottom, top, left, right }[edge] + outwards * (tickLength + GAP)
 
     if (this.isHorizontal()) {
@@ -159,9 +175,9 @@ export class AxisMark extends Mark<AxisMarkOptions> {
         baseline,
       })) satisfies PlacedText[]
 
-      if (title === undefined) return texts
+      if (titlePlace === null) return texts
 
-      return [...texts, { ...style, weight: 500, opacity: 1, text: title, x: (left + right) / 2, y: labelAt + outwards * (size + GAP), baseline }]
+      return [...texts, { ...style, weight: 500, opacity: 1, text: title!, x: titlePlace, y: labelAt + outwards * (size + GAP), baseline }]
     }
 
     const align = edge === 'left' ? 'right' : 'left'
@@ -173,10 +189,10 @@ export class AxisMark extends Mark<AxisMarkOptions> {
       align,
     })) satisfies PlacedText[]
 
-    if (title === undefined) return texts
+    if (titlePlace === null) return texts
 
     const titleX = edge === 'left' ? size / 2 + 2 : frame.width - size / 2 - 2
 
-    return [...texts, { ...style, weight: 500, opacity: 1, text: title, x: titleX, y: (top + bottom) / 2, angleDegrees: -90 }]
+    return [...texts, { ...style, weight: 500, opacity: 1, text: title!, x: titleX, y: titlePlace, angleDegrees: -90 }]
   }
 }

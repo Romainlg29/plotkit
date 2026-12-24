@@ -20,13 +20,13 @@ const SECTIONS: Section[] = [
     packageFolder: 'react',
     section: 'react',
     packageName: '@plotkit/react',
-    order: ['compose-charts', 'compose-3d-charts', 'compose-scientific-charts', 'animate-charts'],
+    order: ['compose-charts', 'compose-3d-charts', 'compose-scientific-charts', 'small-multiples', 'animate-charts'],
   },
   {
     packageFolder: 'three',
     section: 'three',
     packageName: '@plotkit/three',
-    order: ['draw-charts', 'draw-3d-charts', 'scientific-charts', 'animate-charts', 'custom-marks'],
+    order: ['draw-charts', 'draw-3d-charts', 'scientific-charts', 'small-multiples', 'animate-charts', 'custom-marks'],
   },
   { packageFolder: 'core', section: 'core', packageName: '@plotkit/core', order: ['views-and-data'] },
 ]

@@ -1,14 +1,13 @@
 import {
   Axes,
-  Axis,
   Bars,
   Candlesticks,
   Crosshair,
-  Grid,
   Plot,
   PlotCanvas,
   useAxisView,
   useCursor,
+  usePlotGrid,
   WheelZoom,
   DragPan,
   DoubleClickReset,
@@ -32,25 +31,23 @@ const low = close.map(
 const volume = steps.map(step => 20 + Math.abs(step) * 14)
 const fills = close.map((value, i) => (value >= open[i]! ? '#16a34a' : '#dc2626'))
 
-const MARGIN = { left: 48, right: 12 }
-
 export default function Example() {
   // One view and one cursor for both plots: they move together
   const days = useAxisView()
   const cursor = useCursor()
+  const grid = usePlotGrid({ rows: [3, 2] })
 
   return (
     <PlotCanvas label="Prices and volume">
-      <Plot x={days} cursor={cursor} region={{ height: 0.56 }} margin={MARGIN}>
-        <Grid />
+      <Plot x={days} cursor={cursor} region={grid.cell(0)}>
+        <Axes x="Day" />
         <Candlesticks data={{ x, open, high, low, close }} />
-        <Axis edge="left" />
         <Crosshair />
         <WheelZoom axes="x" />
         <DragPan axes="x" />
         <DoubleClickReset />
       </Plot>
-      <Plot x={days} cursor={cursor} region={{ top: 0.58 }} margin={MARGIN}>
+      <Plot x={days} cursor={cursor} region={grid.cell(1)}>
         <Axes x="Day" grid="y" y={{ ticks: 2 }} />
         <Bars data={volume} fills={fills} opacity={0.6} />
         <WheelZoom axes="x" />

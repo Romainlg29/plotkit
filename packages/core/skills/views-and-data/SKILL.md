@@ -58,6 +58,7 @@ Arrays are compared by identity. After changing one in place, call `series.touch
 | Function | Gives |
 | --- | --- |
 | `pickColumns(rows, { x: 'day', y: 'load' })` | The `data` of a mark from objects; dates become milliseconds |
+| `splitBy(rows, 'city')`, `splitBy({ x, y }, names)` | `{ name, data, indices }` for each group: a mark or a chart for each |
 | `stackLayers([first, second])` | `{ data, base }` for each layer of stacked bars or areas |
 | `createHistogram(values, { bins: 40 })` | The `data` of a bar mark, and `binWidth` for its `barWidth` |
 | `new DensityGrid()` | How many samples are in each cell around a view; a density mark uses it by itself |

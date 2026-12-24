@@ -3,6 +3,8 @@ import { OrthographicCamera, Scene } from 'three'
 
 import type { Plot } from './Plot.js'
 import { createColorReader } from './plotColors.js'
+import { type GridLayouts, placeCells } from './placeCells.js'
+import { isCell } from './PlotGrid.js'
 import { PlotPointer } from './PlotPointer.js'
 import { type FrameCallback, FrameLoop, type FrameOptions } from './rendering/FrameLoop.js'
 import { watchPageTheme } from './rendering/pageTheme.js'
@@ -40,6 +42,9 @@ export interface PlotImageOptions {
 
 /** The largest side of an image that every GPU can draw. */
 const LARGEST_IMAGE = 8192
+
+/** How often plots are laid out for one frame, at most: the first, one for a grid's axes, one for text. */
+const MOST_ROUNDS = 4
 
 /** Draws a little before a canvas scrolls into view. */
 const VISIBILITY_MARGIN = '200px'
@@ -79,6 +84,7 @@ export class PlotCanvas {
   protected needsRender = true
   protected hasCheckedHeight = false
   protected readonly frameLoop = new FrameLoop()
+  protected readonly gridLayouts: GridLayouts = new Map()
 
   constructor({ container, label, maximumPixelRatio = 2, backend = 'auto' }: PlotCanvasOptions = {}) {
     this.maximumPixelRatio = maximumPixelRatio
@@ -315,10 +321,30 @@ export class PlotCanvas {
     return picture
   }
 
-  /** Text that fills the glyph atlas asks for another round. */
+  /** Text that fills the glyph atlas asks for another round, and so does a grid whose axes need more room than they had. */
   protected preparePlots(renderer: PlotRenderer): void {
+    const plots = [...this.plots.keys()]
+
+    for (let round = 0; round < MOST_ROUNDS; round++) {
+      this.placeGrids()
+      const stale = plots.filter(plot => plot.needsPrepare)
+
+      if (stale.length === 0) return
+
+      for (const plot of stale) plot.fitAxes()
+
+      for (const plot of plots) plot.prepare(renderer.renderer)
+    }
+  }
+
+  protected placeGrids(): void {
+    const { width, height, pixelRatio } = this
+
+    placeCells(this.plots.keys(), this.gridLayouts, { width, height, pixelRatio })
     for (const plot of this.plots.keys()) {
-      for (let round = 0; round < 3 && plot.needsPrepare; round++) plot.prepare(renderer.renderer)
+      const { cellPlacement } = plot
+
+      if (cellPlacement !== null) plot.position.set(cellPlacement.left, height - cellPlacement.top - cellPlacement.height, 0)
     }
   }
 
@@ -328,9 +354,13 @@ export class PlotCanvas {
     // Before the marks update: this moves crosshairs
     this.pointer?.refresh()
     this.pointer?.adaptElement()
-    cancelFrame(this)
     this.needsRender = false
-    for (const plot of this.plots.keys()) plot.prepare(renderer.renderer)
+    this.preparePlots(renderer)
+    // Plots that share a view ask for a frame as each fits it, and are all in this one
+    if ([...this.plots.keys()].every(plot => !plot.needsPrepare)) {
+      cancelFrame(this)
+      this.needsRender = false
+    }
 
     renderer.render(this.scene, this.camera, { canvas: this.element, width: Math.round(width * pixelRatio), height: Math.round(height * pixelRatio) })
   }
@@ -453,10 +483,15 @@ export class PlotCanvas {
     this.camera.top = Math.max(1, height)
     this.camera.updateProjectionMatrix()
     for (const plot of this.plots.keys()) this.placePlot(plot)
+
+    this.placeGrids()
   }
 
   /** On whole device pixels, so that lines of one pixel stay one pixel. */
   protected placePlot(plot: Plot): void {
+    // The plots of a grid are placed together, before they are prepared
+    if (isCell(plot.region)) return
+
     const box = this.readBox(plot)
 
     if (box.width <= 0 || box.height <= 0) return
@@ -467,7 +502,13 @@ export class PlotCanvas {
 
   /** Where a plot stands on the canvas, in CSS pixels from its top left: add `plot.toPixels` to place HTML over a value. */
   readBox(plot: Plot): { left: number; top: number; width: number; height: number } {
-    const { left = 0, top = 0, width = 1 - left, height = 1 - top } = plot.region
+    const { cellPlacement, region } = plot
+
+    if (cellPlacement !== null) return cellPlacement
+
+    if (isCell(region)) return { left: 0, top: 0, width: 0, height: 0 }
+
+    const { left = 0, top = 0, width = 1 - left, height = 1 - top } = region
     const snap = (pixels: number): number => Math.round(pixels * this.pixelRatio) / this.pixelRatio
     const startX = snap(left * this.width)
     const startY = snap(top * this.height)
