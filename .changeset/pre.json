@@ -8,7 +8,24 @@
     "docs": "0.0.0"
   },
   "changesets": [
+    "agree-on-names",
     "charts-and-interactions",
-    "first-beta"
+    "charts-in-space",
+    "colour-by-value",
+    "density",
+    "first-beta",
+    "frame-hook",
+    "frame-rate",
+    "html-over-charts",
+    "image-export",
+    "legend-color-bar",
+    "merged-bars",
+    "more-axes",
+    "most-wanted-charts",
+    "outline-example",
+    "overview-slider",
+    "plot-point-file",
+    "read-with-keys",
+    "select-points"
   ]
 }

@@ -1,5 +1,48 @@
 # @plotkit/react
 
+## 0.1.0-beta.1
+
+### Minor Changes
+
+- Names that agree from one mark to the next, before the first release on npm: ([#24](https://github.com/Romainlg29/plotkit/pull/24))
+
+  - The views a mark follows are `xView` and `yView` on every mark: `<Line data={rain} yView={second} />`. They were `x` and `y` on some, which look like data.
+  - `<BoxPlot>` has `strokeWidth` for its lines, as other marks with a `fill` and a `stroke`. It was `width`.
+  - A text turns by `angleDegrees`, clockwise. It was `angle`, in radians.
+  - `<Surface>` colours by `values`, as `<Scatter3D>` and `<Bars3D>` do. It was `colors`.
+  - `PieMark.findAt` is gone: `plot.hit` and `useHit` tell the slice, as for every mark.
+
+  A chart in a container without a height now says so in the console, where it stayed blank without a word.
+
+- 3D charts: `Chart3D` and `Plot3D`, with surfaces, scatters, lines, bars, labels, axes and a crosshair in space (`<Chart3D><Axes3D /><Surface data={heights} /></Chart3D>`). They share canvases, views and interactions with flat plots, turn with `DragOrbit` and `KeyOrbit` on any button or key, and turn together when they share an `OrbitView`. ([3bd8d45](https://github.com/Romainlg29/plotkit/commit/3bd8d45e3eae3818922b5c8e7e3bb608bd816c14))
+
+  `PointSeries` holds points in space, streamed or not. `useHit` and `plot.hit` tell which point the pointer is on. Pointer events carry `z` and `hit`.
+
+- `<Scatter>` colours its points by a number with `ramp` and `valueRange`, and shows some of them with `filterRange`. The GPU does both, so moving a filter over a million points costs nothing. The numbers are the `values` of the data: `new SampleSeries({ x, y, values })`, or `append(x, y, value)` for a stream. ([e4a9bf5](https://github.com/Romainlg29/plotkit/commit/e4a9bf54cada1e517be100c38b09d9047407ed5e))
+- `<Density>` (`DensityMark`) shows how many points there are in each place, for millions of them that would hide each other in a scatter. It works with streams and on any scale, and `readCount(x, y)` gives the count for a tooltip. Its counting is `DensityGrid` in `@plotkit/core`. ([043b52f](https://github.com/Romainlg29/plotkit/commit/043b52f7762e7120d05b123abcc2c0d9f69f66cf))
+- `useAnimationFrame` calls a function at each frame of the chart around it, like React Three Fiber's `useFrame` for charts on a page. It stops while the chart is off screen, and what it changes is drawn in the same frame. `PlotCanvas.onFrame` does the same without React. ([dcdf332](https://github.com/Romainlg29/plotkit/commit/dcdf3328ae5b9c970092ec1bbbc8da2f42b44b5c))
+- `useAnimationFrame` and `PlotCanvas.onFrame` take `fps`, to be called less often than every frame: for a row of a spectrogram or a reading, in place of a timer. With `enabled`, the hook pauses and goes on from the same time. ([cdf67db](https://github.com/Romainlg29/plotkit/commit/cdf67db4ee7dde8588f9dd2362320bee9b3c6bfd))
+- `Tooltip` and `Anchor` for plain three.js: HTML that follows the pointer, or stays at a value while the view moves. Add them to a plot as you add marks, and extend `Overlay` for one of your own. `<Tooltip>` and `<Anchor>` now wrap them, and take a `ref`. ([12b0d69](https://github.com/Romainlg29/plotkit/commit/12b0d69d01e61624e64d723000d1bd4d08052648))
+- `PlotCanvas.toBlob` draws a chart at a size of its own, whatever its size on the page: `toBlob({ width: 1200, height: 630, pixelRatio: 2, background: 'white' })`. It also takes a `quality` for JPEG and WebP, and refuses a type the browser cannot write in place of giving a PNG. `<Chart>` and `<Chart3D>` have a `canvasRef` to reach it. ([08c2e7e](https://github.com/Romainlg29/plotkit/commit/08c2e7ee1356d2b15c09414cdcc427d6513742a9))
+- `<Legend>` lists the marks given a `name`: a click hides one, pointing at it fades the others, and the plot makes room for it. `<ColorBar>` (`ColorBarMark`) shows what the colours of a heatmap, a density, a surface or a scatter stand for. Also new: `mark.fadeTo(amount)`, and `GridData.touch()` after a change in place. A mark with `visible = false` no longer counts for automatic axes. ([bce13c1](https://github.com/Romainlg29/plotkit/commit/bce13c12e082afa7f322a764eb9259e01d97b969))
+- A million bars or candles now pan and zoom at 60 fps: `<Bars>` and `<Candlesticks>` only write those in view, and draw the ones too narrow to see as one. `mergeBelow` says how narrow, and `mergeBelow={0}` draws each as before. For marks of your own, `SampleGroups` in `@plotkit/core` makes the choice. ([8d9aa0d](https://github.com/Romainlg29/plotkit/commit/8d9aa0d02ecaf792e31c16ff5f04f9b40e2f4bdf))
+- More axes. `createBusinessTimeScale` leaves out weekends, nights and holidays, so that prices follow each other without holes. `createTimeScale` takes a time zone by its name, such as `'Europe/Paris'`, as well as `'local'` and `'utc'`. `createSymmetricLogarithmicScale` is a logarithmic scale that goes through zero, to negative values. ([eea3783](https://github.com/Romainlg29/plotkit/commit/eea378363f5cdb67a4b810788cb8c2ede16e9b86))
+- More charts: `<Treemap>`, `<Sunburst>`, `<Tree>` (an org chart), `<Sankey>`, `<Network>`, `<Funnel>`, `<Gauge>`, `<Waterfall>`, `<Violins>` and `<Shapes>` for maps, each with its class in `@plotkit/three` (`TreemapMark`…). Their layouts are functions of `@plotkit/core`, for marks of your own. ([9462231](https://github.com/Romainlg29/plotkit/commit/9462231bb77e6aa1c1bf15ba50299859395da6d7))
+
+  `useHit`, `plot.hit` and the `hit` of pointer events now work in flat plots: they tell which point, slice, tile, node or shape the pointer is on. `<Labels overlap="hide">` leaves out labels that would cover others. `createColorScale` gives values the colours of a ramp.
+
+  A polar plot that turns less than a full circle now fills its area: half a pie is twice as large. The edges of `<Polygon>` are smoother.
+
+- An overview slider: `<RangeSlider>` (`RangeSliderMark`) draws handles over a small chart of all the data, and moves the view of another chart. Its gestures and keys are an interaction, `DragRange`. ([5972041](https://github.com/Romainlg29/plotkit/commit/59720417bdd5b6fcd7b3c2429a8c189e23fea21b))
+
+  A mark can now bring interactions of its own, and an interaction can set the pointer's cursor with `readCursor`.
+
+- Charts can be read with the keyboard and a screen reader. Add `new KeyRead()`, or `<KeyRead />`, beside the default interactions: the arrows go from value to value and from series to series, the cursor shows each, and a screen reader says it as the axes write it. It works for every mark that draws values, flat and in space. ([35561ba](https://github.com/Romainlg29/plotkit/commit/35561baa916d9e5100dd9b15bd15259b0b7f6230))
+
+  Every mark takes a `name`, `<Pie>` and `<Gauge>` take `names`, and bars and areas take the `values` that `stackLayers` now returns. `AxisView.describe` writes a value for a tooltip, and `Mark.readParts` makes a mark of your own readable.
+
+- `plot.hit`, `useHit` and the pointer events now also find bars, areas, candles and the nearest line; they were null there before. `<ClickSelect>` and `<LassoSelect>` select what is drawn, `<DragSelect>` does with `onSelectParts`, and `selected` of `<Scatter>` and `<Bars>` fades the rest. For marks of your own: `findNear` and `findInside`, and `click` for interactions. ([4825151](https://github.com/Romainlg29/plotkit/commit/4825151aec762c601611e5ac12243fc1801f607e))
+
 ## 0.1.0-beta.0
 
 ### Minor Changes
