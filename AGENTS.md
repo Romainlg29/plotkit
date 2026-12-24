@@ -9,9 +9,10 @@ architectural change.
 - `packages/core`: `@plotkit/core`, everything that needs neither a renderer nor a framework: scales and ticks, `AxisView`
   (the part of an axis on screen), `SampleSeries` and `GridData` (data, streamed or not), `EnvelopePyramid` and `SeriesWindow`
   (which points a view needs), `Transition` and the page's one frame (`frameScheduler`), `OrbitView` (where a 3D plot is seen from) and `PointSeries` (its points), `src/interactions` (zoom, pan, select and reset, bound to keys, buttons
-  and the wheel), `Cursor`, colours. It imports nothing.
+  and the wheel), `Cursor`, colours, `splitBy` (one data set into groups). It imports nothing.
 - `packages/three`: `@plotkit/three`, vanilla three.js classes.
   - `src/Chart.ts`: a canvas with one plot. `src/Plot.ts`: marks over two views, a three.js object. `src/PlotCanvas.ts`: a canvas for plots, `src/PlotPointer.ts` its pointer.
+  - `src/PlotGrid.ts`: rows and columns of plots whose areas line up; `src/placeCells.ts` lays them out for a canvas. `src/SmallMultiples.ts`: a plot per group of one data set.
   - `src/marks`: one class per mark, all extending `Mark`; those made of others extend `CompositeMark`.
   - `src/Plot3D.ts`: a `Plot` with a z view and an orbit. `src/SpaceProjection.ts` puts its box on screen. `src/marks3d`: its marks, extending `Mark3D`.
   - `src/transitions`: what a mark draws between two sets of options (`movingOptions` in a mark says which move).

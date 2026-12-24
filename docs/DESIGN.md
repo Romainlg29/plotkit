@@ -124,6 +124,11 @@ Automatic axes go from what the old data needed to what the new needs, at the sa
 at once: a frame has no room for more. A view has a `transition` of its own, for where it is told to go; what follows the hand never waits. All of
 them run on the frame that the page's canvases share, and a reader who wants less motion sees only the end.
 
+**Small multiples are plots in a grid.** `SmallMultiples` only splits data and makes plots; the plots of a `PlotGrid` agree on where their areas start and
+end, because the canvas measures them all, then gives each row and column the most that any needs. A plot asks its place (`frame.cell`) whether its
+neighbour shows the same `AxisView`: then the axis between them is not written. Sharing the view is what makes an axis common, with no option for it. A
+shared automatic view fits all the plots before any is drawn, so the first frame is right.
+
 **Text.** The browser draws each glyph once, at the exact size it is shown at, into one atlas for the page. Any CSS font
 works, nothing is downloaded, and scripts whose letters join are drawn whole.
 

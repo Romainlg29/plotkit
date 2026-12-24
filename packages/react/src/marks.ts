@@ -51,6 +51,8 @@ import {
   type TreemapMarkOptions,
   SunburstMark,
   type SunburstMarkOptions,
+  TitleMark,
+  type TitleMarkOptions,
   TreeMark,
   type TreeMarkOptions,
   SankeyMark,
@@ -593,6 +595,17 @@ export const Violins = /* @__PURE__ */ createMarkComponent('Violins', (options: 
  * ```
  */
 export const Shapes = /* @__PURE__ */ createMarkComponent('Shapes', (options: ShapeMarkOptions) => new ShapeMark(options))
+
+/**
+ * A line of text over the plot, which makes room for it. It is in saved images too.
+ *
+ * @example
+ * ```tsx
+ * import { Axes, Chart, Line, Title } from '@plotkit/react'
+ * const chart = <Chart><Title text="Load over a day" /><Axes /><Line data={[2, 8, 3, 9]} /></Chart>
+ * ```
+ */
+export const Title = /* @__PURE__ */ createMarkComponent('Title', (options: TitleMarkOptions) => new TitleMark(options))
 
 /** The props of `<Label>`. */
 export interface LabelProps extends PlotLabel, MarkOptions {}

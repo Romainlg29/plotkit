@@ -324,20 +324,22 @@ other HTML that follows a plot, extend `Overlay`.
 
 ```ts
 import { AxisView } from '@plotkit/core'
-import { AxisMark, LineMark, Plot, PlotCanvas } from '@plotkit/three'
+import { AxesMark, LineMark, Plot, type PlotCanvas, PlotGrid } from '@plotkit/three'
 
 declare const canvas: PlotCanvas
 declare const [load, heat]: [Float32Array, Float32Array]
 const x = new AxisView({ domain: [0, 1000] })
-// The same side margins line the two areas up
-const margin = { left: 48, right: 16 }
-const top = new Plot({ x, y: [0, 1], region: { height: 0.5 }, margin })
-const bottom = new Plot({ x, y: [0, 1], region: { top: 0.5 }, margin, cursor: top.cursor })
+// The areas line up, whatever their axes need
+const grid = new PlotGrid({ rows: [2, 1] })
+const top = new Plot({ x, y: [0, 1], region: grid.cell(0) })
+const bottom = new Plot({ x, y: [0, 1], region: grid.cell(1), cursor: top.cursor })
 
-top.add(new LineMark({ data: load }))
-bottom.add(new LineMark({ data: heat }), new AxisMark({ edge: 'bottom' }))
+top.add(new AxesMark({ x: 'Time' }), new LineMark({ data: load }))
+bottom.add(new AxesMark({ x: 'Time' }), new LineMark({ data: heat }))
 canvas.add(top, bottom)
 ```
+
+`region: { left: 0.5, width: 0.5 }` puts a plot anywhere, in fractions of the canvas. For a plot per category, see `small-multiples`.
 
 ### An overview slider
 

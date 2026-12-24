@@ -47,6 +47,7 @@ export { type SegmentData, SegmentMark, type SegmentMarkOptions } from './marks/
 export { type Shape, ShapeMark, type ShapeMarkOptions } from './marks/ShapeMark.js'
 export { StrokeMesh, type StrokeStyle } from './marks/StrokeMesh.js'
 export { SunburstMark, type SunburstMarkOptions } from './marks/SunburstMark.js'
+export { TitleMark, type TitleMarkOptions } from './marks/TitleMark.js'
 export { TreeMark, type TreeMarkOptions } from './marks/TreeMark.js'
 export { TreemapMark, type TreemapMarkOptions } from './marks/TreemapMark.js'
 export { ViolinMark, type ViolinMarkOptions } from './marks/ViolinMark.js'
@@ -65,14 +66,24 @@ export { Legend, type LegendEntry, type LegendOptions } from './overlays/Legend.
 export { Overlay, type OverlayOptions, type OverlayPlace, type OverlayStage } from './overlays/Overlay.js'
 export { Tooltip, type TooltipOptions, type TooltipPoint } from './overlays/Tooltip.js'
 export type { PlotPart } from './plotParts.js'
-export type { PlotAxis } from './plotViews.js'
-export { Plot, type PlotOptions, type PlotRegion, type PlotTheme } from './Plot.js'
+export { type PlotAxis, resolveView } from './plotViews.js'
+export { Plot, type PlotOptions, type PlotTheme } from './Plot.js'
 export type { PlotHit, PlotPoint, PlotSelection } from './PlotPoint.js'
 export { Plot3D, type Plot3DOptions } from './Plot3D.js'
 export { PlotCanvas, type PlotCanvasOptions, type PlotImageOptions } from './PlotCanvas.js'
+export { type CellPlacement, type PlotCell, PlotGrid, type PlotGridOptions } from './PlotGrid.js'
+export {
+  countColumns,
+  type PanelGroup,
+  sharesAxis,
+  SmallMultiples,
+  type SmallMultiplesLayout,
+  type SmallMultiplesOptions,
+  type SplitData,
+} from './SmallMultiples.js'
 export type { PlotEventMap, PlotPointerEvent } from './PlotEvents.js'
 export type { ColorReader, PlotFrame, PlotFrame3D, PlotMargin, PolarFrame } from './PlotFrame.js'
-export type { PolarProjection } from './plotLayout.js'
+export type { PlotRegion, PolarProjection } from './plotLayout.js'
 export type { MarkTransitionOptions, MovingMarkOptions, MovingNames } from './transitions/OptionMotion.js'
 export type { Mix, MixContext, MixCreator, MovingKind } from './transitions/mixes.js'
 export { type SpacePoint, SpaceProjection, type SpaceProjectionOptions } from './SpaceProjection.js'

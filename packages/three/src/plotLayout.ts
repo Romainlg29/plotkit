@@ -63,6 +63,31 @@ export const resolveMargin = (margin: 'auto' | number | Partial<PlotMargin> = 'a
   return { ...automatic, ...margin }
 }
 
+/** A mark, or what else takes room around the area. */
+interface MeasuredPart {
+  measure(frame: PlotFrame, margin: PlotMargin): void
+  measureOutside(frame: PlotFrame, margin: PlotMargin): void
+  readonly visible: boolean
+}
+
+/**
+ * The room that axes need around the area, then what stands outside of them.
+ * @example
+ *
+ * @internal
+ */
+export const measureParts = (frame: PlotFrame, marks: readonly MeasuredPart[], overlays: Pick<MeasuredPart, 'measureOutside'>): PlotMargin => {
+  const margin: PlotMargin = { top: 0, right: 0, bottom: 0, left: 0 }
+
+  for (const mark of marks) mark.measure(frame, margin)
+
+  for (const mark of marks) if (mark.visible) mark.measureOutside(frame, margin)
+
+  overlays.measureOutside(frame, margin)
+
+  return margin
+}
+
 /** How long the whole of a view is on its scale's straight line. */
 const readSpan = ({ domain, scale }: AxisView): number => Math.abs(scale.forward(domain[1]) - scale.forward(domain[0]))
 
