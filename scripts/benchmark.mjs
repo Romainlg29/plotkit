@@ -2,7 +2,16 @@
  * Times what a frame costs the CPU, on the built packages: run `pnpm build` first. No GPU takes part, so these are not frame
  * rates. `--json` prints the numbers alone.
  */
-import { AxisView, GridData, PointSeries, SampleSeries, SeriesWindow, viridis } from '../packages/three/node_modules/@plotkit/core/dist/index.js'
+import {
+  AxisView,
+  BoxShape,
+  GridData,
+  PointSeries,
+  SampleSeries,
+  SeriesWindow,
+  SphereShape,
+  viridis,
+} from '../packages/three/node_modules/@plotkit/core/dist/index.js'
 import {
   Axes3DMark,
   AxisMark,
@@ -167,7 +176,25 @@ measure('3D: a surface of 1,000,000 values and its axes: turn', () => {
   surface.orbit.turnBy(1)
   surface.prepare()
 })
-measure('3D: finding which of 1,000,000 points is pointed at', i => cloud.fromPixels(300 + (i % 200), 300))
+
+measure('3D: finding which of 1,000,000 points is pointed at, its index made on the way', i => cloud.fromPixels(300 + (i % 200), 300))
+
+const scattered = (() => {
+  let seed = 1
+  const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  const list = () => Float64Array.from({ length: 1_000_000 }, next)
+
+  return new PointSeries({ x: list(), y: list(), z: list() })
+})()
+const ball = i => new SphereShape({ center: [0.2 + (i % 60) / 100, 0.5, 0.5], radius: 0.05 })
+
+measure('Finding which of 1,000,000 points are in a sphere', i => scattered.findInside(ball(i)))
+measure('Finding which of 1,000,000 points are in a box, a fifth of them', () => scattered.findInside(new BoxShape({ x: [0.4, 0.6] })))
+const indexStarted = performance.now()
+
+scattered.buildIndex()
+results.push({ name: 'Making the index of 1,000,000 points, once', median: (performance.now() - indexStarted) * 1000 })
+measure('Finding which of 1,000,000 points are in a sphere, with an index', i => scattered.findInside(ball(i)))
 measure('3D: finding where a surface of 1,000,000 values is pointed at', i => surface.fromPixels(300 + (i % 200), 300))
 
 const trail = new PointSeries({ capacity: 1_000_000 })

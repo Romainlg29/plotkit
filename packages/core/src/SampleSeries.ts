@@ -1,5 +1,8 @@
 import { EnvelopePyramid } from './EnvelopePyramid.js'
+import { type FinderSource, PointFinder } from './PointFinder.js'
 import type { Domain } from './scale.js'
+import type { PointShape } from './shapes.js'
+import type { BoxTest } from './SpatialIndex.js'
 
 /** Any list of numbers read by index: an array or a typed array. */
 export type NumberList = ArrayLike<number>
@@ -96,6 +99,7 @@ export class SampleSeries {
     value: null as Domain | null,
   }
 
+  protected readonly finder = new PointFinder()
   protected readonly listeners = new Set<() => void>()
 
   constructor({ x, y, values, start = 0, step = 1, capacity }: SampleSeriesOptions) {
@@ -240,6 +244,40 @@ export class SampleSeries {
     return Math.abs(this.getX(before) - x) <= Math.abs(this.getX(after) - x) ? before : after
   }
 
+  /**
+   * The numbers of the samples inside a shape, ascending: what `selected` of a mark takes. It needs no chart. Many small queries
+   * of unsorted samples that stay are faster after `buildIndex`.
+   */
+  findInside(shape: PointShape): number[] {
+    if (!this.sorted) return this.finder.findInside(this.finderSource, shape)
+
+    const { x, z } = shape.bounds
+    const found: number[] = []
+
+    if (z[0] > 0 || z[1] < 0) return found
+
+    for (let index = this.findIndexAt(x[0]); index < this.endIndex && this.getX(index) <= x[1]; index++) {
+      if (shape.contains(this.getX(index), this.getY(index), 0)) found.push(index)
+    }
+
+    return found
+  }
+
+  /** Sorts unsorted samples by place, for queries that no longer look at each: some 0.1 s for a million. A change of the samples drops it. */
+  buildIndex(): void {
+    if (!this.sorted) this.finder.build(this.finderSource)
+  }
+
+  /** Makes a little of the index, for a mark to call when it is pointed at. @internal */
+  prepareIndex(): void {
+    if (!this.sorted) this.finder.prepare(this.finderSource)
+  }
+
+  /** The numbers of the samples in the boxes that pass, in no order; null without an index, or when most would do. @internal */
+  findCandidates(isWanted: BoxTest): Uint32Array | null {
+    return this.sorted ? null : this.finder.findCandidates(this.finderSource, isWanted)
+  }
+
   /** The extremes over buckets of samples, made on first use. Null for unsorted samples, which cannot be reduced. */
   readPyramid(): EnvelopePyramid | null {
     if (!this.sorted) return null
@@ -294,6 +332,13 @@ export class SampleSeries {
     }
 
     return knownRanges.value
+  }
+
+  /** Only of unsorted samples, which have an x each. */
+  protected get finderSource(): FinderSource {
+    const { x, y, mask, version, firstIndex, endIndex, length } = this
+
+    return { x: x!, y, z: null, mask, version, firstIndex, endIndex, count: length }
   }
 
   protected findXRange(): Domain | null {

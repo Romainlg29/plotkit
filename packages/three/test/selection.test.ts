@@ -1,4 +1,4 @@
-import { AxisView, ClickSelect, DragSelect, InteractionController, LassoSelect, type PickedParts } from '@plotkit/core'
+import { AxisView, ClickSelect, DragSelect, InteractionController, LassoSelect, type PickedParts, PointSeries, SampleSeries } from '@plotkit/core'
 import { expect, it, vi } from 'vitest'
 
 import { AreaMark, BarMark, CandlestickMark, LineMark, type Mark, Plot, Plot3D, Scatter3DMark, ScatterMark } from '../src/index.js'
@@ -105,6 +105,49 @@ it('selects in space', () => {
   const [x, y] = plot.toPixels(1, 1, 1)
 
   expect(plot.findInside([x - 5, y - 5, x + 5, y - 5, x + 5, y + 5, x - 5, y + 5])).toEqual([{ mark: points, indices: [1] }])
+})
+
+it('selects and points at nothing beyond the walls of a 3D plot, which is not drawn', () => {
+  const points = new Scatter3DMark({ data: { x: [0.5, 0.5, 2], y: [0.5, 0.5, 0.5], z: [0.5, 1.3, 0.5] }, fill: '#000000' })
+  const plot = new Plot3D({ x: [0, 1], y: [0, 1], z: [0, 1], orbit: { elevationDegrees: 89 }, ink: '#000000' }).add(points)
+
+  plot.setSize(200, 200)
+  plot.prepare()
+
+  expect(plot.findInside([-500, -500, 700, -500, 700, 700, -500, 700])).toEqual([{ mark: points, indices: [0] }])
+  // From above, the second is in front of the first
+  expect(plot.fromPixels(...plot.toPixels(0.5, 0.5, 0.5)).hit?.index).toBe(0)
+})
+
+it('finds the same with an index as without, flat and in space', () => {
+  const [x, y, z] = [1, 2, 3].map(step => Float64Array.from({ length: 3000 }, (_value, i) => (Math.sin(i * step * 1.7) + 1) / 2)) as [
+    Float64Array,
+    Float64Array,
+    Float64Array,
+  ]
+  const outline = [30, 40, 90, 35, 100, 80, 50, 90]
+  const read = (isIndexed: boolean): unknown[] => {
+    const flat = new ScatterMark({ data: new SampleSeries({ x, y }) })
+    const cloud = new Scatter3DMark({ data: new PointSeries({ x, y, z }) })
+
+    if (isIndexed) {
+      flat.series.buildIndex()
+      cloud.series.buildIndex()
+    }
+
+    return [
+      new Plot({ x: [0, 1], y: [0, 1], margin: 0, ink: '#000000' }).add(flat),
+      new Plot3D({ x: [0.1, 1], y: [0, 1], z: [0, 0.8], ink: '#000000' }).add(cloud),
+    ].flatMap(plot => {
+      plot.setSize(200, 200)
+      plot.prepare()
+      const hits = [40, 70, 100, 130].map(place => plot.fromPixels(place, place + 7).hit?.index)
+
+      return [hits, plot.findInside(outline).map(({ indices }) => indices)]
+    })
+  }
+
+  expect(read(true)).toEqual(read(false))
 })
 
 it('fades the samples and bars that are not selected, and shows them again', () => {

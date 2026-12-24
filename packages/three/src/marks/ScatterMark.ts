@@ -6,7 +6,8 @@ import { applyFrame } from '../nodes/applyFrame.js'
 import { InstanceBuffers } from '../nodes/InstanceBuffers.js'
 import { PlotMesh } from '../nodes/PlotMesh.js'
 import type { ColorReader, PlotFrame } from '../PlotFrame.js'
-import { findSamplesInside } from './findInside.js'
+import { createFlatTest } from './boxTests.js'
+import { findSamplesInside, type MarkPlacement } from './findInside.js'
 import { readDevicePixels } from './frameSize.js'
 import type { PixelOutline } from './PixelOutline.js'
 import { Mark, type MarkExtent, type PlotPlace, type Subscribable, type ViewedMarkOptions } from './Mark.js'
@@ -76,6 +77,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
   protected readonly window = new SeriesWindow()
   protected readonly values = new SampleValues()
   protected xView: AxisView | null = null
+  protected placement: MarkPlacement | null = null
   protected writtenSizes: NumberList | undefined
   protected writtenFills: SampleColors | undefined
   protected writtenSelected: NumberList | null = null
@@ -137,6 +139,7 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     this.writeChanges(isRewritten, frame.readColor)
     this.writeValues(isRewritten)
     this.xView = x
+    this.placement = { frame, x, y }
     mesh.visible = window.count > 0
 
     const [red, green, blue, alpha] = fills === undefined && !isRamped ? frame.readColor(fill) : WHITE
@@ -155,8 +158,14 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
     const [from, to] = this.findColumn(xPixels, reach)
     let closest: number | null = null
     let shortest = reach * reach
+    const candidates = this.findCandidates(xPixels, yPixels, reach)
+    const count = candidates?.length ?? to - from
 
-    for (let index = from; index < to; index++) {
+    for (let i = 0; i < count; i++) {
+      const index = candidates === null ? from + i : candidates[i]!
+
+      if (index < from || index >= to) continue
+
       if (filterRange !== undefined && !values.isWithin(index, filterRange)) continue
 
       const place = window.getPlace(index)
@@ -167,8 +176,8 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
 
       const distance = (x - xPixels) ** 2 + (y - yPixels) ** 2
 
-      // A NaN is near nothing
-      if (!(distance <= shortest)) continue
+      // A NaN is near nothing. Of two as near, the one on top
+      if (!(distance <= shortest) || (distance === shortest && closest !== null && index < closest)) continue
 
       shortest = distance
       closest = index
@@ -188,6 +197,17 @@ export class ScatterMark extends Mark<ScatterMarkOptions> {
 
   protected override listSources(): readonly (Subscribable | undefined)[] {
     return [this.series, this.options.xView, this.options.yView]
+  }
+
+  /** The samples that may be within `reach` of a place, where an index of them is ready: null for all of the column. */
+  protected findCandidates(xPixels: number, yPixels: number, reach: number): Uint32Array | null {
+    const { series, placement } = this
+
+    if (placement?.frame.polar !== null) return null
+
+    series.prepareIndex()
+
+    return series.findCandidates(createFlatTest(placement, { left: xPixels - reach, right: xPixels + reach, top: yPixels - reach, bottom: yPixels + reach }))
   }
 
   /** The samples whose x may be within `reach` of a place: every one when they are in no order. */
