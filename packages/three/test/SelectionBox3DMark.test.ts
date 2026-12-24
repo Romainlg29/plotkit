@@ -84,7 +84,6 @@ describe('a selection box', () => {
     // The side it did not move along is what was given
     expect(onChange.mock.lastCall?.[0].z).toBe(START.z)
   })
-
 })
 
 describe('a selection box beside the rest of its plot', () => {

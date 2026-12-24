@@ -164,7 +164,7 @@ export class SelectionBox3DMark extends Mark3D<SelectionBox3DMarkOptions> {
       move: (xPixels, yPixels) => {
         const to = [xPixels - area.left + frame.left, yPixels - area.top + frame.top] as const
 
-        this.moveTo(dragBox(before, part, { space, from, to }), frame)
+        this.takeBox(dragBox(before, part, { space, from, to }), frame)
       },
       end: () => this.options.onChangeEnd?.(this.readSelection(frame)),
       cancel: () => {
@@ -233,7 +233,7 @@ export class SelectionBox3DMark extends Mark3D<SelectionBox3DMarkOptions> {
   }
 
   /** Takes the sides that moved, and leaves the others exactly as they were given. */
-  protected moveTo([low, high]: FractionBox, frame: PlotFrame3D): void {
+  protected takeBox([low, high]: FractionBox, frame: PlotFrame3D): void {
     const [lowBefore, highBefore] = this.readBox(frame)
     const moved: Partial<Record<'x' | 'y' | 'z', Domain>> = {}
 
